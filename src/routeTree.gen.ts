@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AppRouteImport } from './routes/app'
 import { Route as CheckoutRouteImport } from './routes/checkout'
 import { Route as ObrigadoRouteImport } from './routes/obrigado'
+import { Route as Upsell1RouteImport } from './routes/upsell-1'
 import { Route as AppIndexRouteImport } from './routes/app.index'
 import { Route as AppDiarioRouteImport } from './routes/app.diario'
 import { Route as AppProdutoDiaRouteImport } from './routes/app.$produto.$dia'
@@ -37,6 +38,11 @@ const ObrigadoRoute = ObrigadoRouteImport.update({
   path: '/obrigado',
   getParentRoute: () => rootRouteImport,
 } as any)
+const Upsell1Route = Upsell1RouteImport.update({
+  id: '/upsell-1',
+  path: '/upsell-1',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AppIndexRoute = AppIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -58,6 +64,7 @@ export interface FileRoutesByFullPath {
   '/app': typeof AppRouteWithChildren
   '/checkout': typeof CheckoutRoute
   '/obrigado': typeof ObrigadoRoute
+  '/upsell-1': typeof Upsell1Route
   '/app/diario': typeof AppDiarioRoute
   '/app/': typeof AppIndexRoute
   '/app/$produto/$dia': typeof AppProdutoDiaRoute
@@ -66,6 +73,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/checkout': typeof CheckoutRoute
   '/obrigado': typeof ObrigadoRoute
+  '/upsell-1': typeof Upsell1Route
   '/app/diario': typeof AppDiarioRoute
   '/app': typeof AppIndexRoute
   '/app/$produto/$dia': typeof AppProdutoDiaRoute
@@ -76,6 +84,7 @@ export interface FileRoutesById {
   '/app': typeof AppRouteWithChildren
   '/checkout': typeof CheckoutRoute
   '/obrigado': typeof ObrigadoRoute
+  '/upsell-1': typeof Upsell1Route
   '/app/diario': typeof AppDiarioRoute
   '/app/': typeof AppIndexRoute
   '/app/$produto/$dia': typeof AppProdutoDiaRoute
@@ -87,6 +96,7 @@ export interface FileRouteTypes {
     | '/app'
     | '/checkout'
     | '/obrigado'
+    | '/upsell-1'
     | '/app/diario'
     | '/app/'
     | '/app/$produto/$dia'
@@ -95,6 +105,7 @@ export interface FileRouteTypes {
     | '/'
     | '/checkout'
     | '/obrigado'
+    | '/upsell-1'
     | '/app/diario'
     | '/app'
     | '/app/$produto/$dia'
@@ -104,6 +115,7 @@ export interface FileRouteTypes {
     | '/app'
     | '/checkout'
     | '/obrigado'
+    | '/upsell-1'
     | '/app/diario'
     | '/app/'
     | '/app/$produto/$dia'
@@ -114,6 +126,7 @@ export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
   CheckoutRoute: typeof CheckoutRoute
   ObrigadoRoute: typeof ObrigadoRoute
+  Upsell1Route: typeof Upsell1Route
 }
 
 declare module '@tanstack/react-router' {
@@ -144,6 +157,13 @@ declare module '@tanstack/react-router' {
       path: '/obrigado'
       fullPath: '/obrigado'
       preLoaderRoute: typeof ObrigadoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/upsell-1': {
+      id: '/upsell-1'
+      path: '/upsell-1'
+      fullPath: '/upsell-1'
+      preLoaderRoute: typeof Upsell1RouteImport
       parentRoute: typeof rootRouteImport
     }
     '/app/': {
@@ -189,6 +209,7 @@ const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
   CheckoutRoute: CheckoutRoute,
   ObrigadoRoute: ObrigadoRoute,
+  Upsell1Route: Upsell1Route,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

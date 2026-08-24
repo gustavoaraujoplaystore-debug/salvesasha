@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AppRouteImport } from './routes/app'
 import { Route as CheckoutRouteImport } from './routes/checkout'
 import { Route as ObrigadoRouteImport } from './routes/obrigado'
+import { Route as TransparenciaRouteImport } from './routes/transparencia'
 import { Route as Upsell1RouteImport } from './routes/upsell-1'
 import { Route as Upsell2RouteImport } from './routes/upsell-2'
 import { Route as AppIndexRouteImport } from './routes/app.index'
@@ -37,6 +38,11 @@ const CheckoutRoute = CheckoutRouteImport.update({
 const ObrigadoRoute = ObrigadoRouteImport.update({
   id: '/obrigado',
   path: '/obrigado',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TransparenciaRoute = TransparenciaRouteImport.update({
+  id: '/transparencia',
+  path: '/transparencia',
   getParentRoute: () => rootRouteImport,
 } as any)
 const Upsell1Route = Upsell1RouteImport.update({
@@ -70,6 +76,7 @@ export interface FileRoutesByFullPath {
   '/app': typeof AppRouteWithChildren
   '/checkout': typeof CheckoutRoute
   '/obrigado': typeof ObrigadoRoute
+  '/transparencia': typeof TransparenciaRoute
   '/upsell-1': typeof Upsell1Route
   '/upsell-2': typeof Upsell2Route
   '/app/diario': typeof AppDiarioRoute
@@ -80,6 +87,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/checkout': typeof CheckoutRoute
   '/obrigado': typeof ObrigadoRoute
+  '/transparencia': typeof TransparenciaRoute
   '/upsell-1': typeof Upsell1Route
   '/upsell-2': typeof Upsell2Route
   '/app/diario': typeof AppDiarioRoute
@@ -92,6 +100,7 @@ export interface FileRoutesById {
   '/app': typeof AppRouteWithChildren
   '/checkout': typeof CheckoutRoute
   '/obrigado': typeof ObrigadoRoute
+  '/transparencia': typeof TransparenciaRoute
   '/upsell-1': typeof Upsell1Route
   '/upsell-2': typeof Upsell2Route
   '/app/diario': typeof AppDiarioRoute
@@ -105,6 +114,7 @@ export interface FileRouteTypes {
     | '/app'
     | '/checkout'
     | '/obrigado'
+    | '/transparencia'
     | '/upsell-1'
     | '/upsell-2'
     | '/app/diario'
@@ -115,6 +125,7 @@ export interface FileRouteTypes {
     | '/'
     | '/checkout'
     | '/obrigado'
+    | '/transparencia'
     | '/upsell-1'
     | '/upsell-2'
     | '/app/diario'
@@ -126,6 +137,7 @@ export interface FileRouteTypes {
     | '/app'
     | '/checkout'
     | '/obrigado'
+    | '/transparencia'
     | '/upsell-1'
     | '/upsell-2'
     | '/app/diario'
@@ -138,6 +150,7 @@ export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
   CheckoutRoute: typeof CheckoutRoute
   ObrigadoRoute: typeof ObrigadoRoute
+  TransparenciaRoute: typeof TransparenciaRoute
   Upsell1Route: typeof Upsell1Route
   Upsell2Route: typeof Upsell2Route
 }
@@ -170,6 +183,13 @@ declare module '@tanstack/react-router' {
       path: '/obrigado'
       fullPath: '/obrigado'
       preLoaderRoute: typeof ObrigadoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/transparencia': {
+      id: '/transparencia'
+      path: '/transparencia'
+      fullPath: '/transparencia'
+      preLoaderRoute: typeof TransparenciaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/upsell-1': {
@@ -229,6 +249,7 @@ const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
   CheckoutRoute: CheckoutRoute,
   ObrigadoRoute: ObrigadoRoute,
+  TransparenciaRoute: TransparenciaRoute,
   Upsell1Route: Upsell1Route,
   Upsell2Route: Upsell2Route,
 }

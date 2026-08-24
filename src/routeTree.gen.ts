@@ -14,6 +14,7 @@ import { Route as AppRouteImport } from './routes/app'
 import { Route as CheckoutRouteImport } from './routes/checkout'
 import { Route as ObrigadoRouteImport } from './routes/obrigado'
 import { Route as PrivacidadeRouteImport } from './routes/privacidade'
+import { Route as ReembolsoRouteImport } from './routes/reembolso'
 import { Route as TermosRouteImport } from './routes/termos'
 import { Route as TransparenciaRouteImport } from './routes/transparencia'
 import { Route as Upsell1RouteImport } from './routes/upsell-1'
@@ -45,6 +46,11 @@ const ObrigadoRoute = ObrigadoRouteImport.update({
 const PrivacidadeRoute = PrivacidadeRouteImport.update({
   id: '/privacidade',
   path: '/privacidade',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ReembolsoRoute = ReembolsoRouteImport.update({
+  id: '/reembolso',
+  path: '/reembolso',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TermosRoute = TermosRouteImport.update({
@@ -89,6 +95,7 @@ export interface FileRoutesByFullPath {
   '/checkout': typeof CheckoutRoute
   '/obrigado': typeof ObrigadoRoute
   '/privacidade': typeof PrivacidadeRoute
+  '/reembolso': typeof ReembolsoRoute
   '/termos': typeof TermosRoute
   '/transparencia': typeof TransparenciaRoute
   '/upsell-1': typeof Upsell1Route
@@ -102,6 +109,7 @@ export interface FileRoutesByTo {
   '/checkout': typeof CheckoutRoute
   '/obrigado': typeof ObrigadoRoute
   '/privacidade': typeof PrivacidadeRoute
+  '/reembolso': typeof ReembolsoRoute
   '/termos': typeof TermosRoute
   '/transparencia': typeof TransparenciaRoute
   '/upsell-1': typeof Upsell1Route
@@ -117,6 +125,7 @@ export interface FileRoutesById {
   '/checkout': typeof CheckoutRoute
   '/obrigado': typeof ObrigadoRoute
   '/privacidade': typeof PrivacidadeRoute
+  '/reembolso': typeof ReembolsoRoute
   '/termos': typeof TermosRoute
   '/transparencia': typeof TransparenciaRoute
   '/upsell-1': typeof Upsell1Route
@@ -133,6 +142,7 @@ export interface FileRouteTypes {
     | '/checkout'
     | '/obrigado'
     | '/privacidade'
+    | '/reembolso'
     | '/termos'
     | '/transparencia'
     | '/upsell-1'
@@ -146,6 +156,7 @@ export interface FileRouteTypes {
     | '/checkout'
     | '/obrigado'
     | '/privacidade'
+    | '/reembolso'
     | '/termos'
     | '/transparencia'
     | '/upsell-1'
@@ -160,6 +171,7 @@ export interface FileRouteTypes {
     | '/checkout'
     | '/obrigado'
     | '/privacidade'
+    | '/reembolso'
     | '/termos'
     | '/transparencia'
     | '/upsell-1'
@@ -175,6 +187,7 @@ export interface RootRouteChildren {
   CheckoutRoute: typeof CheckoutRoute
   ObrigadoRoute: typeof ObrigadoRoute
   PrivacidadeRoute: typeof PrivacidadeRoute
+  ReembolsoRoute: typeof ReembolsoRoute
   TermosRoute: typeof TermosRoute
   TransparenciaRoute: typeof TransparenciaRoute
   Upsell1Route: typeof Upsell1Route
@@ -216,6 +229,13 @@ declare module '@tanstack/react-router' {
       path: '/privacidade'
       fullPath: '/privacidade'
       preLoaderRoute: typeof PrivacidadeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reembolso': {
+      id: '/reembolso'
+      path: '/reembolso'
+      fullPath: '/reembolso'
+      preLoaderRoute: typeof ReembolsoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/termos': {
@@ -290,6 +310,7 @@ const rootRouteChildren: RootRouteChildren = {
   CheckoutRoute: CheckoutRoute,
   ObrigadoRoute: ObrigadoRoute,
   PrivacidadeRoute: PrivacidadeRoute,
+  ReembolsoRoute: ReembolsoRoute,
   TermosRoute: TermosRoute,
   TransparenciaRoute: TransparenciaRoute,
   Upsell1Route: Upsell1Route,

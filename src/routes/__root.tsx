@@ -109,6 +109,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient; supa
       { rel: "icon", href: "/favicon.png", type: "image/png" },
     ],
   }),
+  loader: async () => {
+    const { getPixelId } = await import("@/lib/tracking.functions");
+    const { pixelId } = await getPixelId({ data: undefined });
+    return { pixelId };
+  },
   shellComponent: RootShell,
   component: RootComponent,
   notFoundComponent: NotFoundComponent,
@@ -132,6 +137,7 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient, supabase } = Route.useRouteContext();
   const garantir = useServerFn(garantirAcessosAposCadastro);
+  const { pixelId } = Route.useLoaderData() ?? { pixelId: null };
 
   useEffect(() => {
     const {
@@ -154,7 +160,7 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <MetaPixel />
+      <MetaPixel pixelId={pixelId} />
       <UtmifyPixel />
       <Outlet />
       <Toaster />

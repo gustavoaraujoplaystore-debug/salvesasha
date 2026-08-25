@@ -1,6 +1,6 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useRouterState } from "@tanstack/react-router";
-import { getPixelId } from "@/lib/tracking.functions";
+
 import { capturarUtms } from "@/lib/utm";
 
 declare global {
@@ -54,24 +54,35 @@ export function trackPixel(evento: string, params?: Record<string, unknown>, eve
   window.fbq("track", evento, params ?? {}, eventID ? { eventID } : undefined);
 }
 
-export function MetaPixel() {
+export function MetaPixel({ pixelId }: { pixelId?: string | null }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
 
   useEffect(() => {
-    let ativo = true;
-    getPixelId().then(({ pixelId }) => {
-      if (ativo && pixelId) carregarPixel(pixelId);
-    });
-    return () => {
-      ativo = false;
-    };
-  }, []);
+    if (!pixelId || carregado || typeof window === "undefined" || window.fbq) return;
+    carregarPixel(pixelId);
+  }, [pixelId]);
 
+  const prevPath = useRef<string>(pathname);
   useEffect(() => {
     capturarUtms();
     if (!carregado) return;
+    // evita PageView duplo na carga inicial (já disparado em carregarPixel)
+    if (prevPath.current === pathname) return;
+    prevPath.current = pathname;
     window.fbq?.("track", "PageView");
   }, [pathname]);
 
-  return null;
+  if (!pixelId) return null;
+
+  return (
+    <noscript>
+      <img
+        height="1"
+        width="1"
+        style={{ display: "none" }}
+        src={`https://www.facebook.com/tr?id=${pixelId}&ev=PageView&noscript=1`}
+        alt=""
+      />
+    </noscript>
+  );
 }

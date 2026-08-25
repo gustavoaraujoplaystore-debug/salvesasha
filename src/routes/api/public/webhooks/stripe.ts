@@ -80,7 +80,6 @@ export const Route = createFileRoute("/api/public/webhooks/stripe")({
             }
           }
         }
-        }
 
         return new Response("ok", { status: 200 });
       },

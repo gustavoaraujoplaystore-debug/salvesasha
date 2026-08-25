@@ -62,9 +62,13 @@ export function MetaPixel({ pixelId }: { pixelId?: string | null }) {
     carregarPixel(pixelId);
   }, [pixelId]);
 
+  const prevPath = useRef<string>(pathname);
   useEffect(() => {
     capturarUtms();
     if (!carregado) return;
+    // evita PageView duplo na carga inicial (já disparado em carregarPixel)
+    if (prevPath.current === pathname) return;
+    prevPath.current = pathname;
     window.fbq?.("track", "PageView");
   }, [pathname]);
 

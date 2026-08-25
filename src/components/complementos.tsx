@@ -91,6 +91,12 @@ export function Complementos({
   const [carregando, setCarregando] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [cartao, setCartao] = useState<Cartao | null>(null);
+  const [pix, setPix] = useState<Pix | null>(null);
+  const [pixPago, setPixPago] = useState(false);
+  const [copiado, setCopiado] = useState(false);
+  const pixRef = useRef<Pix | null>(null);
+  pixRef.current = pix;
+
   const [pago, setPago] = useState<string[]>([]);
   const [doacao, setDoacao] = useState(10);
   const [doacaoOutro, setDoacaoOutro] = useState("");

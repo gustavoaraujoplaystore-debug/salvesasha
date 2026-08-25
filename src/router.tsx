@@ -10,6 +10,8 @@ export const getRouter = () => {
     routeTree,
     context: { queryClient, supabase },
     scrollRestoration: true,
+    defaultPreload: "intent",
+    defaultPreloadDelay: 60,
     defaultPreloadStaleTime: 0,
   });
 

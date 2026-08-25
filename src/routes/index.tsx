@@ -250,8 +250,9 @@ function Index() {
       </Secao>
 
       <SiteFooter />
+      <div className="h-20 md:hidden" aria-hidden="true" />
 
-      <div className="sticky bottom-0 z-40 border-t border-border bg-background/95 p-3 backdrop-blur md:hidden">
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur md:hidden">
         <Link
           to="/checkout"
           className="block rounded-full bg-primary py-3.5 text-center font-semibold text-primary-foreground"

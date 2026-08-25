@@ -55,7 +55,9 @@ export const Route = createFileRoute("/api/public/webhooks/stripe")({
           }
           if (pedido) {
             await criarAcessos(supabaseAdmin, pedido);
+          }
         }
+
 
         if (event.type === "payment_intent.succeeded") {
           const intent = event.data.object as Stripe.PaymentIntent;

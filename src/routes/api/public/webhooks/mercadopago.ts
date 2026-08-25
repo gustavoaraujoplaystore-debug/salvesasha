@@ -56,6 +56,8 @@ export const Route = createFileRoute("/api/public/webhooks/mercadopago")({
           }
           if (pedido) {
             await criarAcessos(supabaseAdmin, pedido);
+            const { rastrearVendaAprovada } = await import("@/lib/tracking.server");
+            await rastrearVendaAprovada(pedido.id);
           }
         }
 

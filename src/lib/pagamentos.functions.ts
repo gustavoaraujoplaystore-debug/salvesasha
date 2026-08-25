@@ -18,7 +18,22 @@ const checkoutInput = z.object({
   utm_campaign: z.string().max(120).optional(),
   utm_content: z.string().max(120).optional(),
   utm_term: z.string().max(120).optional(),
+  fbp: z.string().max(200).optional(),
+  fbc: z.string().max(400).optional(),
 });
+
+async function dadosDoNavegador() {
+  try {
+    const { getRequestHeader } = await import("@tanstack/react-start/server");
+    const ip =
+      getRequestHeader("cf-connecting-ip") ||
+      getRequestHeader("x-forwarded-for")?.split(",")[0]?.trim() ||
+      null;
+    return { ip, ua: getRequestHeader("user-agent") ?? null };
+  } catch {
+    return { ip: null, ua: null };
+  }
+}
 
 async function carregarSupabaseAdmin() {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -36,6 +51,7 @@ function totalPedido(data: z.infer<typeof checkoutInput>) {
 async function criarPedidoInicial(data: z.infer<typeof checkoutInput>, metodo: "stripe" | "mercadopago") {
   const supabaseAdmin = await carregarSupabaseAdmin();
   const total = totalPedido(data);
+  const navegador = await dadosDoNavegador();
   const { data: pedido, error } = await supabaseAdmin
     .from("pedidos")
     .insert({
@@ -53,10 +69,16 @@ async function criarPedidoInicial(data: z.infer<typeof checkoutInput>, metodo: "
       utm_campaign: data.utm_campaign ?? null,
       utm_content: data.utm_content ?? null,
       utm_term: data.utm_term ?? null,
+      fbp: data.fbp ?? null,
+      fbc: data.fbc ?? null,
+      client_ip: navegador.ip,
+      client_user_agent: navegador.ua,
     })
     .select("id")
     .single();
   if (error || !pedido) throw new Error(`Erro ao criar pedido: ${error?.message ?? "desconhecido"}`);
+  const { rastrearPedidoCriado } = await import("./tracking.server");
+  await rastrearPedidoCriado(pedido.id);
   return pedido.id;
 }
 
@@ -114,6 +136,8 @@ async function marcarPedidoPago(
     .single();
   if (error || !pedido) return null;
   await criarAcessosAposPagamento(pedido.email, pedido.produto, pedido.upsell, pedido.id);
+  const { rastrearVendaAprovada } = await import("./tracking.server");
+  await rastrearVendaAprovada(pedido.id);
   return pedido;
 }
 

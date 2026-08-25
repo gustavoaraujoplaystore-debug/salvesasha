@@ -109,6 +109,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient; supa
       { rel: "icon", href: "/favicon.png", type: "image/png" },
     ],
   }),
+  loader: async () => {
+    const { getPixelId } = await import("@/lib/tracking.functions");
+    const { pixelId } = await getPixelId({ data: undefined });
+    return { pixelId };
+  },
   shellComponent: RootShell,
   component: RootComponent,
   notFoundComponent: NotFoundComponent,

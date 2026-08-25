@@ -2,6 +2,9 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { dias21, rotinaCampos } from "@/content/dias21";
 import { bonus7, checklistRotina } from "@/content/bonus7";
 import { Progresso, Secao } from "@/components/site-chrome";
+import { Checklist } from "@/components/checklist";
+import { CampoEscrita } from "@/components/campo-escrita";
+
 import { Complementos } from "@/components/complementos";
 import { useProgressoGeral } from "@/lib/progresso";
 
@@ -98,28 +101,18 @@ function AppHome() {
 
       <Secao chapeu="Bônus" titulo="Checklist da minha rotina espiritual">
         <div className="card-soft max-w-xl p-6">
-          <ul className="space-y-3">
-            {checklistRotina.map((item) => (
-              <li key={item} className="flex items-center gap-3 text-muted-foreground">
-                <span className="inline-block h-4 w-4 rounded-sm border border-border" />
-                {item}
-              </li>
-            ))}
-          </ul>
+          <Checklist itens={checklistRotina} />
         </div>
       </Secao>
 
       <Secao chapeu="Plano pós-21 dias" titulo="Minha rotina daqui para frente">
         <div className="card-soft max-w-2xl space-y-6 p-6">
           {rotinaCampos.map((campo) => (
-            <div key={campo}>
-              <p className="text-sm font-medium text-primary">{campo}:</p>
-              <div className="mt-2 h-px w-full bg-border" />
-              <div className="mt-6 h-px w-full bg-border" />
-            </div>
+            <CampoEscrita key={campo} id={`rotina-${campo}`} rotulo={campo} linhas={2} />
           ))}
         </div>
       </Secao>
+
     </>
   );
 }

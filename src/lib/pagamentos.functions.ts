@@ -404,3 +404,158 @@ export const garantirAcessosAposCadastro = createServerFn({ method: "POST" })
 
 export { PRECO_BASE, PRECO_UPSELL_1, PRECO_UPSELL_2 };
 
+
+/** Upsell pós-compra: cobra com 1 clique no cartão salvo ou devolve um novo formulário. */
+export const comprarUpsell = createServerFn({ method: "POST" })
+  .inputValidator((input) =>
+    z
+      .object({
+        pedidoOrigem: z.string().uuid(),
+        produto: z.enum(["oracao30", "diario"]),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data }) => {
+    const Stripe = (await import("stripe")).default;
+    const stripeSecret = process.env["STRIPE_SECRET_KEY"];
+    const publishableKey = process.env["STRIPE_PUBLISHABLE_KEY"];
+    if (!stripeSecret) throw new Error("Stripe não configurado.");
+    if (!publishableKey) throw new Error("Chave publicável da Stripe não configurada.");
+    const stripe = new Stripe(stripeSecret, { apiVersion: "2026-07-29.dahlia" });
+    const supabaseAdmin = await carregarSupabaseAdmin();
+
+    const { data: origem } = await supabaseAdmin
+      .from("pedidos")
+      .select(
+        "id, email, nome, status, provider_payment_id, utm_source, utm_medium, utm_campaign, utm_content, utm_term, fbp, fbc, client_ip, client_user_agent",
+      )
+      .eq("id", data.pedidoOrigem)
+      .maybeSingle();
+    if (!origem || origem.status !== "paid") {
+      throw new Error("Pedido original não encontrado ou ainda não confirmado.");
+    }
+
+    const { data: jaTem } = await supabaseAdmin
+      .from("acessos")
+      .select("id")
+      .eq("email", origem.email)
+      .eq("produto", data.produto)
+      .maybeSingle();
+    if (jaTem) return { status: "ja_possui" as const };
+
+    const valor = data.produto === "oracao30" ? PRECO_UPSELL_1 : PRECO_UPSELL_2;
+    const nome =
+      data.produto === "oracao30" ? "30 Dias de Oração" : "Diário de Gratidão e Reflexão";
+
+    const { data: pedido, error: erroPedido } = await supabaseAdmin
+      .from("pedidos")
+      .insert({
+        email: origem.email,
+        nome: origem.nome,
+        status: "pending",
+        metodo: "stripe",
+        produto: data.produto,
+        upsell: null,
+        preco_principal: valor,
+        contribuicao: 0,
+        total: valor,
+        utm_source: origem.utm_source,
+        utm_medium: origem.utm_medium,
+        utm_campaign: origem.utm_campaign,
+        utm_content: origem.utm_content,
+        utm_term: origem.utm_term,
+        fbp: origem.fbp,
+        fbc: origem.fbc,
+        client_ip: origem.client_ip,
+        client_user_agent: origem.client_user_agent,
+      })
+      .select("id")
+      .single();
+    if (erroPedido || !pedido) throw new Error("Não foi possível iniciar a compra do complemento.");
+    const { rastrearPedidoCriado } = await import("./tracking.server");
+    await rastrearPedidoCriado(pedido.id);
+
+    // Tenta cobrar no mesmo cartão usado na compra original (1 clique).
+    let customerId: string | null = null;
+    let paymentMethodId: string | null = null;
+    if (origem.provider_payment_id?.startsWith("pi_")) {
+      try {
+        const anterior = await stripe.paymentIntents.retrieve(origem.provider_payment_id);
+        customerId = typeof anterior.customer === "string" ? anterior.customer : null;
+        paymentMethodId =
+          typeof anterior.payment_method === "string" ? anterior.payment_method : null;
+      } catch {
+        customerId = null;
+        paymentMethodId = null;
+      }
+    }
+
+    const metadata = { pedido_id: pedido.id, produto: data.produto, upsell: "none", contribuicao: "0" };
+
+    if (customerId && paymentMethodId) {
+      try {
+        const cobranca = await stripe.paymentIntents.create({
+          amount: valor,
+          currency: "brl",
+          customer: customerId,
+          payment_method: paymentMethodId,
+          off_session: true,
+          confirm: true,
+          receipt_email: origem.email,
+          description: nome,
+          metadata,
+        });
+        await supabaseAdmin
+          .from("pedidos")
+          .update({ provider_payment_id: cobranca.id, gateway_session_id: cobranca.id })
+          .eq("id", pedido.id);
+        if (cobranca.status === "succeeded") {
+          await marcarPedidoPago(pedido.id, { gateway_id: cobranca.id });
+          return { status: "pago" as const, pedidoId: pedido.id, totalCentavos: valor };
+        }
+      } catch {
+        // cai para o formulário de cartão abaixo
+      }
+    }
+
+    const intent = await stripe.paymentIntents.create({
+      amount: valor,
+      currency: "brl",
+      customer: customerId ?? undefined,
+      receipt_email: origem.email,
+      description: nome,
+      automatic_payment_methods: { enabled: true, allow_redirects: "never" },
+      metadata,
+    });
+    await supabaseAdmin
+      .from("pedidos")
+      .update({ provider_payment_id: intent.id, gateway_session_id: intent.id })
+      .eq("id", pedido.id);
+
+    return {
+      status: "cartao" as const,
+      clientSecret: intent.client_secret,
+      publishableKey,
+      pedidoId: pedido.id,
+      totalCentavos: valor,
+      email: origem.email,
+    };
+  });
+
+/** Dados mínimos do pedido para as páginas de upsell (sem expor nada sensível). */
+export const contextoUpsell = createServerFn({ method: "POST" })
+  .inputValidator((input) => z.object({ pedidoId: z.string().uuid() }).parse(input))
+  .handler(async ({ data }) => {
+    const supabaseAdmin = await carregarSupabaseAdmin();
+    const { data: pedido } = await supabaseAdmin
+      .from("pedidos")
+      .select("id, status, email")
+      .eq("id", data.pedidoId)
+      .maybeSingle();
+    if (!pedido || pedido.status !== "paid") return { elegivel: false, produtos: [] as string[] };
+    const { data: acessos } = await supabaseAdmin
+      .from("acessos")
+      .select("produto")
+      .eq("email", pedido.email);
+    return { elegivel: true, produtos: (acessos ?? []).map((a) => a.produto) };
+  });

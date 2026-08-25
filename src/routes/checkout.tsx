@@ -79,7 +79,7 @@ function Checkout() {
       if (metodo === "cartao") {
         const intent = await criarCartao({
           data: {
-            email,
+            email: emailLimpo,
             nome: nome.trim().length >= 2 ? nome.trim() : undefined,
             produto: "21dias",
             contribuicao: Math.round(donation * 100),
@@ -101,7 +101,7 @@ function Checkout() {
       } else {
         const pix = await checkoutPix({
           data: {
-            email,
+            email: emailLimpo,
             nome: nome.trim().length >= 2 ? nome.trim() : undefined,
             produto: "21dias",
             contribuicao: Math.round(donation * 100),

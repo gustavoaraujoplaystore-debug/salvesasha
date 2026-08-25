@@ -47,13 +47,14 @@ function Upsell1() {
 
         <div className="mt-8 flex flex-col gap-3 sm:flex-row">
           <Link
-            to="/upsell-2"
+            to="/checkout"
+            search={{ upsell: "oracao30" }}
             className="rounded-full bg-primary px-7 py-3.5 text-center font-semibold text-primary-foreground"
           >
             SIM, QUERO ADICIONAR — {brl(PRECO_UPSELL_1)}
           </Link>
           <Link
-            to="/upsell-2"
+            to="/app"
             className="rounded-full border border-border px-7 py-3.5 text-center text-muted-foreground"
           >
             Não, obrigado

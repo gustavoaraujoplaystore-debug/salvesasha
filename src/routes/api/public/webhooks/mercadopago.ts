@@ -1,0 +1,92 @@
+import { createFileRoute } from "@tanstack/react-router";
+
+export const Route = createFileRoute("/api/public/webhooks/mercadopago")({
+  server: {
+    handlers: {
+      POST: async ({ request }) => {
+        const accessToken = process.env["MERCADOPAGO_ACCESS_TOKEN"];
+        if (!accessToken) {
+          return new Response("Mercado Pago not configured", { status: 500 });
+        }
+
+        let payload: unknown;
+        try {
+          payload = await request.json();
+        } catch {
+          return new Response("Invalid JSON", { status: 400 });
+        }
+
+        const dataId = (payload as Record<string, unknown>)["data"];
+        const paymentId = typeof dataId === "object" && dataId && "id" in dataId
+          ? String((dataId as { id: string | number }).id)
+          : typeof (payload as Record<string, unknown>)["id"] === "number" || typeof (payload as Record<string, unknown>)["id"] === "string"
+            ? String((payload as Record<string, unknown>)["id"])
+            : null;
+
+        if (!paymentId) {
+          return new Response("Missing payment id", { status: 400 });
+        }
+
+        const { MercadoPagoConfig, Payment } = await import("mercadopago");
+        const client = new MercadoPagoConfig({ accessToken });
+        const payment = await new Payment(client).get({ id: paymentId });
+        if (!payment.external_reference) {
+          return new Response("Missing external_reference", { status: 400 });
+        }
+
+        const pedidoId = payment.external_reference;
+
+        if (payment.status === "approved") {
+          const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+          const { data: pedido, error } = await supabaseAdmin
+            .from("pedidos")
+            .update({
+              status: "paid",
+              provider_payment_id: String(payment.id),
+              pago_em: new Date().toISOString(),
+            })
+            .eq("id", pedidoId)
+            .eq("status", "pending")
+            .select("id, email, produto, upsell")
+            .single();
+
+          if (error) {
+            console.error("MP webhook DB error:", error);
+            return new Response("DB error", { status: 500 });
+          }
+          if (pedido) {
+            await criarAcessos(supabaseAdmin, pedido);
+          }
+        }
+
+        return new Response("ok", { status: 200 });
+      },
+    },
+  },
+});
+
+type SupabaseAdmin = typeof import("@/integrations/supabase/client.server")["supabaseAdmin"];
+
+async function criarAcessos(
+  supabaseAdmin: SupabaseAdmin,
+  pedido: { id: string; email: string; produto: string; upsell: string | null },
+) {
+  const acessos: { email: string; produto: string; pedido_id: string }[] = [
+    { email: pedido.email, produto: "21dias", pedido_id: pedido.id },
+    { email: pedido.email, produto: "bonus7", pedido_id: pedido.id },
+  ];
+  if (pedido.produto === "oracao30" || pedido.upsell === "oracao30") {
+    acessos.push({ email: pedido.email, produto: "oracao30", pedido_id: pedido.id });
+  }
+  if (pedido.produto === "diario" || pedido.upsell === "diario") {
+    acessos.push({ email: pedido.email, produto: "diario", pedido_id: pedido.id });
+  }
+  const unicos = new Map<string, { email: string; produto: string; pedido_id: string }>();
+  for (const a of acessos) unicos.set(`${a.email}|${a.produto}`, a);
+  for (const a of unicos.values()) {
+    const { data: existe } = await supabaseAdmin.from("acessos").select("id").eq("email", a.email).eq("produto", a.produto).maybeSingle();
+    if (!existe) {
+      await supabaseAdmin.from("acessos").insert(a);
+    }
+  }
+}

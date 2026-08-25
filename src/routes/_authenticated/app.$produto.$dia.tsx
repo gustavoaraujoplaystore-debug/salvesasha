@@ -11,7 +11,7 @@ const catalogos: Record<ProdutoId, { nome: string; dias: Dia[] }> = {
   bonus7: { nome: "7 Dias Para Continuar a Jornada", dias: bonus7 },
 };
 
-export const Route = createFileRoute("/app/$produto/$dia")({
+export const Route = createFileRoute("/_authenticated/app/$produto/$dia")({
   head: () => ({
     meta: [
       { title: "Leitura do dia — 21 Dias Mais Perto de Deus" },

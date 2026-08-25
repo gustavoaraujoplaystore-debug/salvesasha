@@ -1,5 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 import { SiteFooter, SiteHeader } from "@/components/site-chrome";
+import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/obrigado")({
   head: () => ({
@@ -15,6 +17,12 @@ export const Route = createFileRoute("/obrigado")({
 });
 
 function Obrigado() {
+  const [autenticado, setAutenticado] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => setAutenticado(!!data.session));
+  }, []);
+
   return (
     <div className="min-h-screen">
       <SiteHeader />
@@ -24,19 +32,44 @@ function Obrigado() {
           Seu acesso ao programa <strong>21 Dias Mais Perto de Deus</strong> está liberado. Você
           também recebeu o bônus “7 Dias Para Continuar a Jornada”.
         </p>
-        <div className="mt-10 flex flex-wrap justify-center gap-3">
-          <Link
-            to="/app"
-            className="rounded-full bg-primary px-7 py-3.5 font-semibold text-primary-foreground"
-          >
-            Acessar minha jornada
-          </Link>
-          <Link to="/upsell-1" className="rounded-full border border-gold px-7 py-3.5 text-gold">
-            Ver complementos
-          </Link>
-        </div>
+
+        {autenticado === null ? null : autenticado ? (
+          <div className="mt-10 flex flex-wrap justify-center gap-3">
+            <Link
+              to="/app"
+              className="rounded-full bg-primary px-7 py-3.5 font-semibold text-primary-foreground"
+            >
+              Acessar minha jornada
+            </Link>
+            <Link to="/upsell-1" className="rounded-full border border-gold px-7 py-3.5 text-gold">
+              Ver complementos
+            </Link>
+          </div>
+        ) : (
+          <div className="card-soft mx-auto mt-10 max-w-md p-6 text-left">
+            <h2 className="text-xl">Crie sua conta de acesso</h2>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Use o mesmo e-mail usado na compra para ativar o acesso automaticamente.
+            </p>
+            <div className="mt-6 flex flex-col gap-3">
+              <Link
+                to="/cadastrar"
+                className="rounded-full bg-primary px-7 py-3.5 text-center font-semibold text-primary-foreground"
+              >
+                Criar conta com e-mail e senha
+              </Link>
+              <Link
+                to="/entrar"
+                className="rounded-full border border-border px-7 py-3.5 text-center text-muted-foreground"
+              >
+                Já tenho conta
+              </Link>
+            </div>
+          </div>
+        )}
+
         <p className="mt-10 text-sm text-muted-foreground">
-          Guarde este link. O acesso também é enviado para o e-mail informado na compra.
+          O acesso é enviado para o e-mail informado na compra. Guarde-o com segurança.
         </p>
       </main>
       <SiteFooter />

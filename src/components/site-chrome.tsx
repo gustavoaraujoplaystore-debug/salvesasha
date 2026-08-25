@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { supabase } from "@/integrations/supabase/client";
 
 export const PRECO_PRINCIPAL = 19.9;
 export const PRECO_UPSELL_1 = 14.9;
@@ -10,6 +11,17 @@ export function brl(valor: number) {
 }
 
 export function SiteHeader() {
+  const [autenticado, setAutenticado] = useState(false);
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => setAutenticado(!!data.session));
+    const { data: listener } = supabase.auth.onAuthStateChange((event) => {
+      setAutenticado(event === "SIGNED_IN" || event === "INITIAL_SESSION");
+      if (event === "SIGNED_OUT") setAutenticado(false);
+    });
+    return () => listener.subscription.unsubscribe();
+  }, []);
+
   return (
     <header className="sticky top-0 z-40 border-b border-border/70 bg-background/85 backdrop-blur">
       <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-3">
@@ -29,16 +41,33 @@ export function SiteHeader() {
           <Link to="/transparencia" className="hover:text-primary">
             Transparência
           </Link>
-          <Link to="/app" className="hover:text-primary">
-            Minha jornada
-          </Link>
+          {autenticado ? (
+            <Link to="/app" className="hover:text-primary">
+              Minha jornada
+            </Link>
+          ) : null}
         </nav>
-        <Link
-          to="/checkout"
-          className="rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition hover:opacity-90"
-        >
-          Começar
-        </Link>
+        <div className="flex items-center gap-3">
+          {autenticado ? (
+            <button
+              type="button"
+              onClick={() => supabase.auth.signOut()}
+              className="text-sm text-muted-foreground hover:text-primary"
+            >
+              Sair
+            </button>
+          ) : (
+            <Link to="/entrar" className="text-sm text-muted-foreground hover:text-primary">
+              Entrar
+            </Link>
+          )}
+          <Link
+            to="/checkout"
+            className="rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition hover:opacity-90"
+          >
+            Começar
+          </Link>
+        </div>
       </div>
     </header>
   );

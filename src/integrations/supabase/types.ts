@@ -14,7 +14,140 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      acessos: {
+        Row: {
+          created_at: string
+          email: string
+          id: string
+          pedido_id: string | null
+          produto: string
+        }
+        Insert: {
+          created_at?: string
+          email: string
+          id?: string
+          pedido_id?: string | null
+          produto: string
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          id?: string
+          pedido_id?: string | null
+          produto?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "acessos_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "pedidos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pedidos: {
+        Row: {
+          contribuicao: number
+          created_at: string
+          email: string
+          gateway_link: string | null
+          gateway_session_id: string | null
+          id: string
+          metodo: string
+          nome: string | null
+          pago_em: string | null
+          preco_principal: number
+          produto: string
+          provider_payment_id: string | null
+          raw_payload: Json | null
+          status: string
+          total: number
+          updated_at: string
+          upsell: string | null
+          utm_campaign: string | null
+          utm_content: string | null
+          utm_medium: string | null
+          utm_source: string | null
+          utm_term: string | null
+        }
+        Insert: {
+          contribuicao?: number
+          created_at?: string
+          email: string
+          gateway_link?: string | null
+          gateway_session_id?: string | null
+          id?: string
+          metodo: string
+          nome?: string | null
+          pago_em?: string | null
+          preco_principal: number
+          produto: string
+          provider_payment_id?: string | null
+          raw_payload?: Json | null
+          status?: string
+          total: number
+          updated_at?: string
+          upsell?: string | null
+          utm_campaign?: string | null
+          utm_content?: string | null
+          utm_medium?: string | null
+          utm_source?: string | null
+          utm_term?: string | null
+        }
+        Update: {
+          contribuicao?: number
+          created_at?: string
+          email?: string
+          gateway_link?: string | null
+          gateway_session_id?: string | null
+          id?: string
+          metodo?: string
+          nome?: string | null
+          pago_em?: string | null
+          preco_principal?: number
+          produto?: string
+          provider_payment_id?: string | null
+          raw_payload?: Json | null
+          status?: string
+          total?: number
+          updated_at?: string
+          upsell?: string | null
+          utm_campaign?: string | null
+          utm_content?: string | null
+          utm_medium?: string | null
+          utm_source?: string | null
+          utm_term?: string | null
+        }
+        Relationships: []
+      }
+      progresso: {
+        Row: {
+          created_at: string
+          dias: number[]
+          id: string
+          produto: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          dias?: number[]
+          id?: string
+          produto: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          dias?: number[]
+          id?: string
+          produto?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never

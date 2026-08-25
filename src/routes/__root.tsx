@@ -132,6 +132,7 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient, supabase } = Route.useRouteContext();
   const garantir = useServerFn(garantirAcessosAposCadastro);
+  const { pixelId } = Route.useLoaderData() ?? { pixelId: null };
 
   useEffect(() => {
     const {
@@ -154,7 +155,7 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <MetaPixel />
+      <MetaPixel pixelId={pixelId} />
       <UtmifyPixel />
       <Outlet />
       <Toaster />

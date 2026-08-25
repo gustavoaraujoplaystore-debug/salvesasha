@@ -97,9 +97,10 @@ function Obrigado() {
         )}
 
 
-        <p className="mt-10 text-sm text-muted-foreground">
+        <p className="mt-10 text-center text-sm text-muted-foreground">
           O acesso é enviado para o e-mail informado na compra. Guarde-o com segurança.
         </p>
+
       </main>
       <SiteFooter />
     </div>

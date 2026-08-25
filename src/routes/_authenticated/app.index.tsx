@@ -5,7 +5,7 @@ import { bonus7, checklistRotina } from "@/content/bonus7";
 import { Progresso, Secao } from "@/components/site-chrome";
 import { useProgressoGeral } from "@/lib/progresso";
 
-export const Route = createFileRoute("/app/")({
+export const Route = createFileRoute("/_authenticated/app/")({
   head: () => ({
     meta: [
       { title: "Bem-vindo à sua jornada — 21 Dias Mais Perto de Deus" },

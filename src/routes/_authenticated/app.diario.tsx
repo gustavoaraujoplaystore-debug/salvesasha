@@ -8,7 +8,7 @@ import {
 } from "@/content/diario";
 import { Secao } from "@/components/site-chrome";
 
-export const Route = createFileRoute("/app/diario")({
+export const Route = createFileRoute("/_authenticated/app/diario")({
   head: () => ({
     meta: [
       { title: "Diário de Gratidão e Reflexão — 21 Dias Mais Perto de Deus" },

@@ -413,18 +413,31 @@ export function Complementos({
           />
         </div>
         {podeUmClique ? (
-          <button
-            type="button"
-            onClick={() =>
-              void comprar("doacao", (doacaoOutro ? Number(doacaoOutro) : doacao) * 100)
-            }
-            disabled={carregando === "doacao"}
-            className="mt-4 rounded-full border border-gold px-7 py-3.5 font-semibold text-gold disabled:opacity-60"
-          >
-            {carregando === "doacao"
-              ? "Processando..."
-              : `Contribuir com ${brl(doacaoOutro ? Number(doacaoOutro) : doacao)}`}
-          </button>
+          <div className="mt-4 flex flex-wrap gap-3">
+            <button
+              type="button"
+              onClick={() =>
+                void comprar("doacao", (doacaoOutro ? Number(doacaoOutro) : doacao) * 100)
+              }
+              disabled={carregando === "doacao"}
+              className="rounded-full border border-gold px-7 py-3.5 font-semibold text-gold disabled:opacity-60"
+            >
+              {carregando === "doacao"
+                ? "Processando..."
+                : `Contribuir com ${brl(doacaoOutro ? Number(doacaoOutro) : doacao)}`}
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                void pagarComPix("doacao", (doacaoOutro ? Number(doacaoOutro) : doacao) * 100)
+              }
+              disabled={carregando === "pix-doacao"}
+              className="rounded-full border border-border px-7 py-3.5 font-semibold text-muted-foreground disabled:opacity-60"
+            >
+              {carregando === "pix-doacao" ? "Gerando Pix..." : "Contribuir com Pix"}
+            </button>
+          </div>
+
         ) : (
           <Link
             to="/checkout"

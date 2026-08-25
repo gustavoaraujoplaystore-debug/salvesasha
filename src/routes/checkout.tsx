@@ -163,7 +163,10 @@ function Checkout() {
                 <button
                   key={m}
                   type="button"
-                  onClick={() => setMetodo(m)}
+                  onClick={() => {
+                    setMetodo(m);
+                    setCartao(null);
+                  }}
                   className={`rounded-lg border px-4 py-3 text-left transition ${
                     metodo === m ? "border-gold bg-accent" : "border-border"
                   }`}

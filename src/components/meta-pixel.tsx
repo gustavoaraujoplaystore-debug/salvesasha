@@ -32,8 +32,9 @@ function carregarPixel(pixelId: string) {
     s.parentNode.insertBefore(t, s);
   })(window, document, "script", "https://connect.facebook.net/en_US/fbevents.js");
   /* eslint-enable */
-  window.fbq?.("init", pixelId);
-  window.fbq?.("track", "PageView");
+  const fbq = window.fbq as ((...args: unknown[]) => void) | undefined;
+  fbq?.("init", pixelId);
+  fbq?.("track", "PageView");
 }
 
 /** Lê os cookies do Meta usados para atribuição server-side. */

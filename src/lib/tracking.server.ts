@@ -200,12 +200,12 @@ export async function rastrearVendaAprovada(pedidoId: string) {
     if (!data) return;
     const pedido = data as unknown as PedidoTracking;
 
-    const update: Record<string, string> = {};
+    const update: { meta_enviado_em?: string; utmify_enviado_em?: string } = {};
     if (!pedido.meta_enviado_em && (await enviarMetaPurchase(pedido))) {
-      update["meta_enviado_em"] = new Date().toISOString();
+      update.meta_enviado_em = new Date().toISOString();
     }
     if (!pedido.utmify_enviado_em && (await enviarUtmify(pedido, "paid"))) {
-      update["utmify_enviado_em"] = new Date().toISOString();
+      update.utmify_enviado_em = new Date().toISOString();
     }
     if (Object.keys(update).length > 0) {
       await supabaseAdmin.from("pedidos").update(update).eq("id", pedidoId);

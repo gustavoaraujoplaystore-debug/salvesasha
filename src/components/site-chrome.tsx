@@ -14,9 +14,11 @@ export function SiteHeader() {
   const [autenticado, setAutenticado] = useState(false);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => setAutenticado(!!data.session));
+    supabase.auth.getUser().then(({ data }) => setAutenticado(!!data.user));
     const { data: listener } = supabase.auth.onAuthStateChange((event) => {
-      setAutenticado(event === "SIGNED_IN" || event === "INITIAL_SESSION");
+      if (event === "SIGNED_IN" || event === "USER_UPDATED" || event === "INITIAL_SESSION") {
+        setAutenticado(true);
+      }
       if (event === "SIGNED_OUT") setAutenticado(false);
     });
     return () => listener.subscription.unsubscribe();

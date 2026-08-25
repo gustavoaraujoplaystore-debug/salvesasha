@@ -1,12 +1,15 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { PRECO_UPSELL_1, PRECO_UPSELL_2, brl } from "@/components/site-chrome";
 import { CartaoForm } from "@/components/cartao-form";
 import {
   comprarComplementoLogado,
   comprarUpsell,
+  consultarStatusPix,
   contextoUpsell,
   meusComplementos,
+  pixComplemento,
+  pixComplementoLogado,
 } from "@/lib/pagamentos.functions";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -19,6 +22,16 @@ type Cartao = {
   totalCentavos: number;
   email: string;
 };
+
+type Pix = {
+  pedidoId: string;
+  paymentId: string;
+  totalCentavos: number;
+  qrBase64: string | null;
+  copiaCola: string | null;
+  ticketUrl: string | null;
+};
+
 
 const catalogo: {
   id: Complemento;

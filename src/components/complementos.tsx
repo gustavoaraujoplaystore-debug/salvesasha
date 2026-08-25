@@ -166,6 +166,116 @@ export function Complementos({
     }
   }
 
+  async function pagarComPix(produto: Complemento | "doacao", valorCentavos?: number) {
+    setErro(null);
+    setCarregando(`pix-${produto}`);
+    try {
+      const resposta =
+        pedido && elegivel
+          ? await pixComplemento({
+              data: { pedidoOrigem: pedido, produto, ...(valorCentavos ? { valorCentavos } : {}) },
+            })
+          : await pixComplementoLogado({
+              data: { produto, ...(valorCentavos ? { valorCentavos } : {}) },
+            });
+
+      if (resposta.status === "ja_possui") {
+        setProdutos((a) => Array.from(new Set([...a, produto])));
+        return;
+      }
+      setPixPago(false);
+      setPix({
+        pedidoId: resposta.pedidoId,
+        paymentId: resposta.paymentId,
+        totalCentavos: resposta.totalCentavos,
+        qrBase64: resposta.qrBase64,
+        copiaCola: resposta.copiaCola,
+        ticketUrl: resposta.ticketUrl,
+      });
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : "Não foi possível gerar o Pix agora.");
+    } finally {
+      setCarregando(null);
+    }
+  }
+
+  useEffect(() => {
+    if (!pix || pixPago) return;
+    const timer = setInterval(() => {
+      const atual = pixRef.current;
+      if (!atual) return;
+      void consultarStatusPix({
+        data: { paymentId: atual.paymentId, pedidoId: atual.pedidoId },
+      })
+        .then((r) => {
+          if (r.status === "approved") {
+            setPixPago(true);
+            setTimeout(() => window.location.reload(), 1500);
+          }
+        })
+        .catch(() => undefined);
+    }, 4000);
+    return () => clearInterval(timer);
+  }, [pix, pixPago]);
+
+  if (pix) {
+    return (
+      <div className="card-soft mt-8 p-6 text-left">
+        <h3 className="text-xl">Pague com Pix</h3>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Valor: {brl(pix.totalCentavos / 100)} — a liberação é automática assim que o pagamento é
+          confirmado.
+        </p>
+        {pixPago ? (
+          <p className="mt-5 rounded-2xl border border-gold bg-gold/10 p-4 text-gold">
+            Pagamento confirmado! Liberando seu acesso…
+          </p>
+        ) : (
+          <>
+            {pix.qrBase64 ? (
+              <img
+                src={`data:image/png;base64,${pix.qrBase64}`}
+                alt="QR Code Pix para pagamento do complemento"
+                className="mt-5 h-56 w-56 rounded-xl border border-border bg-white p-2"
+              />
+            ) : null}
+            {pix.copiaCola ? (
+              <div className="mt-5">
+                <p className="text-sm text-muted-foreground">Pix copia e cola:</p>
+                <textarea
+                  readOnly
+                  value={pix.copiaCola}
+                  className="mt-2 h-24 w-full rounded-xl border border-border bg-background p-3 text-xs"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    void navigator.clipboard.writeText(pix.copiaCola ?? "");
+                    setCopiado(true);
+                    setTimeout(() => setCopiado(false), 2000);
+                  }}
+                  className="mt-2 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground"
+                >
+                  {copiado ? "Código copiado!" : "Copiar código Pix"}
+                </button>
+              </div>
+            ) : null}
+            <p className="mt-4 text-xs text-muted-foreground">Aguardando confirmação…</p>
+          </>
+        )}
+        <button
+          type="button"
+          onClick={() => setPix(null)}
+          className="mt-5 text-sm text-muted-foreground underline"
+        >
+          Voltar
+        </button>
+      </div>
+    );
+  }
+
+
+
   if (cartao) {
     return (
       <div className="card-soft mt-8 p-6 text-left">

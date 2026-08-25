@@ -158,10 +158,9 @@ export const criarPagamentoCartao = createServerFn({ method: "POST" })
     const pedidoId = await criarPedidoInicial(data, "stripe");
     const total = totalPedido(data);
 
-    const customer = await stripe.customers.create({
-      email: data.email.toLowerCase().trim(),
-      name: data.nome ?? undefined,
-    });
+    const customer = await stripe.customers.create(
+      data.nome ? { email: data.email.toLowerCase().trim(), name: data.nome } : { email: data.email.toLowerCase().trim() },
+    );
 
     const intent = await stripe.paymentIntents.create({
       amount: total,
@@ -521,7 +520,7 @@ export const comprarUpsell = createServerFn({ method: "POST" })
     const intent = await stripe.paymentIntents.create({
       amount: valor,
       currency: "brl",
-      customer: customerId ?? undefined,
+      ...(customerId ? { customer: customerId } : {}),
       receipt_email: origem.email,
       description: nome,
       automatic_payment_methods: { enabled: true, allow_redirects: "never" },

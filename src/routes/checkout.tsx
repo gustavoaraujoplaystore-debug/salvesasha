@@ -67,8 +67,9 @@ function Checkout() {
 
   async function pagar() {
     setErro(null);
-    if (!email.includes("@")) {
-      setErro("Digite um e-mail válido.");
+    const emailLimpo = email.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(emailLimpo)) {
+      setErro("Digite um e-mail válido (ex.: voce@email.com).");
       return;
     }
     setCarregando(true);

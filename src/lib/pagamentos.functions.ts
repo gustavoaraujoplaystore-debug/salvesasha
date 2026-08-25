@@ -323,7 +323,7 @@ export const criarPixMercadoPago = createServerFn({ method: "POST" })
   });
 
 export const consultarStatusPix = createServerFn({ method: "POST" })
-  .inputValidator((input) => z.object({ paymentId: z.string(), pedidoId: z.string().uuid() }).parse(input))
+  .inputValidator((input) => z.object({ paymentId: z.string().regex(/^\d{1,32}$/), pedidoId: z.string().uuid() }).parse(input))
   .handler(async ({ data }) => {
     const accessToken = process.env["MERCADOPAGO_ACCESS_TOKEN"];
     if (!accessToken) throw new Error("Mercado Pago não configurado.");
@@ -331,11 +331,17 @@ export const consultarStatusPix = createServerFn({ method: "POST" })
     const client = new MercadoPagoConfig({ accessToken });
     const payment = await new Payment(client).get({ id: data.paymentId });
 
+    // O pagamento consultado precisa pertencer ao pedido informado; caso contrário
+    // alguém poderia usar um pagamento aprovado próprio para liberar o pedido de outra pessoa.
+    if (payment.external_reference !== data.pedidoId) {
+      return { status: "unknown", detalhe: null };
+    }
+
     const status = payment.status;
     if (status === "approved") {
       await marcarPedidoPago(data.pedidoId, { gateway_id: String(payment.id) });
     }
-    return { status, detalhe: payment.status_detail };
+    return { status, detalhe: payment.status_detail ?? null };
   });
 
 export const getMeusAcessos = createServerFn({ method: "GET" })
@@ -358,7 +364,7 @@ export const getProgresso = createServerFn({ method: "GET" })
 
 export const salvarProgresso = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input) => z.object({ produto: z.string(), dias: z.array(z.number().int().min(1).max(366)) }).parse(input))
+  .inputValidator((input) => z.object({ produto: z.enum(["21dias", "bonus7", "oracao30", "diario"]), dias: z.array(z.number().int().min(1).max(366)) }).parse(input))
   .handler(async ({ data, context }) => {
     const { error } = await context.supabase
       .from("progresso")

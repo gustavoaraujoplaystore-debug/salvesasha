@@ -130,7 +130,7 @@ function Checkout() {
   return (
     <div className="min-h-screen">
       <SiteHeader />
-      <main className="mx-auto grid max-w-4xl gap-8 px-5 py-12 md:grid-cols-[1.2fr_1fr]">
+      <main className="mx-auto grid max-w-4xl gap-8 px-5 pt-10 pb-28 md:grid-cols-[1.2fr_1fr] md:py-12">
         <section>
           <h1 className="text-3xl">Finalizar compra</h1>
           <p className="mt-2 text-muted-foreground">
@@ -144,6 +144,9 @@ function Checkout() {
               Nome completo
               <input
                 className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2"
+                autoComplete="name"
+                autoCapitalize="words"
+                enterKeyHint="next"
                 placeholder="Seu nome"
                 value={nome}
                 onChange={(e) => setNome(e.target.value)}
@@ -154,6 +157,12 @@ function Checkout() {
               <input
                 type="email"
                 className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2"
+                autoComplete="email"
+                inputMode="email"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                enterKeyHint="done"
                 placeholder="voce@email.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
@@ -315,6 +324,24 @@ function Checkout() {
           </div>
         </aside>
       </main>
+
+      {!(metodo === "cartao" && cartao) ? (
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur md:hidden">
+          <button
+            type="button"
+            onClick={pagar}
+            disabled={carregando}
+            className="w-full rounded-full bg-primary py-3.5 font-semibold text-primary-foreground disabled:opacity-60"
+          >
+            {carregando
+              ? "Processando..."
+              : metodo === "cartao"
+                ? `Continuar para o cartão · ${brl(total)}`
+                : `Pagar ${brl(total)} com Pix`}
+          </button>
+        </div>
+      ) : null}
+
       <SiteFooter />
     </div>
   );

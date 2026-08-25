@@ -95,34 +95,32 @@ function FormularioInterno({ totalCentavos, email, pedidoId, onPago, onVoltar }:
 
   async function confirmar(e: React.FormEvent) {
     e.preventDefault();
-    if (!stripe || !elements) return;
-    setErro(null);
-    setCarregando(true);
-    const { error, paymentIntent } = await stripe.confirmPayment({
-      elements,
-      redirect: "if_required",
-      confirmParams: {
-        receipt_email: email,
-        return_url: `${window.location.origin}/obrigado?pedido=${pedidoId}`,
-      },
-    });
-    if (error) {
-      setErro(error.message ?? "Não foi possível concluir o pagamento.");
-      setCarregando(false);
-      return;
-    }
-    if (paymentIntent && (paymentIntent.status === "succeeded" || paymentIntent.status === "processing")) {
-      onPago(pedidoId);
-      return;
-    }
-    setErro("Pagamento não confirmado. Tente novamente ou use Pix.");
-    setCarregando(false);
+    await finalizar();
   }
 
   return (
     <form onSubmit={confirmar} className="space-y-4">
+      <div className={temCarteira ? "space-y-3" : "hidden"}>
+        <ExpressCheckoutElement
+          options={{
+            buttonTheme: { applePay: "black", googlePay: "black" },
+            buttonHeight: 48,
+            layout: { maxColumns: 1, maxRows: 2 },
+          }}
+          onReady={({ availablePaymentMethods }) =>
+            setTemCarteira(Boolean(availablePaymentMethods))
+          }
+          onConfirm={() => void finalizar()}
+        />
+        <div className="flex items-center gap-3 text-xs text-muted-foreground">
+          <span className="h-px flex-1 bg-border" />
+          ou pague com cartão
+          <span className="h-px flex-1 bg-border" />
+        </div>
+      </div>
       <PaymentElement
         onReady={() => setPronto(true)}
+
         options={{
           layout: { type: "tabs", defaultCollapsed: false },
           fields: { billingDetails: { email: "never" } },

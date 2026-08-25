@@ -3,7 +3,8 @@ import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { PRECO_PRINCIPAL, PRECO_UPSELL_1, PRECO_UPSELL_2, brl, SiteFooter, SiteHeader } from "@/components/site-chrome";
-import { criarCheckoutStripe, criarPixMercadoPago } from "@/lib/pagamentos.functions";
+import { criarPagamentoCartao, criarPixMercadoPago } from "@/lib/pagamentos.functions";
+import { CartaoForm } from "@/components/cartao-form";
 
 export const Route = createFileRoute("/checkout")({
   head: () => ({
@@ -48,7 +49,13 @@ function Checkout() {
   const [carregando, setCarregando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const navigate = useNavigate();
-  const checkoutStripe = useServerFn(criarCheckoutStripe);
+  const criarCartao = useServerFn(criarPagamentoCartao);
+  const [cartao, setCartao] = useState<{
+    clientSecret: string;
+    publishableKey: string;
+    pedidoId: string;
+    totalCentavos: number;
+  } | null>(null);
   const checkoutPix = useServerFn(criarPixMercadoPago);
 
   const donation = usarOutro ? Math.max(0, Number(outro.replace(",", ".")) || 0) : contribuicao;
@@ -66,7 +73,7 @@ function Checkout() {
     setCarregando(true);
     try {
       if (metodo === "cartao") {
-        const { url } = await checkoutStripe({
+        const intent = await criarCartao({
           data: {
             email,
             nome,
@@ -76,8 +83,16 @@ function Checkout() {
             ...utms,
           },
         });
-        if (url) window.location.href = url;
-        else setErro("Não foi possível iniciar o pagamento.");
+        if (intent.clientSecret) {
+          setCartao({
+            clientSecret: intent.clientSecret,
+            publishableKey: intent.publishableKey,
+            pedidoId: intent.pedidoId,
+            totalCentavos: intent.totalCentavos,
+          });
+        } else {
+          setErro("Não foi possível iniciar o pagamento.");
+        }
       } else {
         const pix = await checkoutPix({
           data: {

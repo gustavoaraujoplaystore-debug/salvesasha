@@ -212,7 +212,7 @@ export function Complementos({
                 >
                   {carregando === item.id
                     ? "Processando..."
-                    : `🔓 ${item.rotulo} ${brl(item.preco / 100)}`}
+                    : `🔓 ${item.rotulo} ${brl(item.preco)}`}
                 </button>
               ) : (
                 <Link
@@ -220,7 +220,7 @@ export function Complementos({
                   search={{ upsell: item.id }}
                   className="mt-5 block rounded-full bg-primary px-6 py-3.5 text-center font-semibold text-primary-foreground"
                 >
-                  {`🔓 ${item.rotulo} ${brl(item.preco / 100)}`}
+                  {`🔓 ${item.rotulo} ${brl(item.preco)}`}
                 </Link>
               )}
               {!liberado && podeUmClique ? (

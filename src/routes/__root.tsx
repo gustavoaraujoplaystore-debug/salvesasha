@@ -16,6 +16,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { garantirAcessosAposCadastro } from "@/lib/pagamentos.functions";
 import { MetaPixel } from "@/components/meta-pixel";
+import { UtmifyPixel } from "@/components/utmify-pixel";
 
 
 function NotFoundComponent() {

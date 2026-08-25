@@ -58,6 +58,29 @@ export const Route = createFileRoute("/api/public/webhooks/stripe")({
           }
         }
 
+
+        if (event.type === "payment_intent.succeeded") {
+          const intent = event.data.object as Stripe.PaymentIntent;
+          const pedidoId = intent.metadata?.["pedido_id"];
+          if (pedidoId) {
+            const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+            const { data: pedido } = await supabaseAdmin
+              .from("pedidos")
+              .update({
+                status: "paid",
+                provider_payment_id: intent.id,
+                pago_em: new Date().toISOString(),
+              })
+              .eq("id", pedidoId)
+              .eq("status", "pending")
+              .select("id, email, produto, upsell")
+              .single();
+            if (pedido) {
+              await criarAcessos(supabaseAdmin, pedido);
+            }
+          }
+        }
+
         return new Response("ok", { status: 200 });
       },
     },

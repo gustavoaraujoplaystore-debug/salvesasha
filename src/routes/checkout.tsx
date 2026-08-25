@@ -3,7 +3,8 @@ import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { PRECO_PRINCIPAL, PRECO_UPSELL_1, PRECO_UPSELL_2, brl, SiteFooter, SiteHeader } from "@/components/site-chrome";
-import { criarCheckoutStripe, criarPixMercadoPago } from "@/lib/pagamentos.functions";
+import { criarPagamentoCartao, criarPixMercadoPago } from "@/lib/pagamentos.functions";
+import { CartaoForm } from "@/components/cartao-form";
 
 export const Route = createFileRoute("/checkout")({
   head: () => ({
@@ -48,7 +49,13 @@ function Checkout() {
   const [carregando, setCarregando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const navigate = useNavigate();
-  const checkoutStripe = useServerFn(criarCheckoutStripe);
+  const criarCartao = useServerFn(criarPagamentoCartao);
+  const [cartao, setCartao] = useState<{
+    clientSecret: string;
+    publishableKey: string;
+    pedidoId: string;
+    totalCentavos: number;
+  } | null>(null);
   const checkoutPix = useServerFn(criarPixMercadoPago);
 
   const donation = usarOutro ? Math.max(0, Number(outro.replace(",", ".")) || 0) : contribuicao;
@@ -66,7 +73,7 @@ function Checkout() {
     setCarregando(true);
     try {
       if (metodo === "cartao") {
-        const { url } = await checkoutStripe({
+        const intent = await criarCartao({
           data: {
             email,
             nome,
@@ -76,8 +83,16 @@ function Checkout() {
             ...utms,
           },
         });
-        if (url) window.location.href = url;
-        else setErro("Não foi possível iniciar o pagamento.");
+        if (intent.clientSecret) {
+          setCartao({
+            clientSecret: intent.clientSecret,
+            publishableKey: intent.publishableKey,
+            pedidoId: intent.pedidoId,
+            totalCentavos: intent.totalCentavos,
+          });
+        } else {
+          setErro("Não foi possível iniciar o pagamento.");
+        }
       } else {
         const pix = await checkoutPix({
           data: {
@@ -148,7 +163,10 @@ function Checkout() {
                 <button
                   key={m}
                   type="button"
-                  onClick={() => setMetodo(m)}
+                  onClick={() => {
+                    setMetodo(m);
+                    setCartao(null);
+                  }}
                   className={`rounded-lg border px-4 py-3 text-left transition ${
                     metodo === m ? "border-gold bg-accent" : "border-border"
                   }`}
@@ -160,6 +178,23 @@ function Checkout() {
                 </button>
               ))}
             </div>
+
+            {metodo === "cartao" && cartao ? (
+              <div className="mt-6 border-t border-border pt-6">
+                <h3 className="mb-4 text-lg">Dados do cartão</h3>
+                <CartaoForm
+                  clientSecret={cartao.clientSecret}
+                  publishableKey={cartao.publishableKey}
+                  pedidoId={cartao.pedidoId}
+                  totalCentavos={cartao.totalCentavos}
+                  email={email}
+                  onPago={(pedidoId) => {
+                    void navigate({ to: "/obrigado", search: { pedido: pedidoId } });
+                  }}
+                  onVoltar={() => setCartao(null)}
+                />
+              </div>
+            ) : null}
           </div>
 
           <div className="card-soft mt-6 p-6">
@@ -236,17 +271,26 @@ function Checkout() {
 
             {erro ? <p className="mt-4 text-sm text-red-600">{erro}</p> : null}
 
-            <button
-              type="button"
-              onClick={pagar}
-              disabled={carregando}
-              className="mt-6 w-full rounded-full bg-primary py-3.5 font-semibold text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {carregando ? "Processando..." : `Pagar ${brl(total)}`}
-            </button>
+            {metodo === "cartao" && cartao ? (
+              <p className="mt-6 rounded-lg bg-accent px-4 py-3 text-sm">
+                Preencha os dados do cartão ao lado para concluir com segurança, sem sair do site.
+              </p>
+            ) : (
+              <button
+                type="button"
+                onClick={pagar}
+                disabled={carregando}
+                className="mt-6 w-full rounded-full bg-primary py-3.5 font-semibold text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {carregando
+                  ? "Processando..."
+                  : metodo === "cartao"
+                    ? `Continuar para o cartão · ${brl(total)}`
+                    : `Pagar ${brl(total)} com Pix`}
+              </button>
+            )}
             <p className="mt-3 text-xs text-muted-foreground">
-              Pagamento processado com Stripe (cartão) ou Mercado Pago (Pix). Suas chaves ficam
-              apenas no servidor.
+              Cartão processado com segurança pela Stripe dentro deste site. Pix via Mercado Pago.
             </p>
             <p className="mt-4 text-xs text-muted-foreground">
               Ao continuar você concorda com os{" "}

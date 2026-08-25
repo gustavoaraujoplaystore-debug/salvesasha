@@ -1,0 +1,122 @@
+import { useEffect, useMemo, useState } from "react";
+import { loadStripe } from "@stripe/stripe-js";
+import {
+  Elements,
+  PaymentElement,
+  useElements,
+  useStripe,
+} from "@stripe/react-stripe-js";
+import { brl } from "@/components/site-chrome";
+
+type Props = {
+  clientSecret: string;
+  publishableKey: string;
+  pedidoId: string;
+  totalCentavos: number;
+  email: string;
+  onPago: (pedidoId: string) => void;
+  onVoltar: () => void;
+};
+
+export function CartaoForm(props: Props) {
+  const stripePromise = useMemo(
+    () => loadStripe(props.publishableKey, { locale: "pt-BR" }),
+    [props.publishableKey],
+  );
+
+  return (
+    <Elements
+      stripe={stripePromise}
+      options={{
+        clientSecret: props.clientSecret,
+        appearance: {
+          theme: "flat",
+          variables: {
+            colorPrimary: "#1b2c54",
+            colorBackground: "#ffffff",
+            colorText: "#1f2530",
+            colorDanger: "#b3261e",
+            fontFamily: "Karla, ui-sans-serif, system-ui",
+            borderRadius: "10px",
+            spacingUnit: "4px",
+          },
+          rules: {
+            ".Input": { border: "1px solid #e2ddd2", boxShadow: "none", padding: "12px" },
+            ".Input:focus": { border: "1px solid #c9a227", boxShadow: "0 0 0 3px rgba(201,162,39,.15)" },
+            ".Label": { fontWeight: "600", color: "#4a5160" },
+          },
+        },
+      }}
+    >
+      <FormularioInterno {...props} />
+    </Elements>
+  );
+}
+
+function FormularioInterno({ totalCentavos, email, pedidoId, onPago, onVoltar }: Props) {
+  const stripe = useStripe();
+  const elements = useElements();
+  const [carregando, setCarregando] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+  const [pronto, setPronto] = useState(false);
+
+  useEffect(() => {
+    setErro(null);
+  }, [pedidoId]);
+
+  async function confirmar(e: React.FormEvent) {
+    e.preventDefault();
+    if (!stripe || !elements) return;
+    setErro(null);
+    setCarregando(true);
+    const { error, paymentIntent } = await stripe.confirmPayment({
+      elements,
+      redirect: "if_required",
+      confirmParams: {
+        receipt_email: email,
+        return_url: `${window.location.origin}/obrigado?pedido=${pedidoId}`,
+      },
+    });
+    if (error) {
+      setErro(error.message ?? "Não foi possível concluir o pagamento.");
+      setCarregando(false);
+      return;
+    }
+    if (paymentIntent && (paymentIntent.status === "succeeded" || paymentIntent.status === "processing")) {
+      onPago(pedidoId);
+      return;
+    }
+    setErro("Pagamento não confirmado. Tente novamente ou use Pix.");
+    setCarregando(false);
+  }
+
+  return (
+    <form onSubmit={confirmar} className="space-y-4">
+      <PaymentElement
+        onReady={() => setPronto(true)}
+        options={{
+          layout: { type: "tabs", defaultCollapsed: false },
+          fields: { billingDetails: { email: "never" } },
+        }}
+      />
+      {erro ? <p className="text-sm text-red-600">{erro}</p> : null}
+      <button
+        type="submit"
+        disabled={!stripe || !pronto || carregando}
+        className="w-full rounded-full bg-primary py-3.5 font-semibold text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+      >
+        {carregando ? "Processando..." : `Pagar ${brl(totalCentavos / 100)} com cartão`}
+      </button>
+      <button
+        type="button"
+        onClick={onVoltar}
+        className="w-full text-center text-sm text-muted-foreground underline"
+      >
+        Voltar e alterar os dados
+      </button>
+      <p className="text-center text-xs text-muted-foreground">
+        Pagamento criptografado e processado pela Stripe. Você não sai deste site.
+      </p>
+    </form>
+  );
+}

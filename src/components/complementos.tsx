@@ -333,16 +333,29 @@ export function Complementos({
                   Acessar agora
                 </Link>
               ) : podeUmClique ? (
-                <button
-                  type="button"
-                  onClick={() => void comprar(item.id)}
-                  disabled={carregando === item.id}
-                  className="mt-5 w-full rounded-full bg-primary px-6 py-3.5 font-semibold text-primary-foreground disabled:opacity-60"
-                >
-                  {carregando === item.id
-                    ? "Processando..."
-                    : `🔓 ${item.rotulo} ${brl(item.preco)}`}
-                </button>
+                <>
+                  <button
+                    type="button"
+                    onClick={() => void comprar(item.id)}
+                    disabled={carregando === item.id}
+                    className="mt-5 w-full rounded-full bg-primary px-6 py-3.5 font-semibold text-primary-foreground disabled:opacity-60"
+                  >
+                    {carregando === item.id
+                      ? "Processando..."
+                      : `🔓 ${item.rotulo} ${brl(item.preco)}`}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void pagarComPix(item.id)}
+                    disabled={carregando === `pix-${item.id}`}
+                    className="mt-3 w-full rounded-full border border-gold px-6 py-3.5 font-semibold text-gold disabled:opacity-60"
+                  >
+                    {carregando === `pix-${item.id}`
+                      ? "Gerando Pix..."
+                      : `Pagar com Pix ${brl(item.preco)}`}
+                  </button>
+                </>
+
               ) : (
                 <Link
                   to="/checkout"

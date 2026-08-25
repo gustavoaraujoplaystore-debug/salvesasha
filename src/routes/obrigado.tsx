@@ -1,4 +1,7 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useSearch } from "@tanstack/react-router";
+import { z } from "zod";
+import { trackPixel } from "@/components/meta-pixel";
+import { getEventoCompra } from "@/lib/tracking.functions";
 import { useEffect, useState } from "react";
 import { SiteFooter, SiteHeader } from "@/components/site-chrome";
 import { supabase } from "@/integrations/supabase/client";
@@ -13,15 +16,37 @@ export const Route = createFileRoute("/obrigado")({
       { name: "robots", content: "noindex" },
     ],
   }),
+  validateSearch: z.object({ pedido: z.string().optional() }),
   component: Obrigado,
 });
 
 function Obrigado() {
   const [autenticado, setAutenticado] = useState<boolean | null>(null);
+  const { pedido } = useSearch({ from: "/obrigado" });
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => setAutenticado(!!data.user));
   }, []);
+
+  // Purchase no navegador com o mesmo event_id enviado pela CAPI (deduplicação no Meta)
+  useEffect(() => {
+    if (!pedido) return;
+    let disparado = false;
+    getEventoCompra({ data: { pedidoId: pedido } })
+      .then((evento) => {
+        if (!evento || disparado) return;
+        disparado = true;
+        trackPixel(
+          "Purchase",
+          { currency: "BRL", value: evento.valor, content_ids: evento.contentIds, content_type: "product" },
+          evento.eventId,
+        );
+      })
+      .catch(() => undefined);
+    return () => {
+      disparado = true;
+    };
+  }, [pedido]);
 
   return (
     <div className="min-h-screen">

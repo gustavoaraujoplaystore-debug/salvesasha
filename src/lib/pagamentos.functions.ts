@@ -1,0 +1,306 @@
+import { createServerFn } from "@tanstack/react-start";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { z } from "zod";
+import type Stripe from "stripe";
+
+const PRECO_BASE = 1990; // centavos
+const PRECO_UPSELL_1 = 1490;
+const PRECO_UPSELL_2 = 990;
+
+const checkoutInput = z.object({
+  email: z.string().email(),
+  nome: z.string().min(2).max(120).optional(),
+  produto: z.enum(["21dias", "oracao30", "bonus7", "diario"]).default("21dias"),
+  contribuicao: z.number().int().min(0).max(100000).default(0),
+  upsell: z.enum(["none", "oracao30", "diario"]).default("none"),
+  utm_source: z.string().max(120).optional(),
+  utm_medium: z.string().max(120).optional(),
+  utm_campaign: z.string().max(120).optional(),
+  utm_content: z.string().max(120).optional(),
+  utm_term: z.string().max(120).optional(),
+});
+
+async function carregarSupabaseAdmin() {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  return supabaseAdmin;
+}
+
+function totalPedido(data: z.infer<typeof checkoutInput>) {
+  let total = PRECO_BASE;
+  if (data.upsell === "oracao30") total += PRECO_UPSELL_1;
+  if (data.upsell === "diario") total += PRECO_UPSELL_2;
+  total += data.contribuicao;
+  return total;
+}
+
+async function criarPedidoInicial(data: z.infer<typeof checkoutInput>, metodo: "stripe" | "mercadopago") {
+  const supabaseAdmin = await carregarSupabaseAdmin();
+  const total = totalPedido(data);
+  const { data: pedido, error } = await supabaseAdmin
+    .from("pedidos")
+    .insert({
+      email: data.email.toLowerCase().trim(),
+      nome: data.nome ?? null,
+      status: "pending",
+      metodo,
+      produto: data.produto,
+      upsell: data.upsell === "none" ? null : data.upsell,
+      preco_principal: PRECO_BASE,
+      contribuicao: data.contribuicao,
+      total,
+      utm_source: data.utm_source ?? null,
+      utm_medium: data.utm_medium ?? null,
+      utm_campaign: data.utm_campaign ?? null,
+      utm_content: data.utm_content ?? null,
+      utm_term: data.utm_term ?? null,
+    })
+    .select("id")
+    .single();
+  if (error || !pedido) throw new Error(`Erro ao criar pedido: ${error?.message ?? "desconhecido"}`);
+  return pedido.id;
+}
+
+async function criarAcessosAposPagamento(
+  email: string,
+  produto: string,
+  upsell: string | null,
+  pedidoId: string,
+) {
+  const supabaseAdmin = await carregarSupabaseAdmin();
+  const acessos: { email: string; produto: string; pedido_id: string }[] = [
+    { email, produto: "21dias", pedido_id: pedidoId },
+    { email, produto: "bonus7", pedido_id: pedidoId },
+  ];
+  if (produto === "oracao30" || upsell === "oracao30") {
+    acessos.push({ email, produto: "oracao30", pedido_id: pedidoId });
+  }
+  if (produto === "diario" || upsell === "diario") {
+    acessos.push({ email, produto: "diario", pedido_id: pedidoId });
+  }
+
+  const unicos = new Map<string, { email: string; produto: string; pedido_id: string }>();
+  for (const a of acessos) unicos.set(`${a.email}|${a.produto}`, a);
+
+  for (const a of unicos.values()) {
+    const { data: existe } = await supabaseAdmin
+      .from("acessos")
+      .select("id")
+      .eq("email", a.email)
+      .eq("produto", a.produto)
+      .maybeSingle();
+    if (!existe) {
+      await supabaseAdmin.from("acessos").insert(a);
+    }
+  }
+}
+
+async function marcarPedidoPago(
+  pedidoId: string,
+  payload: { gateway_id?: string; gateway_session_id?: string; gateway_link?: string },
+) {
+  const supabaseAdmin = await carregarSupabaseAdmin();
+  const { data: pedido, error } = await supabaseAdmin
+    .from("pedidos")
+    .update({
+      status: "paid",
+      provider_payment_id: payload.gateway_id ?? null,
+      gateway_session_id: payload.gateway_session_id ?? null,
+      gateway_link: payload.gateway_link ?? null,
+      pago_em: new Date().toISOString(),
+    })
+    .eq("id", pedidoId)
+    .eq("status", "pending")
+    .select("id, email, produto, upsell")
+    .single();
+  if (error || !pedido) return null;
+  await criarAcessosAposPagamento(pedido.email, pedido.produto, pedido.upsell, pedido.id);
+  return pedido;
+}
+
+export const criarCheckoutStripe = createServerFn({ method: "POST" })
+  .inputValidator((input) => checkoutInput.parse(input))
+  .handler(async ({ data }) => {
+    const Stripe = (await import("stripe")).default;
+    const stripeSecret = process.env["STRIPE_SECRET_KEY"];
+    if (!stripeSecret) throw new Error("Stripe não configurado.");
+    const stripe = new Stripe(stripeSecret, { apiVersion: "2026-07-29.dahlia" });
+
+    const pedidoId = await criarPedidoInicial(data, "stripe");
+    const lineItems: Stripe.Checkout.SessionCreateParams.LineItem[] = [
+      {
+        price_data: {
+          currency: "brl",
+          product_data: { name: "21 Dias Mais Perto de Deus" },
+          unit_amount: PRECO_BASE,
+        },
+        quantity: 1,
+      },
+    ];
+    if (data.upsell === "oracao30") {
+      lineItems.push({
+        price_data: {
+          currency: "brl",
+          product_data: { name: "30 Dias de Oração — complemento" },
+          unit_amount: PRECO_UPSELL_1,
+        },
+        quantity: 1,
+      });
+    }
+    if (data.upsell === "diario") {
+      lineItems.push({
+        price_data: {
+          currency: "brl",
+          product_data: { name: "Diário de Gratidão e Reflexão — complemento" },
+          unit_amount: PRECO_UPSELL_2,
+        },
+        quantity: 1,
+      });
+    }
+    if (data.contribuicao > 0) {
+      lineItems.push({
+        price_data: {
+          currency: "brl",
+          product_data: {
+            name: "Contribuição voluntária para a causa",
+            description: "Valor separado do produto e destinado integralmente à causa apoiada.",
+          },
+          unit_amount: data.contribuicao,
+        },
+        quantity: 1,
+      });
+    }
+
+    const origin = process.env["PUBLIC_URL"] || "https://localhost:8080";
+    const session = await stripe.checkout.sessions.create({
+      mode: "payment",
+      customer_email: data.email,
+      line_items: lineItems,
+      success_url: `${origin}/obrigado?pedido=${pedidoId}`,
+      cancel_url: `${origin}/checkout?cancelado=1`,
+      metadata: { pedido_id: pedidoId },
+    });
+
+    const supabaseAdmin = await carregarSupabaseAdmin();
+    await supabaseAdmin
+      .from("pedidos")
+      .update({ gateway_session_id: session.id, gateway_link: session.url })
+      .eq("id", pedidoId);
+
+    return { url: session.url, pedidoId, totalCentavos: totalPedido(data) };
+  });
+
+export const criarPixMercadoPago = createServerFn({ method: "POST" })
+  .inputValidator((input) => checkoutInput.parse(input))
+  .handler(async ({ data }) => {
+    const accessToken = process.env["MERCADOPAGO_ACCESS_TOKEN"];
+    if (!accessToken) throw new Error("Mercado Pago não configurado.");
+    const { MercadoPagoConfig, Payment } = await import("mercadopago");
+    const client = new MercadoPagoConfig({ accessToken });
+
+    const pedidoId = await criarPedidoInicial(data, "mercadopago");
+    const total = totalPedido(data);
+    const descricao = data.upsell === "none"
+      ? "21 Dias Mais Perto de Deus"
+      : `21 Dias + ${data.upsell === "oracao30" ? "30 Dias de Oração" : "Diário de Gratidão"}`;
+
+    const payment = await new Payment(client).create({
+      body: {
+        transaction_amount: total / 100,
+        description: descricao,
+        payment_method_id: "pix",
+        payer: {
+          email: data.email.toLowerCase().trim(),
+          first_name: data.nome?.split(" ")[0] ?? "",
+          last_name: data.nome?.split(" ").slice(1).join(" ") ?? "",
+        },
+        external_reference: pedidoId,
+        notification_url: `${process.env["PUBLIC_URL"] || "https://localhost:8080"}/api/public/webhooks/mercadopago`,
+      },
+    });
+
+    if (!payment.id) throw new Error("Erro ao criar pagamento Pix.");
+
+    const supabaseAdmin = await carregarSupabaseAdmin();
+    await supabaseAdmin
+      .from("pedidos")
+      .update({ provider_payment_id: String(payment.id), gateway_link: payment.point_of_interaction?.transaction_data?.ticket_url ?? null })
+      .eq("id", pedidoId);
+
+    const qr = payment.point_of_interaction?.transaction_data?.qr_code_base64 ?? null;
+    const copiaCola = payment.point_of_interaction?.transaction_data?.qr_code ?? null;
+
+    return {
+      pedidoId,
+      paymentId: String(payment.id),
+      totalCentavos: total,
+      qrBase64: qr,
+      copiaCola,
+      ticketUrl: payment.point_of_interaction?.transaction_data?.ticket_url ?? null,
+    };
+  });
+
+export const consultarStatusPix = createServerFn({ method: "POST" })
+  .inputValidator((input) => z.object({ paymentId: z.string(), pedidoId: z.string().uuid() }).parse(input))
+  .handler(async ({ data }) => {
+    const accessToken = process.env["MERCADOPAGO_ACCESS_TOKEN"];
+    if (!accessToken) throw new Error("Mercado Pago não configurado.");
+    const { MercadoPagoConfig, Payment } = await import("mercadopago");
+    const client = new MercadoPagoConfig({ accessToken });
+    const payment = await new Payment(client).get({ id: data.paymentId });
+
+    const status = payment.status;
+    if (status === "approved") {
+      await marcarPedidoPago(data.pedidoId, { gateway_id: String(payment.id) });
+    }
+    return { status, detalhe: payment.status_detail };
+  });
+
+export const getMeusAcessos = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const email = (context.claims as Record<string, unknown>)["email"] as string | undefined;
+    if (!email) throw new Error("E-mail não encontrado na sessão.");
+    const { data, error } = await context.supabase.from("acessos").select("produto, created_at").eq("email", email);
+    if (error) throw new Error(`Erro ao buscar acessos: ${error.message}`);
+    return data ?? [];
+  });
+
+export const getProgresso = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { data, error } = await context.supabase.from("progresso").select("produto, dias").eq("user_id", context.userId);
+    if (error) throw new Error(`Erro ao buscar progresso: ${error.message}`);
+    return (data ?? []) as { produto: string; dias: number[] }[];
+  });
+
+export const salvarProgresso = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => z.object({ produto: z.string(), dias: z.array(z.number().int().min(1).max(366)) }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { error } = await context.supabase
+      .from("progresso")
+      .upsert({ user_id: context.userId, produto: data.produto, dias: data.dias }, { onConflict: "user_id, produto" });
+    if (error) throw new Error(`Erro ao salvar progresso: ${error.message}`);
+    return { ok: true };
+  });
+
+export const garantirAcessosAposCadastro = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const email = (context.claims as Record<string, unknown>)["email"] as string | undefined;
+    if (!email) throw new Error("E-mail não encontrado na sessão.");
+    const supabaseAdmin = await carregarSupabaseAdmin();
+    const { data: pedidos, error } = await supabaseAdmin
+      .from("pedidos")
+      .select("id, produto, upsell")
+      .eq("email", email)
+      .eq("status", "paid");
+    if (error) throw new Error(`Erro ao buscar pedidos: ${error.message}`);
+    for (const p of pedidos ?? []) {
+      await criarAcessosAposPagamento(email, p.produto, p.upsell, p.id);
+    }
+    return { liberados: pedidos?.length ?? 0 };
+  });
+
+export { PRECO_BASE, PRECO_UPSELL_1, PRECO_UPSELL_2 };
+

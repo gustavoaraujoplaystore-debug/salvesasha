@@ -1,6 +1,9 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { useState } from "react";
-import { PRECO_PRINCIPAL, brl, SiteFooter, SiteHeader } from "@/components/site-chrome";
+import { useServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { PRECO_PRINCIPAL, PRECO_UPSELL_1, PRECO_UPSELL_2, brl, SiteFooter, SiteHeader } from "@/components/site-chrome";
+import { criarCheckoutStripe, criarPixMercadoPago } from "@/lib/pagamentos.functions";
 
 export const Route = createFileRoute("/checkout")({
   head: () => ({
@@ -14,19 +17,95 @@ export const Route = createFileRoute("/checkout")({
       { property: "og:description", content: "Produto digital por R$ 19,90, com acesso imediato." },
     ],
   }),
+  validateSearch: z.object({
+    upsell: z.enum(["none", "oracao30", "diario"]).optional(),
+  }),
   component: Checkout,
 });
 
 const opcoes = [0, 5, 10, 20];
 
+function useUtmParams() {
+  if (typeof window === "undefined") return {};
+  const params = new URLSearchParams(window.location.search);
+  return {
+    utm_source: params.get("utm_source") || undefined,
+    utm_medium: params.get("utm_medium") || undefined,
+    utm_campaign: params.get("utm_campaign") || undefined,
+    utm_content: params.get("utm_content") || undefined,
+    utm_term: params.get("utm_term") || undefined,
+  };
+}
+
 function Checkout() {
+  const { upsell = "none" } = useSearch({ from: "/checkout" });
+  const [nome, setNome] = useState("");
+  const [email, setEmail] = useState("");
   const [contribuicao, setContribuicao] = useState(0);
   const [outro, setOutro] = useState("");
   const [usarOutro, setUsarOutro] = useState(false);
   const [metodo, setMetodo] = useState<"cartao" | "pix">("pix");
+  const [carregando, setCarregando] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+  const navigate = useNavigate();
+  const checkoutStripe = useServerFn(criarCheckoutStripe);
+  const checkoutPix = useServerFn(criarPixMercadoPago);
 
   const donation = usarOutro ? Math.max(0, Number(outro.replace(",", ".")) || 0) : contribuicao;
-  const total = PRECO_PRINCIPAL + donation;
+  const utms = useUtmParams();
+
+  const upsellPreco = upsell === "oracao30" ? PRECO_UPSELL_1 : upsell === "diario" ? PRECO_UPSELL_2 : 0;
+  const total = PRECO_PRINCIPAL + upsellPreco + donation;
+
+  async function pagar() {
+    setErro(null);
+    if (!email.includes("@")) {
+      setErro("Digite um e-mail válido.");
+      return;
+    }
+    setCarregando(true);
+    try {
+      if (metodo === "cartao") {
+        const { url } = await checkoutStripe({
+          data: {
+            email,
+            nome,
+            produto: "21dias",
+            contribuicao: Math.round(donation * 100),
+            upsell,
+            ...utms,
+          },
+        });
+        if (url) window.location.href = url;
+        else setErro("Não foi possível iniciar o pagamento.");
+      } else {
+        const pix = await checkoutPix({
+          data: {
+            email,
+            nome,
+            produto: "21dias",
+            contribuicao: Math.round(donation * 100),
+            upsell,
+            ...utms,
+          },
+        });
+        await navigate({
+          to: "/pix",
+          search: {
+            pedido: pix.pedidoId,
+            payment: pix.paymentId,
+            qr: pix.qrBase64 ?? "",
+            copia: pix.copiaCola ?? "",
+            total: pix.totalCentavos,
+          },
+        });
+      }
+    } catch (e) {
+      setErro((e as Error)?.message ?? "Erro ao iniciar pagamento.");
+    } finally {
+      setCarregando(false);
+    }
+  }
 
   return (
     <div className="min-h-screen">
@@ -46,6 +125,8 @@ function Checkout() {
               <input
                 className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2"
                 placeholder="Seu nome"
+                value={nome}
+                onChange={(e) => setNome(e.target.value)}
               />
             </label>
             <label className="block text-sm">
@@ -54,6 +135,8 @@ function Checkout() {
                 type="email"
                 className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2"
                 placeholder="voce@email.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
               />
             </label>
           </div>
@@ -72,7 +155,7 @@ function Checkout() {
                 >
                   <span className="block font-medium">{m === "pix" ? "Pix" : "Cartão de crédito"}</span>
                   <span className="block text-xs text-muted-foreground">
-                    {m === "pix" ? "Confirmação automática" : "Em até 1x sem juros"}
+                    {m === "pix" ? "Confirmação automática" : "Stripe — pagamento seguro"}
                   </span>
                 </button>
               ))}
@@ -131,6 +214,16 @@ function Checkout() {
                 <dt>Produto: 21 Dias Mais Perto de Deus</dt>
                 <dd>{brl(PRECO_PRINCIPAL)}</dd>
               </div>
+              {upsellPreco > 0 ? (
+                <div className="flex justify-between">
+                  <dt>
+                    {upsell === "oracao30"
+                      ? "30 Dias de Oração"
+                      : "Diário de Gratidão e Reflexão"}
+                  </dt>
+                  <dd>{brl(upsellPreco)}</dd>
+                </div>
+              ) : null}
               <div className="flex justify-between text-muted-foreground">
                 <dt>Contribuição voluntária</dt>
                 <dd>{brl(donation)}</dd>
@@ -141,16 +234,19 @@ function Checkout() {
               </div>
             </dl>
 
+            {erro ? <p className="mt-4 text-sm text-red-600">{erro}</p> : null}
+
             <button
               type="button"
-              disabled
-              className="mt-6 w-full cursor-not-allowed rounded-full bg-primary py-3.5 font-semibold text-primary-foreground opacity-60"
+              onClick={pagar}
+              disabled={carregando}
+              className="mt-6 w-full rounded-full bg-primary py-3.5 font-semibold text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              Pagar {brl(total)}
+              {carregando ? "Processando..." : `Pagar ${brl(total)}`}
             </button>
             <p className="mt-3 text-xs text-muted-foreground">
-              Pagamento em configuração: as integrações de cartão (Stripe) e Pix (Mercado Pago) são
-              conectadas na próxima etapa do projeto, com as chaves guardadas apenas no servidor.
+              Pagamento processado com Stripe (cartão) ou Mercado Pago (Pix). Suas chaves ficam
+              apenas no servidor.
             </p>
             <p className="mt-4 text-xs text-muted-foreground">
               Ao continuar você concorda com os{" "}

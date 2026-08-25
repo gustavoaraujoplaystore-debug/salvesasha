@@ -50,7 +50,8 @@ function Upsell2() {
 
         <div className="mt-8 flex flex-col gap-3 sm:flex-row">
           <Link
-            to="/app"
+            to="/checkout"
+            search={{ upsell: "diario" }}
             className="rounded-full bg-primary px-7 py-3.5 text-center font-semibold text-primary-foreground"
           >
             SIM, QUERO MEU DIÁRIO — {brl(PRECO_UPSELL_2)}

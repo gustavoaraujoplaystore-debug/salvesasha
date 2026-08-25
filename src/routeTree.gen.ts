@@ -10,27 +10,44 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as AppRouteImport } from './routes/app'
+import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
+import { Route as AtualizarSenhaRouteImport } from './routes/atualizar-senha'
+import { Route as CadastrarRouteImport } from './routes/cadastrar'
 import { Route as CheckoutRouteImport } from './routes/checkout'
+import { Route as EntrarRouteImport } from './routes/entrar'
 import { Route as ObrigadoRouteImport } from './routes/obrigado'
+import { Route as PixRouteImport } from './routes/pix'
 import { Route as PrivacidadeRouteImport } from './routes/privacidade'
+import { Route as RedefinirSenhaRouteImport } from './routes/redefinir-senha'
 import { Route as ReembolsoRouteImport } from './routes/reembolso'
 import { Route as TermosRouteImport } from './routes/termos'
 import { Route as TransparenciaRouteImport } from './routes/transparencia'
 import { Route as Upsell1RouteImport } from './routes/upsell-1'
 import { Route as Upsell2RouteImport } from './routes/upsell-2'
-import { Route as AppIndexRouteImport } from './routes/app.index'
-import { Route as AppDiarioRouteImport } from './routes/app.diario'
-import { Route as AppProdutoDiaRouteImport } from './routes/app.$produto.$dia'
+import { Route as AuthenticatedAppRouteImport } from './routes/_authenticated/app'
+import { Route as AuthenticatedAppIndexRouteImport } from './routes/_authenticated/app.index'
+import { Route as AuthenticatedAppDiarioRouteImport } from './routes/_authenticated/app.diario'
+import { Route as AuthenticatedAppProdutoDiaRouteImport } from './routes/_authenticated/app.$produto.$dia'
+import { Route as ApiPublicWebhooksMercadopagoRouteImport } from './routes/api/public/webhooks/mercadopago'
+import { Route as ApiPublicWebhooksStripeRouteImport } from './routes/api/public/webhooks/stripe'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AppRoute = AppRouteImport.update({
-  id: '/app',
-  path: '/app',
+const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
+  id: '/_authenticated',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AtualizarSenhaRoute = AtualizarSenhaRouteImport.update({
+  id: '/atualizar-senha',
+  path: '/atualizar-senha',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CadastrarRoute = CadastrarRouteImport.update({
+  id: '/cadastrar',
+  path: '/cadastrar',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CheckoutRoute = CheckoutRouteImport.update({
@@ -38,14 +55,29 @@ const CheckoutRoute = CheckoutRouteImport.update({
   path: '/checkout',
   getParentRoute: () => rootRouteImport,
 } as any)
+const EntrarRoute = EntrarRouteImport.update({
+  id: '/entrar',
+  path: '/entrar',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ObrigadoRoute = ObrigadoRouteImport.update({
   id: '/obrigado',
   path: '/obrigado',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PixRoute = PixRouteImport.update({
+  id: '/pix',
+  path: '/pix',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PrivacidadeRoute = PrivacidadeRouteImport.update({
   id: '/privacidade',
   path: '/privacidade',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RedefinirSenhaRoute = RedefinirSenhaRouteImport.update({
+  id: '/redefinir-senha',
+  path: '/redefinir-senha',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ReembolsoRoute = ReembolsoRouteImport.update({
@@ -73,89 +105,140 @@ const Upsell2Route = Upsell2RouteImport.update({
   path: '/upsell-2',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AppIndexRoute = AppIndexRouteImport.update({
+const AuthenticatedAppRoute = AuthenticatedAppRouteImport.update({
+  id: '/app',
+  path: '/app',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedAppIndexRoute = AuthenticatedAppIndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => AppRoute,
+  getParentRoute: () => AuthenticatedAppRoute,
 } as any)
-const AppDiarioRoute = AppDiarioRouteImport.update({
+const AuthenticatedAppDiarioRoute = AuthenticatedAppDiarioRouteImport.update({
   id: '/diario',
   path: '/diario',
-  getParentRoute: () => AppRoute,
+  getParentRoute: () => AuthenticatedAppRoute,
 } as any)
-const AppProdutoDiaRoute = AppProdutoDiaRouteImport.update({
-  id: '/$produto/$dia',
-  path: '/$produto/$dia',
-  getParentRoute: () => AppRoute,
+const AuthenticatedAppProdutoDiaRoute =
+  AuthenticatedAppProdutoDiaRouteImport.update({
+    id: '/$produto/$dia',
+    path: '/$produto/$dia',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
+const ApiPublicWebhooksMercadopagoRoute =
+  ApiPublicWebhooksMercadopagoRouteImport.update({
+    id: '/api/public/webhooks/mercadopago',
+    path: '/api/public/webhooks/mercadopago',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicWebhooksStripeRoute = ApiPublicWebhooksStripeRouteImport.update({
+  id: '/api/public/webhooks/stripe',
+  path: '/api/public/webhooks/stripe',
+  getParentRoute: () => rootRouteImport,
 } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/app': typeof AppRouteWithChildren
+  '/atualizar-senha': typeof AtualizarSenhaRoute
+  '/cadastrar': typeof CadastrarRoute
   '/checkout': typeof CheckoutRoute
+  '/entrar': typeof EntrarRoute
   '/obrigado': typeof ObrigadoRoute
+  '/pix': typeof PixRoute
   '/privacidade': typeof PrivacidadeRoute
+  '/redefinir-senha': typeof RedefinirSenhaRoute
   '/reembolso': typeof ReembolsoRoute
   '/termos': typeof TermosRoute
   '/transparencia': typeof TransparenciaRoute
   '/upsell-1': typeof Upsell1Route
   '/upsell-2': typeof Upsell2Route
-  '/app/diario': typeof AppDiarioRoute
-  '/app/': typeof AppIndexRoute
-  '/app/$produto/$dia': typeof AppProdutoDiaRoute
+  '/app': typeof AuthenticatedAppRouteWithChildren
+  '/app/diario': typeof AuthenticatedAppDiarioRoute
+  '/app/': typeof AuthenticatedAppIndexRoute
+  '/app/$produto/$dia': typeof AuthenticatedAppProdutoDiaRoute
+  '/api/public/webhooks/mercadopago': typeof ApiPublicWebhooksMercadopagoRoute
+  '/api/public/webhooks/stripe': typeof ApiPublicWebhooksStripeRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/atualizar-senha': typeof AtualizarSenhaRoute
+  '/cadastrar': typeof CadastrarRoute
   '/checkout': typeof CheckoutRoute
+  '/entrar': typeof EntrarRoute
   '/obrigado': typeof ObrigadoRoute
+  '/pix': typeof PixRoute
   '/privacidade': typeof PrivacidadeRoute
+  '/redefinir-senha': typeof RedefinirSenhaRoute
   '/reembolso': typeof ReembolsoRoute
   '/termos': typeof TermosRoute
   '/transparencia': typeof TransparenciaRoute
   '/upsell-1': typeof Upsell1Route
   '/upsell-2': typeof Upsell2Route
-  '/app/diario': typeof AppDiarioRoute
-  '/app': typeof AppIndexRoute
-  '/app/$produto/$dia': typeof AppProdutoDiaRoute
+  '/app/diario': typeof AuthenticatedAppDiarioRoute
+  '/app': typeof AuthenticatedAppIndexRoute
+  '/app/$produto/$dia': typeof AuthenticatedAppProdutoDiaRoute
+  '/api/public/webhooks/mercadopago': typeof ApiPublicWebhooksMercadopagoRoute
+  '/api/public/webhooks/stripe': typeof ApiPublicWebhooksStripeRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/app': typeof AppRouteWithChildren
+  '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
+  '/atualizar-senha': typeof AtualizarSenhaRoute
+  '/cadastrar': typeof CadastrarRoute
   '/checkout': typeof CheckoutRoute
+  '/entrar': typeof EntrarRoute
   '/obrigado': typeof ObrigadoRoute
+  '/pix': typeof PixRoute
   '/privacidade': typeof PrivacidadeRoute
+  '/redefinir-senha': typeof RedefinirSenhaRoute
   '/reembolso': typeof ReembolsoRoute
   '/termos': typeof TermosRoute
   '/transparencia': typeof TransparenciaRoute
   '/upsell-1': typeof Upsell1Route
   '/upsell-2': typeof Upsell2Route
-  '/app/diario': typeof AppDiarioRoute
-  '/app/': typeof AppIndexRoute
-  '/app/$produto/$dia': typeof AppProdutoDiaRoute
+  '/_authenticated/app': typeof AuthenticatedAppRouteWithChildren
+  '/_authenticated/app/diario': typeof AuthenticatedAppDiarioRoute
+  '/_authenticated/app/': typeof AuthenticatedAppIndexRoute
+  '/_authenticated/app/$produto/$dia': typeof AuthenticatedAppProdutoDiaRoute
+  '/api/public/webhooks/mercadopago': typeof ApiPublicWebhooksMercadopagoRoute
+  '/api/public/webhooks/stripe': typeof ApiPublicWebhooksStripeRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
-    | '/app'
+    | '/atualizar-senha'
+    | '/cadastrar'
     | '/checkout'
+    | '/entrar'
     | '/obrigado'
+    | '/pix'
     | '/privacidade'
+    | '/redefinir-senha'
     | '/reembolso'
     | '/termos'
     | '/transparencia'
     | '/upsell-1'
     | '/upsell-2'
+    | '/app'
     | '/app/diario'
     | '/app/'
     | '/app/$produto/$dia'
+    | '/api/public/webhooks/mercadopago'
+    | '/api/public/webhooks/stripe'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/atualizar-senha'
+    | '/cadastrar'
     | '/checkout'
+    | '/entrar'
     | '/obrigado'
+    | '/pix'
     | '/privacidade'
+    | '/redefinir-senha'
     | '/reembolso'
     | '/termos'
     | '/transparencia'
@@ -164,34 +247,51 @@ export interface FileRouteTypes {
     | '/app/diario'
     | '/app'
     | '/app/$produto/$dia'
+    | '/api/public/webhooks/mercadopago'
+    | '/api/public/webhooks/stripe'
   id:
     | '__root__'
     | '/'
-    | '/app'
+    | '/_authenticated'
+    | '/atualizar-senha'
+    | '/cadastrar'
     | '/checkout'
+    | '/entrar'
     | '/obrigado'
+    | '/pix'
     | '/privacidade'
+    | '/redefinir-senha'
     | '/reembolso'
     | '/termos'
     | '/transparencia'
     | '/upsell-1'
     | '/upsell-2'
-    | '/app/diario'
-    | '/app/'
-    | '/app/$produto/$dia'
+    | '/_authenticated/app'
+    | '/_authenticated/app/diario'
+    | '/_authenticated/app/'
+    | '/_authenticated/app/$produto/$dia'
+    | '/api/public/webhooks/mercadopago'
+    | '/api/public/webhooks/stripe'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  AppRoute: typeof AppRouteWithChildren
+  AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
+  AtualizarSenhaRoute: typeof AtualizarSenhaRoute
+  CadastrarRoute: typeof CadastrarRoute
   CheckoutRoute: typeof CheckoutRoute
+  EntrarRoute: typeof EntrarRoute
   ObrigadoRoute: typeof ObrigadoRoute
+  PixRoute: typeof PixRoute
   PrivacidadeRoute: typeof PrivacidadeRoute
+  RedefinirSenhaRoute: typeof RedefinirSenhaRoute
   ReembolsoRoute: typeof ReembolsoRoute
   TermosRoute: typeof TermosRoute
   TransparenciaRoute: typeof TransparenciaRoute
   Upsell1Route: typeof Upsell1Route
   Upsell2Route: typeof Upsell2Route
+  ApiPublicWebhooksMercadopagoRoute: typeof ApiPublicWebhooksMercadopagoRoute
+  ApiPublicWebhooksStripeRoute: typeof ApiPublicWebhooksStripeRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -203,11 +303,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/app': {
-      id: '/app'
-      path: '/app'
-      fullPath: '/app'
-      preLoaderRoute: typeof AppRouteImport
+    '/_authenticated': {
+      id: '/_authenticated'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthenticatedRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/atualizar-senha': {
+      id: '/atualizar-senha'
+      path: '/atualizar-senha'
+      fullPath: '/atualizar-senha'
+      preLoaderRoute: typeof AtualizarSenhaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/cadastrar': {
+      id: '/cadastrar'
+      path: '/cadastrar'
+      fullPath: '/cadastrar'
+      preLoaderRoute: typeof CadastrarRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/checkout': {
@@ -217,6 +331,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CheckoutRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/entrar': {
+      id: '/entrar'
+      path: '/entrar'
+      fullPath: '/entrar'
+      preLoaderRoute: typeof EntrarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/obrigado': {
       id: '/obrigado'
       path: '/obrigado'
@@ -224,11 +345,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ObrigadoRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/pix': {
+      id: '/pix'
+      path: '/pix'
+      fullPath: '/pix'
+      preLoaderRoute: typeof PixRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/privacidade': {
       id: '/privacidade'
       path: '/privacidade'
       fullPath: '/privacidade'
       preLoaderRoute: typeof PrivacidadeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/redefinir-senha': {
+      id: '/redefinir-senha'
+      path: '/redefinir-senha'
+      fullPath: '/redefinir-senha'
+      preLoaderRoute: typeof RedefinirSenhaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/reembolso': {
@@ -266,55 +401,95 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof Upsell2RouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/app/': {
-      id: '/app/'
+    '/_authenticated/app': {
+      id: '/_authenticated/app'
+      path: '/app'
+      fullPath: '/app'
+      preLoaderRoute: typeof AuthenticatedAppRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/app/': {
+      id: '/_authenticated/app/'
       path: '/'
       fullPath: '/app/'
-      preLoaderRoute: typeof AppIndexRouteImport
-      parentRoute: typeof AppRoute
+      preLoaderRoute: typeof AuthenticatedAppIndexRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
     }
-    '/app/diario': {
-      id: '/app/diario'
+    '/_authenticated/app/diario': {
+      id: '/_authenticated/app/diario'
       path: '/diario'
       fullPath: '/app/diario'
-      preLoaderRoute: typeof AppDiarioRouteImport
-      parentRoute: typeof AppRoute
+      preLoaderRoute: typeof AuthenticatedAppDiarioRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
     }
-    '/app/$produto/$dia': {
-      id: '/app/$produto/$dia'
+    '/_authenticated/app/$produto/$dia': {
+      id: '/_authenticated/app/$produto/$dia'
       path: '/$produto/$dia'
       fullPath: '/app/$produto/$dia'
-      preLoaderRoute: typeof AppProdutoDiaRouteImport
-      parentRoute: typeof AppRoute
+      preLoaderRoute: typeof AuthenticatedAppProdutoDiaRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/api/public/webhooks/mercadopago': {
+      id: '/api/public/webhooks/mercadopago'
+      path: '/api/public/webhooks/mercadopago'
+      fullPath: '/api/public/webhooks/mercadopago'
+      preLoaderRoute: typeof ApiPublicWebhooksMercadopagoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/webhooks/stripe': {
+      id: '/api/public/webhooks/stripe'
+      path: '/api/public/webhooks/stripe'
+      fullPath: '/api/public/webhooks/stripe'
+      preLoaderRoute: typeof ApiPublicWebhooksStripeRouteImport
+      parentRoute: typeof rootRouteImport
     }
   }
 }
 
-interface AppRouteChildren {
-  AppDiarioRoute: typeof AppDiarioRoute
-  AppIndexRoute: typeof AppIndexRoute
-  AppProdutoDiaRoute: typeof AppProdutoDiaRoute
+interface AuthenticatedAppRouteChildren {
+  AuthenticatedAppDiarioRoute: typeof AuthenticatedAppDiarioRoute
+  AuthenticatedAppIndexRoute: typeof AuthenticatedAppIndexRoute
+  AuthenticatedAppProdutoDiaRoute: typeof AuthenticatedAppProdutoDiaRoute
 }
 
-const AppRouteChildren: AppRouteChildren = {
-  AppDiarioRoute: AppDiarioRoute,
-  AppIndexRoute: AppIndexRoute,
-  AppProdutoDiaRoute: AppProdutoDiaRoute,
+const AuthenticatedAppRouteChildren: AuthenticatedAppRouteChildren = {
+  AuthenticatedAppDiarioRoute: AuthenticatedAppDiarioRoute,
+  AuthenticatedAppIndexRoute: AuthenticatedAppIndexRoute,
+  AuthenticatedAppProdutoDiaRoute: AuthenticatedAppProdutoDiaRoute,
 }
 
-const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
+const AuthenticatedAppRouteWithChildren =
+  AuthenticatedAppRoute._addFileChildren(AuthenticatedAppRouteChildren)
+
+interface AuthenticatedRouteRouteChildren {
+  AuthenticatedAppRoute: typeof AuthenticatedAppRouteWithChildren
+}
+
+const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedAppRoute: AuthenticatedAppRouteWithChildren,
+}
+
+const AuthenticatedRouteRouteWithChildren =
+  AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  AppRoute: AppRouteWithChildren,
+  AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
+  AtualizarSenhaRoute: AtualizarSenhaRoute,
+  CadastrarRoute: CadastrarRoute,
   CheckoutRoute: CheckoutRoute,
+  EntrarRoute: EntrarRoute,
   ObrigadoRoute: ObrigadoRoute,
+  PixRoute: PixRoute,
   PrivacidadeRoute: PrivacidadeRoute,
+  RedefinirSenhaRoute: RedefinirSenhaRoute,
   ReembolsoRoute: ReembolsoRoute,
   TermosRoute: TermosRoute,
   TransparenciaRoute: TransparenciaRoute,
   Upsell1Route: Upsell1Route,
   Upsell2Route: Upsell2Route,
+  ApiPublicWebhooksMercadopagoRoute: ApiPublicWebhooksMercadopagoRoute,
+  ApiPublicWebhooksStripeRoute: ApiPublicWebhooksStripeRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

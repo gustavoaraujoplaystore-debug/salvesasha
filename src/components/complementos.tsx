@@ -367,8 +367,9 @@ export function Complementos({
               )}
               {!liberado && podeUmClique ? (
                 <p className="mt-3 text-xs text-muted-foreground">
-                  Compra em 1 clique no mesmo cartão da sua compra.
+                  Cartão em 1 clique (mesmo cartão da sua compra) ou Pix com liberação automática.
                 </p>
+
               ) : null}
             </div>
           );

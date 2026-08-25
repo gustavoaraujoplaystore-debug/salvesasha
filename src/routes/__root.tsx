@@ -126,7 +126,18 @@ function RootShell({ children }: { children: ReactNode }) {
 }
 
 function RootComponent() {
-  const { queryClient } = Route.useRouteContext();
+  const { queryClient, supabase } = Route.useRouteContext();
+
+  useEffect(() => {
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event) => {
+      if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
+      if (event !== "SIGNED_OUT") queryClient.invalidateQueries();
+      // O layout _authenticated (ssr:false) cuida do redirecionamento após sign-out
+    });
+    return () => subscription.unsubscribe();
+  }, [queryClient, supabase]);
 
   return (
     <QueryClientProvider client={queryClient}>

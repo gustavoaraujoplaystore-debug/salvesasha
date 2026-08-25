@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useRouterState } from "@tanstack/react-router";
-import { getPixelId } from "@/lib/tracking.functions";
+
 import { capturarUtms } from "@/lib/utm";
 
 declare global {

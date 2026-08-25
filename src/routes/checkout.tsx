@@ -6,6 +6,7 @@ import { PRECO_PRINCIPAL, PRECO_UPSELL_1, PRECO_UPSELL_2, brl, SiteFooter, SiteH
 import { criarPagamentoCartao, criarPixMercadoPago } from "@/lib/pagamentos.functions";
 import { CartaoForm } from "@/components/cartao-form";
 import { getFbCookies, trackPixel } from "@/components/meta-pixel";
+import { lerUtms } from "@/lib/utm";
 
 export const Route = createFileRoute("/checkout")({
   head: () => ({
@@ -28,15 +29,7 @@ export const Route = createFileRoute("/checkout")({
 const opcoes = [0, 5, 10, 20];
 
 function useUtmParams() {
-  if (typeof window === "undefined") return {};
-  const params = new URLSearchParams(window.location.search);
-  return {
-    utm_source: params.get("utm_source") || undefined,
-    utm_medium: params.get("utm_medium") || undefined,
-    utm_campaign: params.get("utm_campaign") || undefined,
-    utm_content: params.get("utm_content") || undefined,
-    utm_term: params.get("utm_term") || undefined,
-  };
+  return lerUtms();
 }
 
 function Checkout() {

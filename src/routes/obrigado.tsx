@@ -16,13 +16,13 @@ export const Route = createFileRoute("/obrigado")({
       { name: "robots", content: "noindex" },
     ],
   }),
-  validateSearch: z.object({ pedido: z.string().optional() }),
+  validateSearch: z.object({ pedido: z.string().optional(), concluido: z.string().optional() }),
   component: Obrigado,
 });
 
 function Obrigado() {
   const [autenticado, setAutenticado] = useState<boolean | null>(null);
-  const { pedido } = useSearch({ from: "/obrigado" });
+  const { pedido, concluido } = useSearch({ from: "/obrigado" });
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => setAutenticado(!!data.user));
@@ -66,9 +66,15 @@ function Obrigado() {
             >
               Acessar minha jornada
             </Link>
-            <Link to="/upsell-1" className="rounded-full border border-gold px-7 py-3.5 text-gold">
-              Ver complementos
-            </Link>
+            {pedido && !concluido ? (
+              <Link
+                to="/upsell-1"
+                search={{ pedido }}
+                className="rounded-full border border-gold px-7 py-3.5 text-gold"
+              >
+                Ver complementos
+              </Link>
+            ) : null}
           </div>
         ) : (
           <div className="card-soft mx-auto mt-10 max-w-md p-6 text-left">
@@ -76,6 +82,15 @@ function Obrigado() {
             <p className="mt-2 text-sm text-muted-foreground">
               Use o mesmo e-mail usado na compra para ativar o acesso automaticamente.
             </p>
+            {pedido && !concluido ? (
+              <Link
+                to="/upsell-1"
+                search={{ pedido }}
+                className="mt-4 block rounded-full border border-gold px-7 py-3.5 text-center text-gold"
+              >
+                Ver complementos opcionais
+              </Link>
+            ) : null}
             <div className="mt-6 flex flex-col gap-3">
               <Link
                 to="/cadastrar"

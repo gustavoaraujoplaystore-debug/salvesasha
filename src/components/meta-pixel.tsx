@@ -54,22 +54,13 @@ export function trackPixel(evento: string, params?: Record<string, unknown>, eve
   window.fbq("track", evento, params ?? {}, eventID ? { eventID } : undefined);
 }
 
-export function MetaPixel() {
+export function MetaPixel({ pixelId }: { pixelId?: string | null }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const [pixelId, setPixelId] = useState<string | null>(null);
 
   useEffect(() => {
-    let ativo = true;
-    getPixelId().then(({ pixelId }) => {
-      if (ativo && pixelId) {
-        setPixelId(pixelId);
-        carregarPixel(pixelId);
-      }
-    });
-    return () => {
-      ativo = false;
-    };
-  }, []);
+    if (!pixelId || carregado || typeof window === "undefined" || window.fbq) return;
+    carregarPixel(pixelId);
+  }, [pixelId]);
 
   useEffect(() => {
     capturarUtms();
@@ -77,19 +68,17 @@ export function MetaPixel() {
     window.fbq?.("track", "PageView");
   }, [pathname]);
 
+  if (!pixelId) return null;
+
   return (
-    <>
-      {pixelId ? (
-        <noscript>
-          <img
-            height="1"
-            width="1"
-            style={{ display: "none" }}
-            src={`https://www.facebook.com/tr?id=${pixelId}&ev=PageView&noscript=1`}
-            alt=""
-          />
-        </noscript>
-      ) : null}
-    </>
+    <noscript>
+      <img
+        height="1"
+        width="1"
+        style={{ display: "none" }}
+        src={`https://www.facebook.com/tr?id=${pixelId}&ev=PageView&noscript=1`}
+        alt=""
+      />
+    </noscript>
   );
 }

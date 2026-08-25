@@ -2,6 +2,9 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { dias21, rotinaCampos } from "@/content/dias21";
 import { bonus7, checklistRotina } from "@/content/bonus7";
 import { Progresso, Secao } from "@/components/site-chrome";
+import { Checklist } from "@/components/checklist";
+import { CampoEscrita } from "@/components/campo-escrita";
+
 import { Complementos } from "@/components/complementos";
 import { useProgressoGeral } from "@/lib/progresso";
 

@@ -20,7 +20,7 @@ function Obrigado() {
   const [autenticado, setAutenticado] = useState<boolean | null>(null);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => setAutenticado(!!data.session));
+    supabase.auth.getUser().then(({ data }) => setAutenticado(!!data.user));
   }, []);
 
   return (

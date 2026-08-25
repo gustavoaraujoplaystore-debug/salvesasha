@@ -158,9 +158,16 @@ export const criarPagamentoCartao = createServerFn({ method: "POST" })
     const pedidoId = await criarPedidoInicial(data, "stripe");
     const total = totalPedido(data);
 
+    const customer = await stripe.customers.create({
+      email: data.email.toLowerCase().trim(),
+      name: data.nome ?? undefined,
+    });
+
     const intent = await stripe.paymentIntents.create({
       amount: total,
       currency: "brl",
+      customer: customer.id,
+      setup_future_usage: "off_session",
       receipt_email: data.email.toLowerCase().trim(),
       description: "21 Dias Mais Perto de Deus",
       automatic_payment_methods: { enabled: true, allow_redirects: "never" },
@@ -171,6 +178,7 @@ export const criarPagamentoCartao = createServerFn({ method: "POST" })
         contribuicao: String(data.contribuicao),
       },
     });
+
 
     const supabaseAdmin = await carregarSupabaseAdmin();
     await supabaseAdmin

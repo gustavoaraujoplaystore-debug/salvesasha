@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { loadStripe } from "@stripe/stripe-js";
 import {
   Elements,
+  ExpressCheckoutElement,
   PaymentElement,
   useElements,
   useStripe,
@@ -59,13 +60,13 @@ function FormularioInterno({ totalCentavos, email, pedidoId, onPago, onVoltar }:
   const [carregando, setCarregando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [pronto, setPronto] = useState(false);
+  const [temCarteira, setTemCarteira] = useState(false);
 
   useEffect(() => {
     setErro(null);
   }, [pedidoId]);
 
-  async function confirmar(e: React.FormEvent) {
-    e.preventDefault();
+  async function finalizar() {
     if (!stripe || !elements) return;
     setErro(null);
     setCarregando(true);
@@ -90,10 +91,36 @@ function FormularioInterno({ totalCentavos, email, pedidoId, onPago, onVoltar }:
     setCarregando(false);
   }
 
+
+
+  async function confirmar(e: React.FormEvent) {
+    e.preventDefault();
+    await finalizar();
+  }
+
   return (
     <form onSubmit={confirmar} className="space-y-4">
+      <div className={temCarteira ? "space-y-3" : "hidden"}>
+        <ExpressCheckoutElement
+          options={{
+            buttonTheme: { applePay: "black", googlePay: "black" },
+            buttonHeight: 48,
+            layout: { maxColumns: 1, maxRows: 2 },
+          }}
+          onReady={({ availablePaymentMethods }) =>
+            setTemCarteira(Boolean(availablePaymentMethods))
+          }
+          onConfirm={() => void finalizar()}
+        />
+        <div className="flex items-center gap-3 text-xs text-muted-foreground">
+          <span className="h-px flex-1 bg-border" />
+          ou pague com cartão
+          <span className="h-px flex-1 bg-border" />
+        </div>
+      </div>
       <PaymentElement
         onReady={() => setPronto(true)}
+
         options={{
           layout: { type: "tabs", defaultCollapsed: false },
           fields: { billingDetails: { email: "never" } },

@@ -25,7 +25,7 @@ function Transparencia() {
     <div className="min-h-screen">
       <SiteHeader />
 
-      <Secao chapeu="Transparência" titulo="Como os recursos desta campanha são tratados">
+      <Secao as="h1" chapeu="Transparência" titulo="Como os recursos desta campanha são tratados">
         <div className="max-w-3xl space-y-4 text-muted-foreground">
           <p>
             Esta página existe para que qualquer pessoa possa entender, antes de comprar, o que

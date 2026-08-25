@@ -8,7 +8,10 @@ const PRECO_UPSELL_1 = 1490;
 const PRECO_UPSELL_2 = 990;
 
 const checkoutInput = z.object({
-  email: z.string().email(),
+  email: z
+    .string()
+    .transform((v) => v.trim().toLowerCase())
+    .refine((v) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v), { message: "E-mail inválido" }),
   nome: z.string().min(2).max(120).optional(),
   produto: z.enum(["21dias", "oracao30", "bonus7", "diario"]).default("21dias"),
   contribuicao: z.number().int().min(0).max(100000).default(0),

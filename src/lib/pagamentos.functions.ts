@@ -766,7 +766,7 @@ export const pixComplementoLogado = createServerFn({ method: "POST" })
     const { data: pedido } = await supabaseAdmin
       .from("pedidos")
       .select("id")
-      .eq("email", email.toLowerCase())
+      .ilike("email", email.trim())
       .eq("status", "paid")
       .order("pago_em", { ascending: false })
       .limit(1)

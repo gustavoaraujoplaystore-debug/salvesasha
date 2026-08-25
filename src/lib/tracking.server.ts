@@ -148,7 +148,8 @@ async function enviarUtmify(pedido: PedidoTracking, status: "waiting_payment" | 
       email: pedido.email,
       phone: null,
       document: null,
-      ip: pedido.client_ip,
+      // A Utmify rejeita o pedido (400) quando customer.ip vem nulo.
+      ip: pedido.client_ip ?? "0.0.0.0",
     },
     products: produtos,
     trackingParameters: {

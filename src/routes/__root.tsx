@@ -129,17 +129,25 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient, supabase } = Route.useRouteContext();
+  const garantir = useServerFn(garantirAcessosAposCadastro);
 
   useEffect(() => {
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((event) => {
+    } = supabase.auth.onAuthStateChange(async (event) => {
       if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
+      if (event === "SIGNED_IN") {
+        try {
+          await garantir({ data: undefined });
+        } catch {
+          // não bloqueia a navegação
+        }
+      }
       if (event !== "SIGNED_OUT") queryClient.invalidateQueries();
       // O layout _authenticated (ssr:false) cuida do redirecionamento após sign-out
     });
     return () => subscription.unsubscribe();
-  }, [queryClient, supabase]);
+  }, [queryClient, supabase, garantir]);
 
   return (
     <QueryClientProvider client={queryClient}>

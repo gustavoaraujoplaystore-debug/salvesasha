@@ -120,13 +120,16 @@ export function Secao({
   chapeu,
   children,
   className = "",
+  as = "h2",
 }: {
   id?: string;
   titulo?: string;
   chapeu?: string;
   children: ReactNode;
   className?: string;
+  as?: "h1" | "h2";
 }) {
+  const Heading = as === "h1" ? "h1" : "h2";
   return (
     <section id={id} className={`mx-auto max-w-6xl px-5 py-16 md:py-20 ${className}`}>
       {chapeu ? (
@@ -134,7 +137,7 @@ export function Secao({
       ) : null}
       {titulo ? (
         <>
-          <h2 className="mt-3 max-w-2xl text-3xl md:text-4xl">{titulo}</h2>
+          <Heading className="mt-3 max-w-2xl text-3xl md:text-4xl">{titulo}</Heading>
           <div className="rule-gold mt-5" />
         </>
       ) : null}

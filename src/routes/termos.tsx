@@ -59,7 +59,7 @@ function Termos() {
   return (
     <div className="min-h-screen">
       <SiteHeader />
-      <Secao chapeu="Legal" titulo="Termos de uso">
+      <Secao as="h1" chapeu="Legal" titulo="Termos de uso">
         <div className="grid max-w-4xl gap-5 md:grid-cols-2">
           {blocos.map((b) => (
             <div key={b.t} className="card-soft p-6">

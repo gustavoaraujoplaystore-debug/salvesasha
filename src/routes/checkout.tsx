@@ -67,8 +67,9 @@ function Checkout() {
 
   async function pagar() {
     setErro(null);
-    if (!email.includes("@")) {
-      setErro("Digite um e-mail válido.");
+    const emailLimpo = email.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(emailLimpo)) {
+      setErro("Digite um e-mail válido (ex.: voce@email.com).");
       return;
     }
     setCarregando(true);
@@ -78,7 +79,7 @@ function Checkout() {
       if (metodo === "cartao") {
         const intent = await criarCartao({
           data: {
-            email,
+            email: emailLimpo,
             nome: nome.trim().length >= 2 ? nome.trim() : undefined,
             produto: "21dias",
             contribuicao: Math.round(donation * 100),
@@ -100,7 +101,7 @@ function Checkout() {
       } else {
         const pix = await checkoutPix({
           data: {
-            email,
+            email: emailLimpo,
             nome: nome.trim().length >= 2 ? nome.trim() : undefined,
             produto: "21dias",
             contribuicao: Math.round(donation * 100),

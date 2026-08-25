@@ -2,13 +2,13 @@ import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 import { SiteFooter, SiteHeader } from "@/components/site-chrome";
 
 export const Route = createFileRoute("/_authenticated")({
+  ssr: false,
   beforeLoad: async ({ location, context }) => {
-    const {
-      data: { session },
-    } = await context.supabase.auth.getSession();
-    if (!session) {
+    const { data, error } = await context.supabase.auth.getUser();
+    if (error || !data.user) {
       throw redirect({ to: "/entrar", search: { redirect: location.href } });
     }
+    return { user: data.user };
   },
   component: AuthenticatedLayout,
 });

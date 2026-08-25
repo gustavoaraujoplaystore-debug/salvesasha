@@ -88,4 +88,4 @@ async function criarAcessos(
   }
 }
 
-type SupabaseAdmin = import("@/integrations/supabase/client.server")["supabaseAdmin"];
+type SupabaseAdmin = typeof import("@/integrations/supabase/client.server")["supabaseAdmin"];

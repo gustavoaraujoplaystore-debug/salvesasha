@@ -27,23 +27,13 @@ function AppHome() {
     {
       titulo: "Continuar meu dia",
       descricao: `Dia ${proximo} de 21 — ${dias21[proximo - 1]?.tema ?? ""}`,
-      to: "/app/$produto/$dia" as const,
       params: { produto: "21dias", dia: String(proximo) },
       total: dias21.length,
       feitos: feitos21.length,
     },
     {
-      titulo: "30 Dias de Oração",
-      descricao: "Complemento opcional para transformar oração em hábito.",
-      to: "/app/$produto/$dia" as const,
-      params: { produto: "oracao30", dia: "1" },
-      total: oracao30.length,
-      feitos: (estado["oracao30"] ?? []).length,
-    },
-    {
       titulo: "7 Dias Para Continuar",
       descricao: "Bônus incluído para o período seguinte ao desafio.",
-      to: "/app/$produto/$dia" as const,
       params: { produto: "bonus7", dia: "1" },
       total: bonus7.length,
       feitos: (estado["bonus7"] ?? []).length,
@@ -62,9 +52,14 @@ function AppHome() {
           </div>
         </div>
 
-        <div className="mt-8 grid gap-5 md:grid-cols-3">
+        <div className="mt-8 grid gap-5 md:grid-cols-2">
           {produtos.map((p) => (
-            <Link key={p.titulo} to={p.to} params={p.params} className="card-soft block p-6 transition hover:shadow-lg">
+            <Link
+              key={p.titulo}
+              to="/app/$produto/$dia"
+              params={p.params}
+              className="card-soft block p-6 transition hover:shadow-lg"
+            >
               <h3 className="text-xl">{p.titulo}</h3>
               <p className="mt-2 text-sm text-muted-foreground">{p.descricao}</p>
               <div className="mt-5">
@@ -72,14 +67,11 @@ function AppHome() {
               </div>
             </Link>
           ))}
-          <Link to="/app/diario" className="card-soft block p-6 transition hover:shadow-lg">
-            <h3 className="text-xl">Diário de Gratidão</h3>
-            <p className="mt-2 text-sm text-muted-foreground">
-              30 páginas de registro, 7 revisões semanais e retrospectiva final.
-            </p>
-          </Link>
         </div>
+
+        <Complementos titulo="Desbloqueie seus complementos" />
       </Secao>
+
 
       <Secao chapeu="Todos os dias" titulo="Os 21 dias">
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

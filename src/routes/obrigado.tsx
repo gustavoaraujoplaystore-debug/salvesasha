@@ -4,6 +4,7 @@ import { trackPixel } from "@/components/meta-pixel";
 import { getEventoCompra } from "@/lib/tracking.functions";
 import { useEffect, useState } from "react";
 import { SiteFooter, SiteHeader } from "@/components/site-chrome";
+import { Complementos } from "@/components/complementos";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/obrigado")({

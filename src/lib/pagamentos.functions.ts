@@ -586,16 +586,17 @@ export const comprarComplementoLogado = createServerFn({ method: "POST" })
     const email = (context.claims as Record<string, unknown>)["email"] as string | undefined;
     if (!email) throw new Error("E-mail não encontrado na sessão.");
     const supabaseAdmin = await carregarSupabaseAdmin();
-    const { data: pedido } = await supabaseAdmin
+    const { data: pedidos } = await supabaseAdmin
       .from("pedidos")
-      .select("id")
-      .eq("email", email.toLowerCase())
+      .select("id, metodo, pago_em")
+      .ilike("email", email.trim())
       .eq("status", "paid")
-      .eq("metodo", "stripe")
       .order("pago_em", { ascending: false })
-      .limit(1)
-      .maybeSingle();
+      .limit(20);
+    // Prefere um pedido pago no cartão (permite 1 clique); senão usa qualquer pedido pago.
+    const pedido = (pedidos ?? []).find((p) => p.metodo === "stripe") ?? (pedidos ?? [])[0];
     if (!pedido) throw new Error("Não encontramos uma compra confirmada nesta conta.");
+
     return iniciarComplemento(pedido.id, data.produto, data.valorCentavos);
   });
 
@@ -765,7 +766,7 @@ export const pixComplementoLogado = createServerFn({ method: "POST" })
     const { data: pedido } = await supabaseAdmin
       .from("pedidos")
       .select("id")
-      .eq("email", email.toLowerCase())
+      .ilike("email", email.trim())
       .eq("status", "paid")
       .order("pago_em", { ascending: false })
       .limit(1)

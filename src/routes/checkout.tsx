@@ -6,6 +6,7 @@ import { PRECO_PRINCIPAL, PRECO_UPSELL_1, PRECO_UPSELL_2, brl, SiteFooter, SiteH
 import { criarPagamentoCartao, criarPixMercadoPago } from "@/lib/pagamentos.functions";
 import { CartaoForm } from "@/components/cartao-form";
 import { getFbCookies, trackPixel } from "@/components/meta-pixel";
+import { lerUtms } from "@/lib/utm";
 
 export const Route = createFileRoute("/checkout")({
   head: () => ({

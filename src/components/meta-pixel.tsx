@@ -56,11 +56,15 @@ export function trackPixel(evento: string, params?: Record<string, unknown>, eve
 
 export function MetaPixel() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const [pixelId, setPixelId] = useState<string | null>(null);
 
   useEffect(() => {
     let ativo = true;
     getPixelId().then(({ pixelId }) => {
-      if (ativo && pixelId) carregarPixel(pixelId);
+      if (ativo && pixelId) {
+        setPixelId(pixelId);
+        carregarPixel(pixelId);
+      }
     });
     return () => {
       ativo = false;
@@ -73,5 +77,19 @@ export function MetaPixel() {
     window.fbq?.("track", "PageView");
   }, [pathname]);
 
-  return null;
+  return (
+    <>
+      {pixelId ? (
+        <noscript>
+          <img
+            height="1"
+            width="1"
+            style={{ display: "none" }}
+            src={`https://www.facebook.com/tr?id=${pixelId}&ev=PageView&noscript=1`}
+            alt=""
+          />
+        </noscript>
+      ) : null}
+    </>
+  );
 }

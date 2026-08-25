@@ -104,14 +104,19 @@ function FormularioInterno({ totalCentavos, email, pedidoId, onPago, onVoltar }:
         <ExpressCheckoutElement
           options={{
             buttonTheme: { applePay: "black", googlePay: "black" },
-            buttonHeight: 48,
-            layout: { maxColumns: 1, maxRows: 2 },
+            buttonType: { applePay: "buy", googlePay: "buy" },
+            buttonHeight: 50,
+            paymentMethods: { applePay: "always", googlePay: "always", link: "auto" },
+            layout: { maxColumns: 2, maxRows: 2 },
           }}
           onReady={({ availablePaymentMethods }) =>
-            setTemCarteira(Boolean(availablePaymentMethods))
+            setTemCarteira(
+              Boolean(availablePaymentMethods && Object.keys(availablePaymentMethods).length > 0),
+            )
           }
           onConfirm={() => void finalizar()}
         />
+
         <div className="flex items-center gap-3 text-xs text-muted-foreground">
           <span className="h-px flex-1 bg-border" />
           ou pague com cartão

@@ -1,12 +1,15 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { PRECO_UPSELL_1, PRECO_UPSELL_2, brl } from "@/components/site-chrome";
 import { CartaoForm } from "@/components/cartao-form";
 import {
   comprarComplementoLogado,
   comprarUpsell,
+  consultarStatusPix,
   contextoUpsell,
   meusComplementos,
+  pixComplemento,
+  pixComplementoLogado,
 } from "@/lib/pagamentos.functions";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -19,6 +22,16 @@ type Cartao = {
   totalCentavos: number;
   email: string;
 };
+
+type Pix = {
+  pedidoId: string;
+  paymentId: string;
+  totalCentavos: number;
+  qrBase64: string | null;
+  copiaCola: string | null;
+  ticketUrl: string | null;
+};
+
 
 const catalogo: {
   id: Complemento;
@@ -78,6 +91,12 @@ export function Complementos({
   const [carregando, setCarregando] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [cartao, setCartao] = useState<Cartao | null>(null);
+  const [pix, setPix] = useState<Pix | null>(null);
+  const [pixPago, setPixPago] = useState(false);
+  const [copiado, setCopiado] = useState(false);
+  const pixRef = useRef<Pix | null>(null);
+  pixRef.current = pix;
+
   const [pago, setPago] = useState<string[]>([]);
   const [doacao, setDoacao] = useState(10);
   const [doacaoOutro, setDoacaoOutro] = useState("");
@@ -147,6 +166,116 @@ export function Complementos({
     }
   }
 
+  async function pagarComPix(produto: Complemento | "doacao", valorCentavos?: number) {
+    setErro(null);
+    setCarregando(`pix-${produto}`);
+    try {
+      const resposta =
+        pedido && elegivel
+          ? await pixComplemento({
+              data: { pedidoOrigem: pedido, produto, ...(valorCentavos ? { valorCentavos } : {}) },
+            })
+          : await pixComplementoLogado({
+              data: { produto, ...(valorCentavos ? { valorCentavos } : {}) },
+            });
+
+      if (resposta.status === "ja_possui") {
+        setProdutos((a) => Array.from(new Set([...a, produto])));
+        return;
+      }
+      setPixPago(false);
+      setPix({
+        pedidoId: resposta.pedidoId,
+        paymentId: resposta.paymentId,
+        totalCentavos: resposta.totalCentavos,
+        qrBase64: resposta.qrBase64,
+        copiaCola: resposta.copiaCola,
+        ticketUrl: resposta.ticketUrl,
+      });
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : "Não foi possível gerar o Pix agora.");
+    } finally {
+      setCarregando(null);
+    }
+  }
+
+  useEffect(() => {
+    if (!pix || pixPago) return;
+    const timer = setInterval(() => {
+      const atual = pixRef.current;
+      if (!atual) return;
+      void consultarStatusPix({
+        data: { paymentId: atual.paymentId, pedidoId: atual.pedidoId },
+      })
+        .then((r) => {
+          if (r.status === "approved") {
+            setPixPago(true);
+            setTimeout(() => window.location.reload(), 1500);
+          }
+        })
+        .catch(() => undefined);
+    }, 4000);
+    return () => clearInterval(timer);
+  }, [pix, pixPago]);
+
+  if (pix) {
+    return (
+      <div className="card-soft mt-8 p-6 text-left">
+        <h3 className="text-xl">Pague com Pix</h3>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Valor: {brl(pix.totalCentavos / 100)} — a liberação é automática assim que o pagamento é
+          confirmado.
+        </p>
+        {pixPago ? (
+          <p className="mt-5 rounded-2xl border border-gold bg-gold/10 p-4 text-gold">
+            Pagamento confirmado! Liberando seu acesso…
+          </p>
+        ) : (
+          <>
+            {pix.qrBase64 ? (
+              <img
+                src={`data:image/png;base64,${pix.qrBase64}`}
+                alt="QR Code Pix para pagamento do complemento"
+                className="mt-5 h-56 w-56 rounded-xl border border-border bg-white p-2"
+              />
+            ) : null}
+            {pix.copiaCola ? (
+              <div className="mt-5">
+                <p className="text-sm text-muted-foreground">Pix copia e cola:</p>
+                <textarea
+                  readOnly
+                  value={pix.copiaCola}
+                  className="mt-2 h-24 w-full rounded-xl border border-border bg-background p-3 text-xs"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    void navigator.clipboard.writeText(pix.copiaCola ?? "");
+                    setCopiado(true);
+                    setTimeout(() => setCopiado(false), 2000);
+                  }}
+                  className="mt-2 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground"
+                >
+                  {copiado ? "Código copiado!" : "Copiar código Pix"}
+                </button>
+              </div>
+            ) : null}
+            <p className="mt-4 text-xs text-muted-foreground">Aguardando confirmação…</p>
+          </>
+        )}
+        <button
+          type="button"
+          onClick={() => setPix(null)}
+          className="mt-5 text-sm text-muted-foreground underline"
+        >
+          Voltar
+        </button>
+      </div>
+    );
+  }
+
+
+
   if (cartao) {
     return (
       <div className="card-soft mt-8 p-6 text-left">
@@ -204,16 +333,29 @@ export function Complementos({
                   Acessar agora
                 </Link>
               ) : podeUmClique ? (
-                <button
-                  type="button"
-                  onClick={() => void comprar(item.id)}
-                  disabled={carregando === item.id}
-                  className="mt-5 w-full rounded-full bg-primary px-6 py-3.5 font-semibold text-primary-foreground disabled:opacity-60"
-                >
-                  {carregando === item.id
-                    ? "Processando..."
-                    : `🔓 ${item.rotulo} ${brl(item.preco)}`}
-                </button>
+                <>
+                  <button
+                    type="button"
+                    onClick={() => void comprar(item.id)}
+                    disabled={carregando === item.id}
+                    className="mt-5 w-full rounded-full bg-primary px-6 py-3.5 font-semibold text-primary-foreground disabled:opacity-60"
+                  >
+                    {carregando === item.id
+                      ? "Processando..."
+                      : `🔓 ${item.rotulo} ${brl(item.preco)}`}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void pagarComPix(item.id)}
+                    disabled={carregando === `pix-${item.id}`}
+                    className="mt-3 w-full rounded-full border border-gold px-6 py-3.5 font-semibold text-gold disabled:opacity-60"
+                  >
+                    {carregando === `pix-${item.id}`
+                      ? "Gerando Pix..."
+                      : `Pagar com Pix ${brl(item.preco)}`}
+                  </button>
+                </>
+
               ) : (
                 <Link
                   to="/checkout"
@@ -225,8 +367,9 @@ export function Complementos({
               )}
               {!liberado && podeUmClique ? (
                 <p className="mt-3 text-xs text-muted-foreground">
-                  Compra em 1 clique no mesmo cartão da sua compra.
+                  Cartão em 1 clique (mesmo cartão da sua compra) ou Pix com liberação automática.
                 </p>
+
               ) : null}
             </div>
           );
@@ -270,18 +413,31 @@ export function Complementos({
           />
         </div>
         {podeUmClique ? (
-          <button
-            type="button"
-            onClick={() =>
-              void comprar("doacao", (doacaoOutro ? Number(doacaoOutro) : doacao) * 100)
-            }
-            disabled={carregando === "doacao"}
-            className="mt-4 rounded-full border border-gold px-7 py-3.5 font-semibold text-gold disabled:opacity-60"
-          >
-            {carregando === "doacao"
-              ? "Processando..."
-              : `Contribuir com ${brl(doacaoOutro ? Number(doacaoOutro) : doacao)}`}
-          </button>
+          <div className="mt-4 flex flex-wrap gap-3">
+            <button
+              type="button"
+              onClick={() =>
+                void comprar("doacao", (doacaoOutro ? Number(doacaoOutro) : doacao) * 100)
+              }
+              disabled={carregando === "doacao"}
+              className="rounded-full border border-gold px-7 py-3.5 font-semibold text-gold disabled:opacity-60"
+            >
+              {carregando === "doacao"
+                ? "Processando..."
+                : `Contribuir com ${brl(doacaoOutro ? Number(doacaoOutro) : doacao)}`}
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                void pagarComPix("doacao", (doacaoOutro ? Number(doacaoOutro) : doacao) * 100)
+              }
+              disabled={carregando === "pix-doacao"}
+              className="rounded-full border border-border px-7 py-3.5 font-semibold text-muted-foreground disabled:opacity-60"
+            >
+              {carregando === "pix-doacao" ? "Gerando Pix..." : "Contribuir com Pix"}
+            </button>
+          </div>
+
         ) : (
           <Link
             to="/checkout"

@@ -51,12 +51,14 @@ function Obrigado() {
   return (
     <div className="min-h-screen">
       <SiteHeader />
-      <main className="mx-auto max-w-2xl px-5 py-20 text-center">
-        <h1 className="text-4xl">Pagamento confirmado! 🙏</h1>
-        <p className="mt-4 text-lg text-muted-foreground">
-          Seu acesso ao programa <strong>21 Dias Mais Perto de Deus</strong> está liberado. Você
-          também recebeu o bônus “7 Dias Para Continuar a Jornada”.
-        </p>
+      <main className="mx-auto max-w-3xl px-5 py-20">
+        <div className="text-center">
+          <h1 className="text-4xl">Pagamento confirmado! 🙏</h1>
+          <p className="mt-4 text-lg text-muted-foreground">
+            Seu acesso ao programa <strong>21 Dias Mais Perto de Deus</strong> está liberado. Você
+            também recebeu o bônus “7 Dias Para Continuar a Jornada”.
+          </p>
+        </div>
 
         {autenticado === null ? null : autenticado ? (
           <div className="mt-10 flex flex-wrap justify-center gap-3">
@@ -66,15 +68,6 @@ function Obrigado() {
             >
               Acessar minha jornada
             </Link>
-            {pedido && !concluido ? (
-              <Link
-                to="/upsell-1"
-                search={{ pedido }}
-                className="rounded-full border border-gold px-7 py-3.5 text-gold"
-              >
-                Ver complementos
-              </Link>
-            ) : null}
           </div>
         ) : (
           <div className="card-soft mx-auto mt-10 max-w-md p-6 text-left">
@@ -82,15 +75,6 @@ function Obrigado() {
             <p className="mt-2 text-sm text-muted-foreground">
               Use o mesmo e-mail usado na compra para ativar o acesso automaticamente.
             </p>
-            {pedido && !concluido ? (
-              <Link
-                to="/upsell-1"
-                search={{ pedido }}
-                className="mt-4 block rounded-full border border-gold px-7 py-3.5 text-center text-gold"
-              >
-                Ver complementos opcionais
-              </Link>
-            ) : null}
             <div className="mt-6 flex flex-col gap-3">
               <Link
                 to="/cadastrar"
@@ -107,6 +91,11 @@ function Obrigado() {
             </div>
           </div>
         )}
+
+        {concluido ? null : (
+          <Complementos pedido={pedido} titulo="Quer complementar sua jornada?" />
+        )}
+
 
         <p className="mt-10 text-sm text-muted-foreground">
           O acesso é enviado para o e-mail informado na compra. Guarde-o com segurança.

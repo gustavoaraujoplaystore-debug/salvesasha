@@ -288,7 +288,7 @@ export function Complementos({
 
   if (cartao) {
     return (
-      <div className="card-soft mt-8 p-6 text-left">
+      <div ref={painelRef} className="card-soft mt-8 p-6 text-left">
         <h3 className="text-xl">Confirme o pagamento</h3>
         <p className="mt-2 text-sm text-muted-foreground">
           Valor: {brl(cartao.totalCentavos / 100)}

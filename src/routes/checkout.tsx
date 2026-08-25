@@ -175,6 +175,23 @@ function Checkout() {
                 </button>
               ))}
             </div>
+
+            {metodo === "cartao" && cartao ? (
+              <div className="mt-6 border-t border-border pt-6">
+                <h3 className="mb-4 text-lg">Dados do cartão</h3>
+                <CartaoForm
+                  clientSecret={cartao.clientSecret}
+                  publishableKey={cartao.publishableKey}
+                  pedidoId={cartao.pedidoId}
+                  totalCentavos={cartao.totalCentavos}
+                  email={email}
+                  onPago={(pedidoId) => {
+                    void navigate({ to: "/obrigado", search: { pedido: pedidoId } });
+                  }}
+                  onVoltar={() => setCartao(null)}
+                />
+              </div>
+            ) : null}
           </div>
 
           <div className="card-soft mt-6 p-6">
@@ -251,17 +268,26 @@ function Checkout() {
 
             {erro ? <p className="mt-4 text-sm text-red-600">{erro}</p> : null}
 
-            <button
-              type="button"
-              onClick={pagar}
-              disabled={carregando}
-              className="mt-6 w-full rounded-full bg-primary py-3.5 font-semibold text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {carregando ? "Processando..." : `Pagar ${brl(total)}`}
-            </button>
+            {metodo === "cartao" && cartao ? (
+              <p className="mt-6 rounded-lg bg-accent px-4 py-3 text-sm">
+                Preencha os dados do cartão ao lado para concluir com segurança, sem sair do site.
+              </p>
+            ) : (
+              <button
+                type="button"
+                onClick={pagar}
+                disabled={carregando}
+                className="mt-6 w-full rounded-full bg-primary py-3.5 font-semibold text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {carregando
+                  ? "Processando..."
+                  : metodo === "cartao"
+                    ? `Continuar para o cartão · ${brl(total)}`
+                    : `Pagar ${brl(total)} com Pix`}
+              </button>
+            )}
             <p className="mt-3 text-xs text-muted-foreground">
-              Pagamento processado com Stripe (cartão) ou Mercado Pago (Pix). Suas chaves ficam
-              apenas no servidor.
+              Cartão processado com segurança pela Stripe dentro deste site. Pix via Mercado Pago.
             </p>
             <p className="mt-4 text-xs text-muted-foreground">
               Ao continuar você concorda com os{" "}

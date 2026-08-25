@@ -1,6 +1,8 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, useSearch } from "@tanstack/react-router";
+import { z } from "zod";
 import { oracao30 } from "@/content/oracao30";
 import { PRECO_UPSELL_1, brl, SiteFooter, SiteHeader } from "@/components/site-chrome";
+import { UpsellCompra } from "@/components/upsell-compra";
 
 export const Route = createFileRoute("/upsell-1")({
   head: () => ({
@@ -15,10 +17,12 @@ export const Route = createFileRoute("/upsell-1")({
       { property: "og:description", content: "Trinta dias completos de oração guiada por R$ 14,90." },
     ],
   }),
+  validateSearch: z.object({ pedido: z.string().optional() }),
   component: Upsell1,
 });
 
 function Upsell1() {
+  const { pedido } = useSearch({ from: "/upsell-1" });
   return (
     <div className="min-h-screen">
       <SiteHeader />
@@ -45,24 +49,13 @@ function Upsell1() {
           </ol>
         </div>
 
-        <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-          <Link
-            to="/checkout"
-            search={{ upsell: "oracao30" }}
-            className="rounded-full bg-primary px-7 py-3.5 text-center font-semibold text-primary-foreground"
-          >
-            SIM, QUERO ADICIONAR — {brl(PRECO_UPSELL_1)}
-          </Link>
-          <Link
-            to="/app"
-            className="rounded-full border border-border px-7 py-3.5 text-center text-muted-foreground"
-          >
-            Não, obrigado
-          </Link>
-        </div>
-        <p className="mt-4 text-sm text-muted-foreground">
-          Recusar não afeta em nada o seu acesso ao produto principal.
-        </p>
+        <UpsellCompra
+          produto="oracao30"
+          precoCentavos={PRECO_UPSELL_1}
+          rotuloComprar="SIM, QUERO ADICIONAR"
+          pedido={pedido}
+          proximoPasso={{ to: "/upsell-2", search: pedido ? { pedido } : {} }}
+        />
       </main>
       <SiteFooter />
     </div>

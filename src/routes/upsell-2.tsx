@@ -1,6 +1,8 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, useSearch } from "@tanstack/react-router";
+import { z } from "zod";
 import { diarioCampos, revisaoCampos } from "@/content/diario";
 import { PRECO_UPSELL_2, brl, SiteFooter, SiteHeader } from "@/components/site-chrome";
+import { UpsellCompra } from "@/components/upsell-compra";
 
 export const Route = createFileRoute("/upsell-2")({
   head: () => ({
@@ -15,10 +17,12 @@ export const Route = createFileRoute("/upsell-2")({
       { property: "og:description", content: "30 páginas de registro guiado por R$ 9,90." },
     ],
   }),
+  validateSearch: z.object({ pedido: z.string().optional() }),
   component: Upsell2,
 });
 
 function Upsell2() {
+  const { pedido } = useSearch({ from: "/upsell-2" });
   return (
     <div className="min-h-screen">
       <SiteHeader />
@@ -48,24 +52,13 @@ function Upsell2() {
           </div>
         </div>
 
-        <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-          <Link
-            to="/checkout"
-            search={{ upsell: "diario" }}
-            className="rounded-full bg-primary px-7 py-3.5 text-center font-semibold text-primary-foreground"
-          >
-            SIM, QUERO MEU DIÁRIO — {brl(PRECO_UPSELL_2)}
-          </Link>
-          <Link
-            to="/app"
-            className="rounded-full border border-border px-7 py-3.5 text-center text-muted-foreground"
-          >
-            Não, obrigado
-          </Link>
-        </div>
-        <p className="mt-4 text-sm text-muted-foreground">
-          Em qualquer caso, seu acesso ao produto principal continua liberado.
-        </p>
+        <UpsellCompra
+          produto="diario"
+          precoCentavos={PRECO_UPSELL_2}
+          rotuloComprar="SIM, QUERO MEU DIÁRIO"
+          pedido={pedido}
+          proximoPasso={{ to: "/obrigado", search: pedido ? { pedido, concluido: "1" } : {} }}
+        />
       </main>
       <SiteFooter />
     </div>

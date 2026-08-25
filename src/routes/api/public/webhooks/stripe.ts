@@ -55,6 +55,8 @@ export const Route = createFileRoute("/api/public/webhooks/stripe")({
           }
           if (pedido) {
             await criarAcessos(supabaseAdmin, pedido);
+            const { rastrearVendaAprovada } = await import("@/lib/tracking.server");
+            await rastrearVendaAprovada(pedido.id);
           }
         }
 
@@ -77,6 +79,8 @@ export const Route = createFileRoute("/api/public/webhooks/stripe")({
               .single();
             if (pedido) {
               await criarAcessos(supabaseAdmin, pedido);
+              const { rastrearVendaAprovada } = await import("@/lib/tracking.server");
+              await rastrearVendaAprovada(pedido.id);
             }
           }
         }

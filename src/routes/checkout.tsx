@@ -5,6 +5,7 @@ import { z } from "zod";
 import { PRECO_PRINCIPAL, PRECO_UPSELL_1, PRECO_UPSELL_2, brl, SiteFooter, SiteHeader } from "@/components/site-chrome";
 import { criarPagamentoCartao, criarPixMercadoPago } from "@/lib/pagamentos.functions";
 import { CartaoForm } from "@/components/cartao-form";
+import { getFbCookies, trackPixel } from "@/components/meta-pixel";
 
 export const Route = createFileRoute("/checkout")({
   head: () => ({
@@ -71,6 +72,8 @@ function Checkout() {
       return;
     }
     setCarregando(true);
+    const fb = getFbCookies();
+    trackPixel("InitiateCheckout", { currency: "BRL", value: Number(total.toFixed(2)) });
     try {
       if (metodo === "cartao") {
         const intent = await criarCartao({
@@ -81,6 +84,7 @@ function Checkout() {
             contribuicao: Math.round(donation * 100),
             upsell,
             ...utms,
+            ...fb,
           },
         });
         if (intent.clientSecret) {
@@ -102,6 +106,7 @@ function Checkout() {
             contribuicao: Math.round(donation * 100),
             upsell,
             ...utms,
+            ...fb,
           },
         });
         await navigate({

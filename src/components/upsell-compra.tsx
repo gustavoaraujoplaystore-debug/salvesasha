@@ -1,0 +1,163 @@
+import { useEffect, useState } from "react";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { brl } from "@/components/site-chrome";
+import { CartaoForm } from "@/components/cartao-form";
+import { comprarUpsell, contextoUpsell } from "@/lib/pagamentos.functions";
+
+type Props = {
+  produto: "oracao30" | "diario";
+  precoCentavos: number;
+  rotuloComprar: string;
+  pedido?: string | undefined;
+  /** Para onde ir depois de comprar ou recusar. */
+  proximoPasso: { to: string; search?: Record<string, string> };
+};
+
+type Cartao = {
+  clientSecret: string;
+  publishableKey: string;
+  pedidoId: string;
+  totalCentavos: number;
+  email: string;
+};
+
+export function UpsellCompra({ produto, precoCentavos, rotuloComprar, pedido, proximoPasso }: Props) {
+  const navigate = useNavigate();
+  const [elegivel, setElegivel] = useState<boolean | null>(pedido ? null : false);
+  const [jaPossui, setJaPossui] = useState(false);
+  const [carregando, setCarregando] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+  const [cartao, setCartao] = useState<Cartao | null>(null);
+
+  useEffect(() => {
+    if (!pedido) return;
+    contextoUpsell({ data: { pedidoId: pedido } })
+      .then((r) => {
+        setElegivel(r.elegivel);
+        setJaPossui(r.produtos.includes(produto));
+      })
+      .catch(() => setElegivel(false));
+  }, [pedido, produto]);
+
+  function seguir() {
+    void navigate({ to: proximoPasso.to, search: proximoPasso.search ?? {} } as never);
+  }
+
+  async function comprar() {
+    if (!pedido) return;
+    setErro(null);
+    setCarregando(true);
+    try {
+      const r = await comprarUpsell({ data: { pedidoOrigem: pedido, produto } });
+      if (r.status === "ja_possui") {
+        setJaPossui(true);
+        return;
+      }
+      if (r.status === "pago") {
+        seguir();
+        return;
+      }
+      setCartao({
+        clientSecret: r.clientSecret ?? "",
+        publishableKey: r.publishableKey,
+        pedidoId: r.pedidoId,
+        totalCentavos: r.totalCentavos,
+        email: r.email,
+      });
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : "Não foi possível concluir agora.");
+    } finally {
+      setCarregando(false);
+    }
+  }
+
+  if (jaPossui) {
+    return (
+      <div className="card-soft mt-8 p-6">
+        <p className="text-sm text-muted-foreground">
+          Este complemento já está liberado na sua conta.
+        </p>
+        <button
+          type="button"
+          onClick={seguir}
+          className="mt-4 rounded-full bg-primary px-7 py-3.5 font-semibold text-primary-foreground"
+        >
+          Continuar
+        </button>
+      </div>
+    );
+  }
+
+  // Sem pedido pago identificado: fluxo normal de checkout.
+  if (!pedido || elegivel === false) {
+    return (
+      <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+        <Link
+          to="/checkout"
+          search={{ upsell: produto }}
+          className="rounded-full bg-primary px-7 py-3.5 text-center font-semibold text-primary-foreground"
+        >
+          {rotuloComprar} — {brl(precoCentavos / 100)}
+        </Link>
+        <Link
+          to="/app"
+          className="rounded-full border border-border px-7 py-3.5 text-center text-muted-foreground"
+        >
+          Não, obrigado
+        </Link>
+      </div>
+    );
+  }
+
+  if (elegivel === null) {
+    return <p className="mt-8 text-sm text-muted-foreground">Carregando sua oferta...</p>;
+  }
+
+  if (cartao) {
+    return (
+      <div className="card-soft mt-8 p-6">
+        <h2 className="text-xl">Confirme o pagamento do complemento</h2>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Valor: {brl(cartao.totalCentavos / 100)}
+        </p>
+        <div className="mt-5">
+          <CartaoForm
+            clientSecret={cartao.clientSecret}
+            publishableKey={cartao.publishableKey}
+            pedidoId={cartao.pedidoId}
+            totalCentavos={cartao.totalCentavos}
+            email={cartao.email}
+            onPago={() => seguir()}
+            onVoltar={() => setCartao(null)}
+          />
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="mt-8">
+      <div className="flex flex-col gap-3 sm:flex-row">
+        <button
+          type="button"
+          onClick={() => void comprar()}
+          disabled={carregando}
+          className="rounded-full bg-primary px-7 py-3.5 text-center font-semibold text-primary-foreground disabled:opacity-60"
+        >
+          {carregando ? "Processando..." : `${rotuloComprar} — ${brl(precoCentavos / 100)}`}
+        </button>
+        <button
+          type="button"
+          onClick={seguir}
+          className="rounded-full border border-border px-7 py-3.5 text-center text-muted-foreground"
+        >
+          Não, obrigado
+        </button>
+      </div>
+      <p className="mt-3 text-sm text-muted-foreground">
+        Compra em 1 clique no mesmo cartão da sua compra. Recusar não afeta o seu acesso.
+      </p>
+      {erro ? <p className="mt-3 text-sm text-red-600">{erro}</p> : null}
+    </div>
+  );
+}

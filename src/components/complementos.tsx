@@ -96,6 +96,7 @@ export function Complementos({
   const [copiado, setCopiado] = useState(false);
   const pixRef = useRef<Pix | null>(null);
   pixRef.current = pix;
+  const painelRef = useRef<HTMLDivElement | null>(null);
 
   const [pago, setPago] = useState<string[]>([]);
   const [doacao, setDoacao] = useState(10);
@@ -218,9 +219,18 @@ export function Complementos({
     return () => clearInterval(timer);
   }, [pix, pixPago]);
 
+  // Ao abrir o painel de pagamento, leva a visão até ele (evita a página "pular").
+  useEffect(() => {
+    if (!pix && !cartao) return;
+    const el = painelRef.current;
+    if (!el) return;
+    const topo = el.getBoundingClientRect().top + window.scrollY - 24;
+    window.scrollTo({ top: topo < 0 ? 0 : topo, behavior: "smooth" });
+  }, [pix, cartao]);
+
   if (pix) {
     return (
-      <div className="card-soft mt-8 p-6 text-left">
+      <div ref={painelRef} className="card-soft mt-8 p-6 text-left">
         <h3 className="text-xl">Pague com Pix</h3>
         <p className="mt-2 text-sm text-muted-foreground">
           Valor: {brl(pix.totalCentavos / 100)} — a liberação é automática assim que o pagamento é
@@ -278,7 +288,7 @@ export function Complementos({
 
   if (cartao) {
     return (
-      <div className="card-soft mt-8 p-6 text-left">
+      <div ref={painelRef} className="card-soft mt-8 p-6 text-left">
         <h3 className="text-xl">Confirme o pagamento</h3>
         <p className="mt-2 text-sm text-muted-foreground">
           Valor: {brl(cartao.totalCentavos / 100)}

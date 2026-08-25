@@ -117,6 +117,61 @@ async function marcarPedidoPago(
   return pedido;
 }
 
+/** Cartão dentro do site: cria um PaymentIntent e devolve o client_secret + chave publicável. */
+export const criarPagamentoCartao = createServerFn({ method: "POST" })
+  .inputValidator((input) => checkoutInput.parse(input))
+  .handler(async ({ data }) => {
+    const Stripe = (await import("stripe")).default;
+    const stripeSecret = process.env["STRIPE_SECRET_KEY"];
+    const publishableKey = process.env["STRIPE_PUBLISHABLE_KEY"];
+    if (!stripeSecret) throw new Error("Stripe não configurado.");
+    if (!publishableKey) throw new Error("Chave publicável da Stripe não configurada.");
+    const stripe = new Stripe(stripeSecret, { apiVersion: "2026-07-29.dahlia" });
+
+    const pedidoId = await criarPedidoInicial(data, "stripe");
+    const total = totalPedido(data);
+
+    const intent = await stripe.paymentIntents.create({
+      amount: total,
+      currency: "brl",
+      receipt_email: data.email.toLowerCase().trim(),
+      description: "21 Dias Mais Perto de Deus",
+      automatic_payment_methods: { enabled: true, allow_redirects: "never" },
+      metadata: {
+        pedido_id: pedidoId,
+        produto: data.produto,
+        upsell: data.upsell,
+        contribuicao: String(data.contribuicao),
+      },
+    });
+
+    const supabaseAdmin = await carregarSupabaseAdmin();
+    await supabaseAdmin
+      .from("pedidos")
+      .update({ gateway_session_id: intent.id, provider_payment_id: intent.id })
+      .eq("id", pedidoId);
+
+    return {
+      clientSecret: intent.client_secret,
+      publishableKey,
+      pedidoId,
+      totalCentavos: total,
+    };
+  });
+
+/** Consulta o status de um pedido (usado após confirmar o cartão no site). */
+export const consultarStatusPedido = createServerFn({ method: "POST" })
+  .inputValidator((input) => z.object({ pedidoId: z.string().uuid() }).parse(input))
+  .handler(async ({ data }) => {
+    const supabaseAdmin = await carregarSupabaseAdmin();
+    const { data: pedido } = await supabaseAdmin
+      .from("pedidos")
+      .select("id, status, email")
+      .eq("id", data.pedidoId)
+      .maybeSingle();
+    return { status: pedido?.status ?? "unknown" };
+  });
+
 export const criarCheckoutStripe = createServerFn({ method: "POST" })
   .inputValidator((input) => checkoutInput.parse(input))
   .handler(async ({ data }) => {

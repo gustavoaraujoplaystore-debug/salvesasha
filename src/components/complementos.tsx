@@ -1,0 +1,301 @@
+import { useEffect, useState } from "react";
+import { Link } from "@tanstack/react-router";
+import { PRECO_UPSELL_1, PRECO_UPSELL_2, brl } from "@/components/site-chrome";
+import { CartaoForm } from "@/components/cartao-form";
+import {
+  comprarComplementoLogado,
+  comprarUpsell,
+  contextoUpsell,
+  meusComplementos,
+} from "@/lib/pagamentos.functions";
+import { supabase } from "@/integrations/supabase/client";
+
+type Complemento = "oracao30" | "diario";
+
+type Cartao = {
+  clientSecret: string;
+  publishableKey: string;
+  pedidoId: string;
+  totalCentavos: number;
+  email: string;
+};
+
+const catalogo: {
+  id: Complemento;
+  titulo: string;
+  descricao: string;
+  preco: number;
+  rotulo: string;
+}[] = [
+  {
+    id: "oracao30",
+    titulo: "30 Dias de Oração",
+    descricao: "Trinta dias guiados — tema, reflexão, oração, pergunta e prática.",
+    preco: PRECO_UPSELL_1,
+    rotulo: "Desbloquear por",
+  },
+  {
+    id: "diario",
+    titulo: "Diário de Gratidão e Reflexão",
+    descricao: "30 páginas para escrever, 7 revisões semanais e retrospectiva final.",
+    preco: PRECO_UPSELL_2,
+    rotulo: "Desbloquear por",
+  },
+];
+
+const valoresDoacao = [5, 10, 20, 50];
+
+export function Cadeado({ aberto = false }: { aberto?: boolean }) {
+  return (
+    <span
+      aria-hidden
+      className={`inline-flex h-11 w-11 items-center justify-center rounded-full border border-gold/40 bg-gold/10 text-gold ${
+        aberto ? "" : "cadeado-anim"
+      }`}
+    >
+      <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8">
+        {aberto ? (
+          <path d="M7 11V7a5 5 0 0 1 9.9-1" strokeLinecap="round" />
+        ) : (
+          <path d="M7 11V7a5 5 0 0 1 10 0v4" strokeLinecap="round" />
+        )}
+        <rect x="4" y="11" width="16" height="9" rx="2" />
+      </svg>
+    </span>
+  );
+}
+
+export function Complementos({
+  pedido,
+  titulo = "Complementos opcionais",
+}: {
+  pedido?: string | undefined;
+  titulo?: string;
+}) {
+  const [produtos, setProdutos] = useState<string[]>([]);
+  const [elegivel, setElegivel] = useState(false);
+  const [logado, setLogado] = useState(false);
+  const [carregando, setCarregando] = useState<string | null>(null);
+  const [erro, setErro] = useState<string | null>(null);
+  const [cartao, setCartao] = useState<Cartao | null>(null);
+  const [pago, setPago] = useState<string[]>([]);
+  const [doacao, setDoacao] = useState(10);
+  const [doacaoOutro, setDoacaoOutro] = useState("");
+
+  useEffect(() => {
+    let ativo = true;
+    void (async () => {
+      const { data } = await supabase.auth.getUser();
+      if (!ativo) return;
+      const temSessao = !!data.user;
+      setLogado(temSessao);
+      if (temSessao) {
+        meusComplementos({ data: undefined })
+          .then((r) => ativo && setProdutos(r.produtos))
+          .catch(() => undefined);
+      }
+      if (pedido) {
+        contextoUpsell({ data: { pedidoId: pedido } })
+          .then((r) => {
+            if (!ativo) return;
+            setElegivel(r.elegivel);
+            if (r.produtos.length) setProdutos((a) => Array.from(new Set([...a, ...r.produtos])));
+          })
+          .catch(() => undefined);
+      }
+    })();
+    return () => {
+      ativo = false;
+    };
+  }, [pedido]);
+
+  const podeUmClique = elegivel || logado;
+
+  async function comprar(produto: Complemento | "doacao", valorCentavos?: number) {
+    setErro(null);
+    setCarregando(produto);
+    try {
+      const resposta =
+        pedido && elegivel
+          ? await comprarUpsell({
+              data: { pedidoOrigem: pedido, produto, ...(valorCentavos ? { valorCentavos } : {}) },
+            })
+          : await comprarComplementoLogado({
+              data: { produto, ...(valorCentavos ? { valorCentavos } : {}) },
+            });
+
+      if (resposta.status === "ja_possui") {
+        setProdutos((a) => Array.from(new Set([...a, produto])));
+        return;
+      }
+      if (resposta.status === "pago") {
+        setPago((a) => [...a, produto]);
+        if (produto !== "doacao") setProdutos((a) => Array.from(new Set([...a, produto])));
+        return;
+      }
+      setCartao({
+        clientSecret: resposta.clientSecret ?? "",
+        publishableKey: resposta.publishableKey,
+        pedidoId: resposta.pedidoId,
+        totalCentavos: resposta.totalCentavos,
+        email: resposta.email,
+      });
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : "Não foi possível concluir agora.");
+    } finally {
+      setCarregando(null);
+    }
+  }
+
+  if (cartao) {
+    return (
+      <div className="card-soft mt-8 p-6 text-left">
+        <h3 className="text-xl">Confirme o pagamento</h3>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Valor: {brl(cartao.totalCentavos / 100)}
+        </p>
+        <div className="mt-5">
+          <CartaoForm
+            clientSecret={cartao.clientSecret}
+            publishableKey={cartao.publishableKey}
+            pedidoId={cartao.pedidoId}
+            totalCentavos={cartao.totalCentavos}
+            email={cartao.email}
+            onPago={() => {
+              setCartao(null);
+              setPago((a) => [...a, "confirmado"]);
+              window.location.reload();
+            }}
+            onVoltar={() => setCartao(null)}
+          />
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <section className="mt-12 text-left">
+      <h2 className="text-2xl">{titulo}</h2>
+      <p className="mt-2 text-sm text-muted-foreground">
+        Compra opcional. Recusar não afeta em nada o seu acesso à jornada de 21 dias.
+      </p>
+
+      <div className="mt-6 grid gap-5 md:grid-cols-2">
+        {catalogo.map((item) => {
+          const liberado = produtos.includes(item.id);
+          return (
+            <div key={item.id} className="card-soft relative p-6">
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <h3 className="text-xl">{item.titulo}</h3>
+                  <p className="mt-2 text-sm text-muted-foreground">{item.descricao}</p>
+                </div>
+                <Cadeado aberto={liberado} />
+              </div>
+
+              {liberado ? (
+                <Link
+                  to={item.id === "diario" ? "/app/diario" : "/app/$produto/$dia"}
+                  {...(item.id === "diario"
+                    ? {}
+                    : { params: { produto: "oracao30", dia: "1" } })}
+                  className="mt-5 inline-block rounded-full border border-gold px-6 py-3 text-sm text-gold"
+                >
+                  Acessar agora
+                </Link>
+              ) : podeUmClique ? (
+                <button
+                  type="button"
+                  onClick={() => void comprar(item.id)}
+                  disabled={carregando === item.id}
+                  className="mt-5 w-full rounded-full bg-primary px-6 py-3.5 font-semibold text-primary-foreground disabled:opacity-60"
+                >
+                  {carregando === item.id
+                    ? "Processando..."
+                    : `🔓 ${item.rotulo} ${brl(item.preco / 100)}`}
+                </button>
+              ) : (
+                <Link
+                  to="/checkout"
+                  search={{ upsell: item.id }}
+                  className="mt-5 block rounded-full bg-primary px-6 py-3.5 text-center font-semibold text-primary-foreground"
+                >
+                  {`🔓 ${item.rotulo} ${brl(item.preco / 100)}`}
+                </Link>
+              )}
+              {!liberado && podeUmClique ? (
+                <p className="mt-3 text-xs text-muted-foreground">
+                  Compra em 1 clique no mesmo cartão da sua compra.
+                </p>
+              ) : null}
+            </div>
+          );
+        })}
+      </div>
+
+      <div className="card-soft mt-5 p-6">
+        <h3 className="text-xl">Contribuição voluntária 💛</h3>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Totalmente separada da compra: você já tem tudo liberado. Se quiser, some um valor
+          destinado à causa apoiada — veja{" "}
+          <Link to="/transparencia" className="text-gold underline">
+            como os recursos são tratados
+          </Link>
+          .
+        </p>
+        <div className="mt-4 flex flex-wrap gap-2">
+          {valoresDoacao.map((v) => (
+            <button
+              key={v}
+              type="button"
+              onClick={() => {
+                setDoacao(v);
+                setDoacaoOutro("");
+              }}
+              className={`rounded-full border px-5 py-2.5 text-sm ${
+                doacao === v && !doacaoOutro
+                  ? "border-gold bg-gold/10 text-gold"
+                  : "border-border text-muted-foreground"
+              }`}
+            >
+              {brl(v)}
+            </button>
+          ))}
+          <input
+            value={doacaoOutro}
+            onChange={(e) => setDoacaoOutro(e.target.value.replace(/[^\d]/g, ""))}
+            inputMode="numeric"
+            placeholder="Outro valor (R$)"
+            className="w-40 rounded-full border border-border bg-background px-5 py-2.5 text-sm"
+          />
+        </div>
+        {podeUmClique ? (
+          <button
+            type="button"
+            onClick={() =>
+              void comprar("doacao", (doacaoOutro ? Number(doacaoOutro) : doacao) * 100)
+            }
+            disabled={carregando === "doacao"}
+            className="mt-4 rounded-full border border-gold px-7 py-3.5 font-semibold text-gold disabled:opacity-60"
+          >
+            {carregando === "doacao"
+              ? "Processando..."
+              : `Contribuir com ${brl(doacaoOutro ? Number(doacaoOutro) : doacao)}`}
+          </button>
+        ) : (
+          <Link
+            to="/checkout"
+            className="mt-4 inline-block rounded-full border border-gold px-7 py-3.5 font-semibold text-gold"
+          >
+            Contribuir no checkout
+          </Link>
+        )}
+        {pago.includes("doacao") ? (
+          <p className="mt-3 text-sm text-gold">Obrigado pela sua contribuição! 🙏</p>
+        ) : null}
+      </div>
+
+      {erro ? <p className="mt-4 text-sm text-red-600">{erro}</p> : null}
+    </section>
+  );
+}

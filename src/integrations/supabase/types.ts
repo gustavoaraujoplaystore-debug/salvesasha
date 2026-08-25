@@ -48,12 +48,18 @@ export type Database = {
       }
       pedidos: {
         Row: {
+          client_ip: string | null
+          client_user_agent: string | null
           contribuicao: number
           created_at: string
           email: string
+          event_id: string
+          fbc: string | null
+          fbp: string | null
           gateway_link: string | null
           gateway_session_id: string | null
           id: string
+          meta_enviado_em: string | null
           metodo: string
           nome: string | null
           pago_em: string | null
@@ -70,14 +76,21 @@ export type Database = {
           utm_medium: string | null
           utm_source: string | null
           utm_term: string | null
+          utmify_enviado_em: string | null
         }
         Insert: {
+          client_ip?: string | null
+          client_user_agent?: string | null
           contribuicao?: number
           created_at?: string
           email: string
+          event_id?: string
+          fbc?: string | null
+          fbp?: string | null
           gateway_link?: string | null
           gateway_session_id?: string | null
           id?: string
+          meta_enviado_em?: string | null
           metodo: string
           nome?: string | null
           pago_em?: string | null
@@ -94,14 +107,21 @@ export type Database = {
           utm_medium?: string | null
           utm_source?: string | null
           utm_term?: string | null
+          utmify_enviado_em?: string | null
         }
         Update: {
+          client_ip?: string | null
+          client_user_agent?: string | null
           contribuicao?: number
           created_at?: string
           email?: string
+          event_id?: string
+          fbc?: string | null
+          fbp?: string | null
           gateway_link?: string | null
           gateway_session_id?: string | null
           id?: string
+          meta_enviado_em?: string | null
           metodo?: string
           nome?: string | null
           pago_em?: string | null
@@ -118,6 +138,7 @@ export type Database = {
           utm_medium?: string | null
           utm_source?: string | null
           utm_term?: string | null
+          utmify_enviado_em?: string | null
         }
         Relationships: []
       }

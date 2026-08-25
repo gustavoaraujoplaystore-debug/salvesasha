@@ -174,3 +174,34 @@
 @utility animate-rise {
   animation: rise 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
+
+@keyframes cadeado-balanca {
+  0%,
+  70%,
+  100% {
+    transform: rotate(0deg) scale(1);
+  }
+  76% {
+    transform: rotate(-9deg) scale(1.06);
+  }
+  82% {
+    transform: rotate(9deg) scale(1.06);
+  }
+  88% {
+    transform: rotate(-6deg) scale(1.03);
+  }
+  94% {
+    transform: rotate(4deg) scale(1.02);
+  }
+}
+
+.cadeado-anim {
+  animation: cadeado-balanca 2.6s ease-in-out infinite;
+  box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-gold) 45%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cadeado-anim {
+    animation: none;
+  }
+}

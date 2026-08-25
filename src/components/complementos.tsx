@@ -96,6 +96,7 @@ export function Complementos({
   const [copiado, setCopiado] = useState(false);
   const pixRef = useRef<Pix | null>(null);
   pixRef.current = pix;
+  const painelRef = useRef<HTMLDivElement | null>(null);
 
   const [pago, setPago] = useState<string[]>([]);
   const [doacao, setDoacao] = useState(10);

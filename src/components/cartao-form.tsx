@@ -60,10 +60,38 @@ function FormularioInterno({ totalCentavos, email, pedidoId, onPago, onVoltar }:
   const [carregando, setCarregando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [pronto, setPronto] = useState(false);
+  const [temCarteira, setTemCarteira] = useState(false);
 
   useEffect(() => {
     setErro(null);
   }, [pedidoId]);
+
+  async function finalizar() {
+    if (!stripe || !elements) return;
+    setErro(null);
+    setCarregando(true);
+    const { error, paymentIntent } = await stripe.confirmPayment({
+      elements,
+      redirect: "if_required",
+      confirmParams: {
+        receipt_email: email,
+        return_url: `${window.location.origin}/obrigado?pedido=${pedidoId}`,
+      },
+    });
+    if (error) {
+      setErro(error.message ?? "Não foi possível concluir o pagamento.");
+      setCarregando(false);
+      return;
+    }
+    if (paymentIntent && (paymentIntent.status === "succeeded" || paymentIntent.status === "processing")) {
+      onPago(pedidoId);
+      return;
+    }
+    setErro("Pagamento não confirmado. Tente novamente ou use Pix.");
+    setCarregando(false);
+  }
+
+
 
   async function confirmar(e: React.FormEvent) {
     e.preventDefault();

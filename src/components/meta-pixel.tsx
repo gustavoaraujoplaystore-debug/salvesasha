@@ -68,6 +68,7 @@ export function MetaPixel() {
   }, []);
 
   useEffect(() => {
+    capturarUtms();
     if (!carregado) return;
     window.fbq?.("track", "PageView");
   }, [pathname]);

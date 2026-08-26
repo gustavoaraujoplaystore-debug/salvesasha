@@ -202,12 +202,22 @@ export async function rastrearVendaAprovada(pedidoId: string) {
     const pedido = data as unknown as PedidoTracking;
 
     const update: { meta_enviado_em?: string; utmify_enviado_em?: string } = {};
-    if (!pedido.meta_enviado_em && (await enviarMetaPurchase(pedido))) {
-      update.meta_enviado_em = new Date().toISOString();
+    // Cada envio é isolado: falha em um não pode impedir o outro nem derrubar o handler.
+    if (!pedido.meta_enviado_em) {
+      try {
+        if (await enviarMetaPurchase(pedido)) update.meta_enviado_em = new Date().toISOString();
+      } catch (e) {
+        console.error("Meta CAPI exceção:", e);
+      }
     }
-    if (!pedido.utmify_enviado_em && (await enviarUtmify(pedido, "paid"))) {
-      update.utmify_enviado_em = new Date().toISOString();
+    if (!pedido.utmify_enviado_em) {
+      try {
+        if (await enviarUtmify(pedido, "paid")) update.utmify_enviado_em = new Date().toISOString();
+      } catch (e) {
+        console.error("Utmify exceção:", e);
+      }
     }
+
     if (Object.keys(update).length > 0) {
       await supabaseAdmin.from("pedidos").update(update).eq("id", pedidoId);
     }

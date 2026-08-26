@@ -29,24 +29,11 @@ function Obrigado() {
     supabase.auth.getUser().then(({ data }) => setAutenticado(!!data.user));
   }, []);
 
-  // Purchase no navegador com o mesmo event_id enviado pela CAPI (deduplicação no Meta)
+  // Purchase no navegador com o mesmo event_id enviado pela CAPI (deduplicação no Meta),
+  // só quando o pedido estiver confirmado como pago (cartão ou Pix).
   useEffect(() => {
     if (!pedido) return;
-    let disparado = false;
-    getEventoCompra({ data: { pedidoId: pedido } })
-      .then((evento) => {
-        if (!evento || disparado) return;
-        disparado = true;
-        trackPixel(
-          "Purchase",
-          { currency: "BRL", value: evento.valor, content_ids: evento.contentIds, content_type: "product" },
-          evento.eventId,
-        );
-      })
-      .catch(() => undefined);
-    return () => {
-      disparado = true;
-    };
+    void dispararPurchase(pedido);
   }, [pedido]);
 
   return (

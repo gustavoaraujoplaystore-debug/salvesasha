@@ -67,7 +67,12 @@ function Checkout() {
     }
     setCarregando(true);
     const fb = getFbCookies();
-    trackPixel("InitiateCheckout", { currency: "BRL", value: Number(total.toFixed(2)) });
+    trackPixel("InitiateCheckout", {
+      currency: "BRL",
+      value: Number(total.toFixed(2)),
+      content_type: "product",
+      content_ids: ["21dias", ...(upsell !== "none" ? [upsell] : [])],
+    });
     try {
       if (metodo === "cartao") {
         const intent = await criarCartao({

@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { PRECO_UPSELL_1, PRECO_UPSELL_2, brl } from "@/components/site-chrome";
 import { CartaoForm } from "@/components/cartao-form";
+import { trackPixel } from "@/components/meta-pixel";
+import { dispararPurchase } from "@/lib/purchase-track";
 import {
   comprarComplementoLogado,
   comprarUpsell,
@@ -134,6 +136,11 @@ export function Complementos({
   async function comprar(produto: Complemento | "doacao", valorCentavos?: number) {
     setErro(null);
     setCarregando(produto);
+    trackPixel("InitiateCheckout", {
+      currency: "BRL",
+      ...(valorCentavos ? { value: Number((valorCentavos / 100).toFixed(2)) } : {}),
+      content_ids: [produto],
+    });
     try {
       const resposta =
         pedido && elegivel
@@ -149,6 +156,7 @@ export function Complementos({
         return;
       }
       if (resposta.status === "pago") {
+        void dispararPurchase(resposta.pedidoId);
         setPago((a) => [...a, produto]);
         if (produto !== "doacao") setProdutos((a) => Array.from(new Set([...a, produto])));
         return;
@@ -170,6 +178,11 @@ export function Complementos({
   async function pagarComPix(produto: Complemento | "doacao", valorCentavos?: number) {
     setErro(null);
     setCarregando(`pix-${produto}`);
+    trackPixel("InitiateCheckout", {
+      currency: "BRL",
+      ...(valorCentavos ? { value: Number((valorCentavos / 100).toFixed(2)) } : {}),
+      content_ids: [produto],
+    });
     try {
       const resposta =
         pedido && elegivel
@@ -211,6 +224,7 @@ export function Complementos({
         .then((r) => {
           if (r.status === "approved") {
             setPixPago(true);
+            void dispararPurchase(atual.pedidoId);
             setTimeout(() => window.location.reload(), 1500);
           }
         })
@@ -300,7 +314,8 @@ export function Complementos({
             pedidoId={cartao.pedidoId}
             totalCentavos={cartao.totalCentavos}
             email={cartao.email}
-            onPago={() => {
+            onPago={(pedidoId) => {
+              void dispararPurchase(pedidoId);
               setCartao(null);
               setPago((a) => [...a, "confirmado"]);
               window.location.reload();

@@ -3,6 +3,8 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { brl } from "@/components/site-chrome";
 import { CartaoForm } from "@/components/cartao-form";
 import { comprarUpsell, contextoUpsell } from "@/lib/pagamentos.functions";
+import { trackPixel } from "@/components/meta-pixel";
+import { dispararPurchase } from "@/lib/purchase-track";
 
 type Props = {
   produto: "oracao30" | "diario";
@@ -47,6 +49,11 @@ export function UpsellCompra({ produto, precoCentavos, rotuloComprar, pedido, pr
     if (!pedido) return;
     setErro(null);
     setCarregando(true);
+    trackPixel("InitiateCheckout", {
+      currency: "BRL",
+      value: Number((precoCentavos / 100).toFixed(2)),
+      content_ids: [produto],
+    });
     try {
       const r = await comprarUpsell({ data: { pedidoOrigem: pedido, produto } });
       if (r.status === "ja_possui") {
@@ -54,6 +61,7 @@ export function UpsellCompra({ produto, precoCentavos, rotuloComprar, pedido, pr
         return;
       }
       if (r.status === "pago") {
+        void dispararPurchase(r.pedidoId);
         seguir();
         return;
       }
@@ -127,7 +135,10 @@ export function UpsellCompra({ produto, precoCentavos, rotuloComprar, pedido, pr
             pedidoId={cartao.pedidoId}
             totalCentavos={cartao.totalCentavos}
             email={cartao.email}
-            onPago={() => seguir()}
+            onPago={(pedidoId) => {
+              void dispararPurchase(pedidoId);
+              seguir();
+            }}
             onVoltar={() => setCartao(null)}
           />
         </div>

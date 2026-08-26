@@ -1,7 +1,6 @@
 import { createFileRoute, Link, useSearch } from "@tanstack/react-router";
 import { z } from "zod";
-import { trackPixel } from "@/components/meta-pixel";
-import { getEventoCompra } from "@/lib/tracking.functions";
+import { dispararPurchase } from "@/lib/purchase-track";
 import { useEffect, useState } from "react";
 import { SiteFooter, SiteHeader } from "@/components/site-chrome";
 import { Complementos } from "@/components/complementos";

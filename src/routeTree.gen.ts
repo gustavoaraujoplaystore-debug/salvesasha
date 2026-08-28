@@ -14,6 +14,7 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as AtualizarSenhaRouteImport } from './routes/atualizar-senha'
 import { Route as CadastrarRouteImport } from './routes/cadastrar'
 import { Route as CheckoutRouteImport } from './routes/checkout'
+import { Route as DoacaoRouteImport } from './routes/doacao'
 import { Route as EntrarRouteImport } from './routes/entrar'
 import { Route as ObrigadoRouteImport } from './routes/obrigado'
 import { Route as PixRouteImport } from './routes/pix'
@@ -53,6 +54,11 @@ const CadastrarRoute = CadastrarRouteImport.update({
 const CheckoutRoute = CheckoutRouteImport.update({
   id: '/checkout',
   path: '/checkout',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DoacaoRoute = DoacaoRouteImport.update({
+  id: '/doacao',
+  path: '/doacao',
   getParentRoute: () => rootRouteImport,
 } as any)
 const EntrarRoute = EntrarRouteImport.update({
@@ -143,6 +149,7 @@ export interface FileRoutesByFullPath {
   '/atualizar-senha': typeof AtualizarSenhaRoute
   '/cadastrar': typeof CadastrarRoute
   '/checkout': typeof CheckoutRoute
+  '/doacao': typeof DoacaoRoute
   '/entrar': typeof EntrarRoute
   '/obrigado': typeof ObrigadoRoute
   '/pix': typeof PixRoute
@@ -165,6 +172,7 @@ export interface FileRoutesByTo {
   '/atualizar-senha': typeof AtualizarSenhaRoute
   '/cadastrar': typeof CadastrarRoute
   '/checkout': typeof CheckoutRoute
+  '/doacao': typeof DoacaoRoute
   '/entrar': typeof EntrarRoute
   '/obrigado': typeof ObrigadoRoute
   '/pix': typeof PixRoute
@@ -188,6 +196,7 @@ export interface FileRoutesById {
   '/atualizar-senha': typeof AtualizarSenhaRoute
   '/cadastrar': typeof CadastrarRoute
   '/checkout': typeof CheckoutRoute
+  '/doacao': typeof DoacaoRoute
   '/entrar': typeof EntrarRoute
   '/obrigado': typeof ObrigadoRoute
   '/pix': typeof PixRoute
@@ -212,6 +221,7 @@ export interface FileRouteTypes {
     | '/atualizar-senha'
     | '/cadastrar'
     | '/checkout'
+    | '/doacao'
     | '/entrar'
     | '/obrigado'
     | '/pix'
@@ -234,6 +244,7 @@ export interface FileRouteTypes {
     | '/atualizar-senha'
     | '/cadastrar'
     | '/checkout'
+    | '/doacao'
     | '/entrar'
     | '/obrigado'
     | '/pix'
@@ -256,6 +267,7 @@ export interface FileRouteTypes {
     | '/atualizar-senha'
     | '/cadastrar'
     | '/checkout'
+    | '/doacao'
     | '/entrar'
     | '/obrigado'
     | '/pix'
@@ -280,6 +292,7 @@ export interface RootRouteChildren {
   AtualizarSenhaRoute: typeof AtualizarSenhaRoute
   CadastrarRoute: typeof CadastrarRoute
   CheckoutRoute: typeof CheckoutRoute
+  DoacaoRoute: typeof DoacaoRoute
   EntrarRoute: typeof EntrarRoute
   ObrigadoRoute: typeof ObrigadoRoute
   PixRoute: typeof PixRoute
@@ -329,6 +342,13 @@ declare module '@tanstack/react-router' {
       path: '/checkout'
       fullPath: '/checkout'
       preLoaderRoute: typeof CheckoutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/doacao': {
+      id: '/doacao'
+      path: '/doacao'
+      fullPath: '/doacao'
+      preLoaderRoute: typeof DoacaoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/entrar': {
@@ -478,6 +498,7 @@ const rootRouteChildren: RootRouteChildren = {
   AtualizarSenhaRoute: AtualizarSenhaRoute,
   CadastrarRoute: CadastrarRoute,
   CheckoutRoute: CheckoutRoute,
+  DoacaoRoute: DoacaoRoute,
   EntrarRoute: EntrarRoute,
   ObrigadoRoute: ObrigadoRoute,
   PixRoute: PixRoute,

@@ -98,13 +98,7 @@ function Index() {
               >
                 COMEÇAR POR {brl(PRECO_PRINCIPAL)}
               </Link>
-              <Link
-                to="/doacao"
-                className="rounded-full border border-cause px-6 py-3.5 font-semibold text-cause shadow-soft transition hover:bg-cause hover:text-cause-foreground"
-              >
-                Doe para o Nepal
-              </Link>
-            </div>
+</div>
             <p className="mt-4 text-sm text-muted-foreground">
               Acesso imediato após a confirmação do pagamento
             </p>

@@ -67,6 +67,12 @@ export function SiteHeader() {
             </Link>
           )}
           <Link
+            to="/doacao"
+            className="hidden rounded-full border border-gold px-4 py-2 text-sm font-semibold text-gold transition hover:bg-gold hover:text-gold-foreground sm:inline-block"
+          >
+            Doe para o Nepal
+          </Link>
+          <Link
             to="/checkout"
             className="rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition hover:opacity-90"
           >

@@ -296,9 +296,8 @@ export const criarPixMercadoPago = createServerFn({ method: "POST" })
 
     const pedidoId = await criarPedidoInicial(data, "mercadopago");
     const total = totalPedido(data);
-    const descricao = data.upsell === "none"
-      ? "21 Dias Mais Perto de Deus"
-      : `21 Dias + ${data.upsell === "oracao30" ? "30 Dias de Oração" : "Diário de Gratidão"}`;
+    const descricao = "21 Dias mais perto de Deus";
+
 
     const payment = await new Payment(client).create({
       body: {

@@ -100,7 +100,7 @@ function Index() {
               </Link>
               <Link
                 to="/doacao"
-                className="rounded-full border border-gold px-6 py-3.5 font-semibold text-gold transition hover:bg-gold hover:text-gold-foreground"
+                className="rounded-full border border-cause px-6 py-3.5 font-semibold text-cause shadow-soft transition hover:bg-cause hover:text-cause-foreground"
               >
                 Doe para o Nepal
               </Link>
@@ -268,7 +268,7 @@ function Index() {
           </Link>
           <Link
             to="/doacao"
-            className="flex-1 rounded-full border border-gold py-3.5 text-center font-semibold text-gold"
+            className="flex-1 rounded-full border border-cause py-3.5 text-center font-semibold text-cause shadow-soft"
           >
             DOE NEPAL
           </Link>

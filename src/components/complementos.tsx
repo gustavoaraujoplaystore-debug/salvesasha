@@ -369,6 +369,14 @@ export function Complementos({
                       ? "Processando..."
                       : `🔓 ${item.rotulo} ${brl(item.preco)}`}
                   </button>
+                  <button
+                    type="button"
+                    onClick={() => void pagarComPix(item.id)}
+                    disabled={carregando === `pix-${item.id}`}
+                    className="mt-2 w-full rounded-full border border-gold px-6 py-3 font-semibold text-gold disabled:opacity-60"
+                  >
+                    {carregando === `pix-${item.id}` ? "Gerando Pix..." : "Pagar com Pix"}
+                  </button>
                 </>
 
               ) : (
@@ -382,7 +390,7 @@ export function Complementos({
               )}
               {!liberado && podeUmClique ? (
                 <p className="mt-3 text-xs text-muted-foreground">
-                  Cartão em 1 clique (mesmo cartão da sua compra). Pix temporariamente indisponível.
+                  Cartão em 1 clique (mesmo cartão da sua compra) ou Pix com QR Code.
                 </p>
 
               ) : null}
@@ -440,6 +448,16 @@ export function Complementos({
               {carregando === "doacao"
                 ? "Processando..."
                 : `Contribuir com ${brl(doacaoOutro ? Number(doacaoOutro) : doacao)}`}
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                void pagarComPix("doacao", (doacaoOutro ? Number(doacaoOutro) : doacao) * 100)
+              }
+              disabled={carregando === "pix-doacao"}
+              className="rounded-full border border-gold px-7 py-3.5 font-semibold text-gold disabled:opacity-60"
+            >
+              {carregando === "pix-doacao" ? "Gerando Pix..." : "Contribuir via Pix"}
             </button>
           </div>
 

@@ -40,9 +40,6 @@ export function SiteHeader() {
           <Link to="/" hash="conteudo" className="hover:text-primary">
             Os 21 dias
           </Link>
-          <Link to="/doacao" className="font-medium text-gold hover:text-primary">
-            Doe para o Nepal
-          </Link>
           <Link to="/transparencia" className="hover:text-primary">
             Transparência
           </Link>
@@ -66,12 +63,6 @@ export function SiteHeader() {
               Entrar
             </Link>
           )}
-          <Link
-            to="/doacao"
-            className="hidden rounded-full border border-cause px-4 py-2 text-sm font-semibold text-cause shadow-soft transition hover:bg-cause hover:text-cause-foreground sm:inline-block"
-          >
-            Doe para o Nepal
-          </Link>
           <Link
             to="/checkout"
             className="rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition hover:opacity-90"

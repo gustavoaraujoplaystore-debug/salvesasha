@@ -122,11 +122,11 @@ function Doacao() {
 
       <section className="relative">
         <img
-          src={nepalHero}
-          alt="Montanhas do Nepal com bandeiras de oração ao nascer do sol"
+          src={nepalMudslide}
+          alt="Registro real do deslizamento de terra na fronteira Nepal–Tibete em 26 de agosto de 2026"
           className="h-64 w-full object-cover md:h-96"
-          width={1600}
-          height={900}
+          width={1280}
+          height={647}
         />
         <div className="absolute inset-0 bg-gradient-to-t from-background via-background/40 to-transparent" />
         <div className="absolute inset-x-0 bottom-0 mx-auto max-w-4xl px-5 pb-6">
@@ -138,36 +138,50 @@ function Doacao() {
       <main className="mx-auto grid max-w-4xl gap-8 px-5 pt-8 pb-28 md:grid-cols-[1.2fr_1fr] md:pt-12">
         <section>
           <p className="text-muted-foreground">
-            Enchentes e deslizamentos de terra atingiram vilarejos nas montanhas do Nepal,
-            destruindo casas e deixando famílias sem água potável, alimento e abrigo. Sua doação
-            — de qualquer valor — ajuda a levar socorro imediato a quem mais precisa.
+            No dia 26 de agosto de 2026, uma enchente relâmpago atingiu a região da fronteira
+            entre o Nepal e o Tibete, arrastando casas, estradas e pontes no distrito de Rasuwa e
+            deixando famílias sem água potável, alimento e abrigo. Sua doação — de qualquer valor
+            — ajuda a levar socorro imediato a quem mais precisa.
           </p>
 
-          <div className="mt-6 grid gap-4 sm:grid-cols-2">
+          <div className="mt-6 grid gap-4">
             <figure>
               <img
-                src={nepalDesastre}
-                alt="Vilarejo no Nepal atingido por deslizamento de terra"
-                className="rounded-xl object-cover"
+                src={nepalMudslide}
+                alt="Imagem real de câmera de segurança mostrando a nuvem de lama do deslizamento na fronteira Nepal–Tibete, 26/08/2026"
+                className="w-full rounded-xl object-cover"
                 loading="lazy"
                 width={1280}
-                height={800}
+                height={647}
               />
               <figcaption className="mt-2 text-xs text-muted-foreground">
-                Deslizamentos destruíram casas e estradas em vilarejos nas montanhas.
+                Registro real do deslizamento na fronteira Nepal–Tibete, 26/08/2026 (imagem de
+                domínio público — Wikimedia Commons).
               </figcaption>
             </figure>
             <figure>
               <img
-                src={nepalAjuda}
-                alt="Equipes de ajuda humanitária distribuindo água e mantimentos no Nepal"
-                className="rounded-xl object-cover"
+                src={nepalFloodsAsset.url}
+                alt="Vídeo real das enchentes de 2026 no Nepal"
+                className="w-full rounded-xl object-cover"
                 loading="lazy"
-                width={1280}
-                height={800}
               />
               <figcaption className="mt-2 text-xs text-muted-foreground">
-                Equipes distribuem água, cobertores e alimentos às famílias afetadas.
+                Imagens reais das enchentes no Nepal (domínio público — Wikimedia Commons).
+              </figcaption>
+            </figure>
+            <figure>
+              <img
+                src={nepalSatelite}
+                alt="Imagens de satélite mostrando as áreas atingidas pela enchente no distrito de Rasuwa, Nepal, antes e depois"
+                className="w-full rounded-xl object-cover"
+                loading="lazy"
+                width={1280}
+                height={905}
+              />
+              <figcaption className="mt-2 text-xs text-muted-foreground">
+                Satélite: áreas atingidas no distrito de Rasuwa antes (04/04) e depois (26/08) da
+                enchente (NRSC/ISRO — CC BY-SA 3.0).
               </figcaption>
             </figure>
           </div>

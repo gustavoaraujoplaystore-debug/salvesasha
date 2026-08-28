@@ -92,10 +92,14 @@ async function criarAcessosAposPagamento(
   pedidoId: string,
 ) {
   const supabaseAdmin = await carregarSupabaseAdmin();
-  const acessos: { email: string; produto: string; pedido_id: string }[] = [
-    { email, produto: "21dias", pedido_id: pedidoId },
-    { email, produto: "bonus7", pedido_id: pedidoId },
-  ];
+  // Doações não liberam nenhum produto.
+  const acessos: { email: string; produto: string; pedido_id: string }[] =
+    produto === "doacao"
+      ? []
+      : [
+          { email, produto: "21dias", pedido_id: pedidoId },
+          { email, produto: "bonus7", pedido_id: pedidoId },
+        ];
   if (produto === "oracao30" || upsell === "oracao30") {
     acessos.push({ email, produto: "oracao30", pedido_id: pedidoId });
   }
@@ -773,4 +777,128 @@ export const pixComplementoLogado = createServerFn({ method: "POST" })
       .maybeSingle();
     if (!pedido) throw new Error("Não encontramos uma compra confirmada nesta conta.");
     return iniciarComplementoPix(pedido.id, data.produto, data.valorCentavos);
+  });
+
+// ==================== Doações avulsas (página /doacao) ====================
+
+const doacaoInput = z.object({
+  email: z
+    .string()
+    .transform((v) => v.trim().toLowerCase())
+    .refine((v) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v), { message: "E-mail inválido" }),
+  nome: z.string().min(2).max(120).optional(),
+  valorCentavos: z.number().int().min(100).max(1000000),
+  campanha: z.string().max(120).default("nepal"),
+  utm_source: z.string().max(120).optional(),
+  utm_medium: z.string().max(120).optional(),
+  utm_campaign: z.string().max(120).optional(),
+  utm_content: z.string().max(120).optional(),
+  utm_term: z.string().max(120).optional(),
+  fbp: z.string().max(200).optional(),
+  fbc: z.string().max(400).optional(),
+});
+
+async function criarPedidoDoacao(data: z.infer<typeof doacaoInput>, metodo: "stripe" | "mercadopago") {
+  const supabaseAdmin = await carregarSupabaseAdmin();
+  const navegador = await dadosDoNavegador();
+  const { data: pedido, error } = await supabaseAdmin
+    .from("pedidos")
+    .insert({
+      email: data.email.toLowerCase().trim(),
+      nome: data.nome ?? null,
+      status: "pending",
+      metodo,
+      produto: "doacao",
+      upsell: null,
+      preco_principal: 0,
+      contribuicao: data.valorCentavos,
+      total: data.valorCentavos,
+      utm_source: data.utm_source ?? null,
+      utm_medium: data.utm_medium ?? null,
+      utm_campaign: data.utm_campaign ?? `doacao-${data.campanha}`,
+      utm_content: data.utm_content ?? null,
+      utm_term: data.utm_term ?? null,
+      fbp: data.fbp ?? null,
+      fbc: data.fbc ?? null,
+      client_ip: navegador.ip,
+      client_user_agent: navegador.ua,
+    })
+    .select("id")
+    .single();
+  if (error || !pedido) throw new Error(`Erro ao registrar a doação: ${error?.message ?? "desconhecido"}`);
+  const { rastrearPedidoCriado } = await import("./tracking.server");
+  await rastrearPedidoCriado(pedido.id);
+  return pedido.id;
+}
+
+/** Doação por cartão dentro do site (PaymentIntent, sem redirecionar). */
+export const doarCartao = createServerFn({ method: "POST" })
+  .inputValidator((input) => doacaoInput.parse(input))
+  .handler(async ({ data }) => {
+    const Stripe = (await import("stripe")).default;
+    const stripeSecret = process.env["STRIPE_SECRET_KEY"];
+    const publishableKey = process.env["STRIPE_PUBLISHABLE_KEY"];
+    if (!stripeSecret) throw new Error("Stripe não configurado.");
+    if (!publishableKey) throw new Error("Chave publicável da Stripe não configurada.");
+    const stripe = new Stripe(stripeSecret, { apiVersion: "2026-07-29.dahlia" });
+
+    const pedidoId = await criarPedidoDoacao(data, "stripe");
+    const intent = await stripe.paymentIntents.create({
+      amount: data.valorCentavos,
+      currency: "brl",
+      receipt_email: data.email.toLowerCase().trim(),
+      description: `Doação — Emergência Nepal`,
+      automatic_payment_methods: { enabled: true, allow_redirects: "never" },
+      metadata: { pedido_id: pedidoId, produto: "doacao", contribuicao: String(data.valorCentavos) },
+    });
+
+    const supabaseAdmin = await carregarSupabaseAdmin();
+    await supabaseAdmin
+      .from("pedidos")
+      .update({ gateway_session_id: intent.id, provider_payment_id: intent.id })
+      .eq("id", pedidoId);
+
+    return { clientSecret: intent.client_secret, publishableKey, pedidoId, totalCentavos: data.valorCentavos };
+  });
+
+/** Doação por Pix (Mercado Pago). */
+export const doarPix = createServerFn({ method: "POST" })
+  .inputValidator((input) => doacaoInput.parse(input))
+  .handler(async ({ data }) => {
+    const accessToken = process.env["MERCADOPAGO_ACCESS_TOKEN"];
+    if (!accessToken) throw new Error("Mercado Pago não configurado.");
+    const { MercadoPagoConfig, Payment } = await import("mercadopago");
+    const client = new MercadoPagoConfig({ accessToken });
+
+    const pedidoId = await criarPedidoDoacao(data, "mercadopago");
+    const payment = await new Payment(client).create({
+      body: {
+        transaction_amount: data.valorCentavos / 100,
+        description: "Doação — Emergência Nepal",
+        payment_method_id: "pix",
+        payer: {
+          email: data.email.toLowerCase().trim(),
+          first_name: data.nome?.split(" ")[0] ?? "",
+          last_name: data.nome?.split(" ").slice(1).join(" ") ?? "",
+        },
+        external_reference: pedidoId,
+        notification_url: `${process.env["PUBLIC_URL"] || "https://localhost:8080"}/api/public/webhooks/mercadopago`,
+      },
+    });
+    if (!payment.id) throw new Error("Erro ao gerar o Pix.");
+
+    const dadosPix = payment.point_of_interaction?.transaction_data;
+    const supabaseAdmin = await carregarSupabaseAdmin();
+    await supabaseAdmin
+      .from("pedidos")
+      .update({ provider_payment_id: String(payment.id), gateway_link: dadosPix?.ticket_url ?? null })
+      .eq("id", pedidoId);
+
+    return {
+      pedidoId,
+      paymentId: String(payment.id),
+      totalCentavos: data.valorCentavos,
+      qrBase64: dadosPix?.qr_code_base64 ?? null,
+      copiaCola: dadosPix?.qr_code ?? null,
+    };
   });

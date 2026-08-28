@@ -39,7 +39,7 @@ function Checkout() {
   const [contribuicao, setContribuicao] = useState(0);
   const [outro, setOutro] = useState("");
   const [usarOutro, setUsarOutro] = useState(false);
-  const [metodo, setMetodo] = useState<"cartao">("cartao");
+  const [metodo, setMetodo] = useState<"cartao" | "pix">("cartao");
   const [carregando, setCarregando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const navigate = useNavigate();
@@ -171,10 +171,23 @@ function Checkout() {
 
           <div className="card-soft mt-6 p-6">
             <h2 className="text-xl">Forma de pagamento</h2>
-            <div className="mt-4 rounded-lg border border-gold bg-accent px-4 py-3 text-left">
-              <span className="block font-medium">Cartão de crédito</span>
-              <span className="block text-xs text-muted-foreground">Stripe — pagamento seguro</span>
-              <span className="mt-2 block text-xs text-cause">⚠️ Pix temporariamente indisponível. Use cartão.</span>
+            <div className="mt-4 grid grid-cols-2 gap-2">
+              {([
+                { id: "cartao", titulo: "Cartão de crédito", sub: "Stripe — pagamento seguro" },
+                { id: "pix", titulo: "Pix", sub: "Mercado Pago — aprovação rápida" },
+              ] as const).map((m) => (
+                <button
+                  key={m.id}
+                  type="button"
+                  onClick={() => setMetodo(m.id)}
+                  className={`rounded-lg border px-4 py-3 text-left transition ${
+                    metodo === m.id ? "border-gold bg-accent" : "border-border"
+                  }`}
+                >
+                  <span className="block font-medium">{m.titulo}</span>
+                  <span className="block text-xs text-muted-foreground">{m.sub}</span>
+                </button>
+              ))}
             </div>
 
             {cartao ? (
@@ -280,7 +293,11 @@ function Checkout() {
                 disabled={carregando}
                 className="mt-6 w-full rounded-full bg-primary py-3.5 font-semibold text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {carregando ? "Processando..." : `Continuar para o cartão · ${brl(total)}`}
+                {carregando
+                  ? "Processando..."
+                  : metodo === "pix"
+                    ? `Gerar Pix · ${brl(total)}`
+                    : `Continuar para o cartão · ${brl(total)}`}
               </button>
             )}
             <p className="mt-3 text-xs text-muted-foreground">
@@ -313,7 +330,11 @@ function Checkout() {
             disabled={carregando}
             className="w-full rounded-full bg-primary py-3.5 font-semibold text-primary-foreground disabled:opacity-60"
           >
-            {carregando ? "Processando..." : `Continuar para o cartão · ${brl(total)}`}
+            {carregando
+              ? "Processando..."
+              : metodo === "pix"
+                ? `Gerar Pix · ${brl(total)}`
+                : `Continuar para o cartão · ${brl(total)}`}
           </button>
         </div>
       ) : null}

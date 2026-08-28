@@ -92,10 +92,14 @@ async function criarAcessosAposPagamento(
   pedidoId: string,
 ) {
   const supabaseAdmin = await carregarSupabaseAdmin();
-  const acessos: { email: string; produto: string; pedido_id: string }[] = [
-    { email, produto: "21dias", pedido_id: pedidoId },
-    { email, produto: "bonus7", pedido_id: pedidoId },
-  ];
+  // Doações não liberam nenhum produto.
+  const acessos: { email: string; produto: string; pedido_id: string }[] =
+    produto === "doacao"
+      ? []
+      : [
+          { email, produto: "21dias", pedido_id: pedidoId },
+          { email, produto: "bonus7", pedido_id: pedidoId },
+        ];
   if (produto === "oracao30" || upsell === "oracao30") {
     acessos.push({ email, produto: "oracao30", pedido_id: pedidoId });
   }

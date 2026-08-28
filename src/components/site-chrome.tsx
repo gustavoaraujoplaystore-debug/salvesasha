@@ -40,6 +40,9 @@ export function SiteHeader() {
           <Link to="/" hash="conteudo" className="hover:text-primary">
             Os 21 dias
           </Link>
+          <Link to="/doacao" className="font-medium text-gold hover:text-primary">
+            Doe para o Nepal
+          </Link>
           <Link to="/transparencia" className="hover:text-primary">
             Transparência
           </Link>

@@ -98,13 +98,7 @@ function Index() {
               >
                 COMEÇAR POR {brl(PRECO_PRINCIPAL)}
               </Link>
-              <Link
-                to="/doacao"
-                className="rounded-full border border-cause px-6 py-3.5 font-semibold text-cause shadow-soft transition hover:bg-cause hover:text-cause-foreground"
-              >
-                Doe para o Nepal
-              </Link>
-            </div>
+</div>
             <p className="mt-4 text-sm text-muted-foreground">
               Acesso imediato após a confirmação do pagamento
             </p>
@@ -258,21 +252,13 @@ function Index() {
       <SiteFooter />
       <div className="h-20 md:hidden" aria-hidden="true" />
 
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur md:hidden">
-        <div className="flex gap-2">
-          <Link
-            to="/checkout"
-            className="flex-1 rounded-full bg-primary py-3.5 text-center font-semibold text-primary-foreground"
-          >
-            COMEÇAR
-          </Link>
-          <Link
-            to="/doacao"
-            className="flex-1 rounded-full border border-cause py-3.5 text-center font-semibold text-cause shadow-soft"
-          >
-            DOE NEPAL
-          </Link>
-        </div>
+<div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur md:hidden">
+        <Link
+          to="/checkout"
+          className="block rounded-full bg-primary py-3.5 text-center font-semibold text-primary-foreground"
+        >
+          COMEÇAR
+        </Link>
       </div>
     </div>
   );

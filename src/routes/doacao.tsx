@@ -194,13 +194,8 @@ function Doacao() {
               <li>Apoio à reconstrução de casas nas comunidades atingidas.</li>
             </ul>
             <p className="mt-4 text-sm text-muted-foreground">
-              A doação é <strong>100% voluntária</strong> e independente da compra do e-book. O
-              valor arrecadado é destinado integralmente à causa, e a prestação de contas fica
-              disponível na página de{" "}
-              <a href="/transparencia" className="underline">
-                transparência
-              </a>
-              .
+              A doação é <strong>100% voluntária</strong> e independente da compra do e-book. sua
+              doação será utilizada integralmente para ajudar no desastre e custear nossa equipe.
             </p>
           </div>
 

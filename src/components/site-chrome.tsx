@@ -68,7 +68,7 @@ export function SiteHeader() {
           )}
           <Link
             to="/doacao"
-            className="hidden rounded-full border border-gold px-4 py-2 text-sm font-semibold text-gold transition hover:bg-gold hover:text-gold-foreground sm:inline-block"
+            className="hidden rounded-full border border-cause px-4 py-2 text-sm font-semibold text-cause shadow-soft transition hover:bg-cause hover:text-cause-foreground sm:inline-block"
           >
             Doe para o Nepal
           </Link>

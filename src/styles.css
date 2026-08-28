@@ -27,6 +27,8 @@
   --color-accent-foreground: var(--accent-foreground);
   --color-gold: var(--gold);
   --color-gold-foreground: var(--gold-foreground);
+  --color-cause: var(--cause);
+  --color-cause-foreground: var(--cause-foreground);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
   --color-border: var(--border);
@@ -56,6 +58,8 @@
   --accent-foreground: oklch(0.33 0.075 254);
   --gold: oklch(0.73 0.105 78);
   --gold-foreground: oklch(0.24 0.04 253);
+  --cause: oklch(0.55 0.19 27);
+  --cause-foreground: oklch(0.98 0.01 88);
   --destructive: oklch(0.55 0.19 27);
   --destructive-foreground: oklch(0.98 0.01 88);
   --border: oklch(0.9 0.018 85);

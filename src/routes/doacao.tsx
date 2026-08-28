@@ -40,7 +40,7 @@ function Doacao() {
   const [valor, setValor] = useState(25);
   const [outro, setOutro] = useState("");
   const [usarOutro, setUsarOutro] = useState(false);
-  const [metodo, setMetodo] = useState<"pix" | "cartao">("pix");
+  const [metodo, setMetodo] = useState<"cartao">("cartao");
   const [carregando, setCarregando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const navigate = useNavigate();
@@ -233,25 +233,10 @@ function Doacao() {
 
           <div className="card-soft mt-6 p-6">
             <h2 className="text-xl">Forma de pagamento</h2>
-            <div className="mt-4 grid gap-3 sm:grid-cols-2">
-              {(["pix", "cartao"] as const).map((m) => (
-                <button
-                  key={m}
-                  type="button"
-                  onClick={() => {
-                    setMetodo(m);
-                    setCartao(null);
-                  }}
-                  className={`rounded-lg border px-4 py-3 text-left transition ${
-                    metodo === m ? "border-gold bg-accent" : "border-border"
-                  }`}
-                >
-                  <span className="block font-medium">{m === "pix" ? "Pix" : "Cartão de crédito"}</span>
-                  <span className="block text-xs text-muted-foreground">
-                    {m === "pix" ? "Confirmação automática" : "Stripe — pagamento seguro"}
-                  </span>
-                </button>
-              ))}
+            <div className="mt-4 rounded-lg border border-gold bg-accent px-4 py-3 text-left">
+              <span className="block font-medium">Cartão de crédito</span>
+              <span className="block text-xs text-muted-foreground">Stripe — pagamento seguro</span>
+              <span className="mt-2 block text-xs text-cause">⚠️ Pix temporariamente indisponível. Use cartão.</span>
             </div>
 
             {metodo === "cartao" && cartao ? (
@@ -319,7 +304,7 @@ function Doacao() {
 
             {erro ? <p className="mt-4 text-sm text-red-600">{erro}</p> : null}
 
-            {metodo === "cartao" && cartao ? (
+            {cartao ? (
               <p className="mt-6 rounded-lg bg-accent px-4 py-3 text-sm">
                 Preencha os dados do cartão ao lado para concluir com segurança, sem sair do site.
               </p>
@@ -330,15 +315,11 @@ function Doacao() {
                 disabled={carregando}
                 className="mt-6 w-full rounded-full bg-primary py-3.5 font-semibold text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {carregando
-                  ? "Processando..."
-                  : metodo === "cartao"
-                    ? `Continuar para o cartão · ${brl(valorFinal)}`
-                    : `Doar ${brl(valorFinal)} com Pix`}
+                {carregando ? "Processando..." : `Continuar para o cartão · ${brl(valorFinal)}`}
               </button>
             )}
             <p className="mt-3 text-xs text-muted-foreground">
-              Cartão processado com segurança pela Stripe dentro deste site. Pix via Mercado Pago.
+              Cartão processado com segurança pela Stripe dentro deste site. Pix temporariamente indisponível.
             </p>
             <p className="mt-4 text-xs text-muted-foreground">
               A doação é voluntária, não é uma compra e não gera acesso a produtos digitais.
@@ -347,7 +328,7 @@ function Doacao() {
         </aside>
       </main>
 
-      {!(metodo === "cartao" && cartao) ? (
+      {!cartao ? (
         <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur md:hidden">
           <button
             type="button"
@@ -355,11 +336,7 @@ function Doacao() {
             disabled={carregando}
             className="w-full rounded-full bg-primary py-3.5 font-semibold text-primary-foreground disabled:opacity-60"
           >
-            {carregando
-              ? "Processando..."
-              : metodo === "cartao"
-                ? `Continuar para o cartão · ${brl(valorFinal)}`
-                : `Doar ${brl(valorFinal)} com Pix`}
+            {carregando ? "Processando..." : `Continuar para o cartão · ${brl(valorFinal)}`}
           </button>
         </div>
       ) : null}

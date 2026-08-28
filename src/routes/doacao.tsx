@@ -239,7 +239,7 @@ function Doacao() {
               <span className="mt-2 block text-xs text-cause">⚠️ Pix temporariamente indisponível. Use cartão.</span>
             </div>
 
-            {metodo === "cartao" && cartao ? (
+            {cartao ? (
               <div className="mt-6 border-t border-border pt-6">
                 <h3 className="mb-4 text-lg">Dados do cartão</h3>
                 <CartaoForm

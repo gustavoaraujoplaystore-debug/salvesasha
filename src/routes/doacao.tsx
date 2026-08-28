@@ -6,9 +6,9 @@ import { doarCartao, doarPix } from "@/lib/pagamentos.functions";
 import { CartaoForm } from "@/components/cartao-form";
 import { getFbCookies, trackPixel } from "@/components/meta-pixel";
 import { lerUtms } from "@/lib/utm";
-import nepalHero from "@/assets/nepal-hero-3.jpg";
-import nepalDesastre from "@/assets/nepal-desastre-1.jpg";
-import nepalAjuda from "@/assets/nepal-ajuda-2.jpg";
+import nepalMudslide from "@/assets/nepal-mudslide.png";
+import nepalSatelite from "@/assets/nepal-satelite.jpg";
+import nepalFloodsAsset from "@/assets/nepal-floods.gif.asset.json";
 
 export const Route = createFileRoute("/doacao")({
   head: () => ({

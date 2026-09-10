@@ -211,8 +211,8 @@ function Checkout() {
           <div className="card-soft mt-6 p-6">
             <h2 className="text-xl">❤️ Quer aumentar seu impacto?</h2>
             <p className="mt-2 text-sm text-muted-foreground">
-              Contribuição voluntária e opcional para a causa da campanha. Ela é separada do preço
-              do produto e não é obrigatória para concluir a compra.
+              Contribuição voluntária e opcional. Ela é separada do preço do produto e não é
+              obrigatória para concluir a compra.
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
               {opcoes.map((v) => (

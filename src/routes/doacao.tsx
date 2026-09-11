@@ -68,7 +68,7 @@ function Doacao() {
     }
     setCarregando(true);
     const fb = getFbCookies();
-    trackPixel("InitiateCheckout", {
+    trackPixelUnico("InitiateCheckout", `doacao-nepal:${valorFinal.toFixed(2)}`, {
       currency: "BRL",
       value: Number(valorFinal.toFixed(2)),
       content_type: "product",

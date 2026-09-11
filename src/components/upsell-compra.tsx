@@ -3,7 +3,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { brl } from "@/components/site-chrome";
 import { CartaoForm } from "@/components/cartao-form";
 import { comprarUpsell, contextoUpsell } from "@/lib/pagamentos.functions";
-import { trackPixel } from "@/components/meta-pixel";
+import { trackPixelUnico } from "@/components/meta-pixel";
 import { dispararPurchase } from "@/lib/purchase-track";
 
 type Props = {
@@ -49,7 +49,7 @@ export function UpsellCompra({ produto, precoCentavos, rotuloComprar, pedido, pr
     if (!pedido) return;
     setErro(null);
     setCarregando(true);
-    trackPixel("InitiateCheckout", {
+    trackPixelUnico("InitiateCheckout", `${produto}:${precoCentavos}`, {
       currency: "BRL",
       value: Number((precoCentavos / 100).toFixed(2)),
       content_ids: [produto],

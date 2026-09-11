@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { PRECO_UPSELL_1, PRECO_UPSELL_2, brl } from "@/components/site-chrome";
 import { CartaoForm } from "@/components/cartao-form";
-import { trackPixel } from "@/components/meta-pixel";
+import { trackPixelUnico } from "@/components/meta-pixel";
 import { dispararPurchase } from "@/lib/purchase-track";
 import {
   comprarComplementoLogado,
@@ -136,7 +136,7 @@ export function Complementos({
   async function comprar(produto: Complemento | "doacao", valorCentavos?: number) {
     setErro(null);
     setCarregando(produto);
-    trackPixel("InitiateCheckout", {
+    trackPixelUnico("InitiateCheckout", `${produto}:${valorCentavos ?? 0}`, {
       currency: "BRL",
       ...(valorCentavos ? { value: Number((valorCentavos / 100).toFixed(2)) } : {}),
       content_ids: [produto],
@@ -178,7 +178,7 @@ export function Complementos({
   async function pagarComPix(produto: Complemento | "doacao", valorCentavos?: number) {
     setErro(null);
     setCarregando(`pix-${produto}`);
-    trackPixel("InitiateCheckout", {
+    trackPixelUnico("InitiateCheckout", `${produto}:${valorCentavos ?? 0}`, {
       currency: "BRL",
       ...(valorCentavos ? { value: Number((valorCentavos / 100).toFixed(2)) } : {}),
       content_ids: [produto],

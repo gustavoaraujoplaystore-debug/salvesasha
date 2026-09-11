@@ -1,7 +1,25 @@
 import { trackPixel } from "@/components/meta-pixel";
 import { getEventoCompra } from "@/lib/tracking.functions";
 
-const jaDisparados = new Set<string>();
+const jaDisparados = {
+  chave: (pedidoId: string) => `purchase:${pedidoId}`,
+  has(pedidoId: string) {
+    if (typeof window === "undefined") return false;
+    try {
+      return window.localStorage.getItem(this.chave(pedidoId)) !== null;
+    } catch {
+      return false;
+    }
+  },
+  add(pedidoId: string) {
+    if (typeof window === "undefined") return;
+    try {
+      window.localStorage.setItem(this.chave(pedidoId), String(Date.now()));
+    } catch {
+      /* armazenamento indisponível */
+    }
+  },
+};
 
 /**
  * Dispara o Purchase no navegador apenas quando o pedido está realmente pago,

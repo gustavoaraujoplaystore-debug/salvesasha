@@ -49,9 +49,45 @@ export function getFbCookies() {
   return { fbp: ler("_fbp"), fbc: ler("_fbc") };
 }
 
+function novoEventId() {
+  try {
+    return crypto.randomUUID();
+  } catch {
+    return `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  }
+}
+
+/**
+ * Evita reenviar o mesmo evento (duplo clique, remontagem do componente,
+ * recarregamento da página) dentro da janela informada.
+ */
+function jaEnviado(chave: string, janelaMs: number) {
+  if (typeof window === "undefined") return false;
+  const k = `fbq:${chave}`;
+  try {
+    const anterior = Number(window.sessionStorage.getItem(k) ?? 0);
+    if (anterior && Date.now() - anterior < janelaMs) return true;
+    window.sessionStorage.setItem(k, String(Date.now()));
+  } catch {
+    /* sessionStorage indisponível: segue o envio */
+  }
+  return false;
+}
+
 export function trackPixel(evento: string, params?: Record<string, unknown>, eventID?: string) {
   if (typeof window === "undefined" || !window.fbq) return;
-  window.fbq("track", evento, params ?? {}, eventID ? { eventID } : undefined);
+  window.fbq("track", evento, params ?? {}, { eventID: eventID ?? novoEventId() });
+}
+
+/** Dispara o evento apenas uma vez por chave dentro da janela (padrão: 30s). */
+export function trackPixelUnico(
+  evento: string,
+  chave: string,
+  params?: Record<string, unknown>,
+  janelaMs = 30_000,
+) {
+  if (jaEnviado(`${evento}:${chave}`, janelaMs)) return;
+  trackPixel(evento, params);
 }
 
 export function MetaPixel({ pixelId }: { pixelId?: string | null }) {

@@ -5,7 +5,7 @@ import { z } from "zod";
 import { PRECO_PRINCIPAL, PRECO_UPSELL_1, PRECO_UPSELL_2, brl, SiteFooter, SiteHeader } from "@/components/site-chrome";
 import { criarPagamentoCartao, criarPixMercadoPago } from "@/lib/pagamentos.functions";
 import { CartaoForm } from "@/components/cartao-form";
-import { getFbCookies, trackPixel } from "@/components/meta-pixel";
+import { getFbCookies, trackPixelUnico } from "@/components/meta-pixel";
 import { lerUtms } from "@/lib/utm";
 
 export const Route = createFileRoute("/checkout")({
@@ -67,7 +67,7 @@ function Checkout() {
     }
     setCarregando(true);
     const fb = getFbCookies();
-    trackPixel("InitiateCheckout", {
+    trackPixelUnico("InitiateCheckout", `21dias:${upsell}:${total.toFixed(2)}`, {
       currency: "BRL",
       value: Number(total.toFixed(2)),
       content_type: "product",

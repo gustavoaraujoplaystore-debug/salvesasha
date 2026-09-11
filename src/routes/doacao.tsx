@@ -4,7 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { brl, SiteFooter, SiteHeader } from "@/components/site-chrome";
 import { doarCartao, doarPix } from "@/lib/pagamentos.functions";
 import { CartaoForm } from "@/components/cartao-form";
-import { getFbCookies, trackPixel } from "@/components/meta-pixel";
+import { getFbCookies, trackPixel, trackPixelUnico } from "@/components/meta-pixel";
 import { lerUtms } from "@/lib/utm";
 import nepalMudslide from "@/assets/nepal-mudslide.png";
 import nepalSatelite from "@/assets/nepal-satelite.jpg";

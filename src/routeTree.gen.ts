@@ -27,6 +27,7 @@ import { Route as Upsell1RouteImport } from './routes/upsell-1'
 import { Route as Upsell2RouteImport } from './routes/upsell-2'
 import { Route as AuthenticatedAppRouteImport } from './routes/_authenticated/app'
 import { Route as AuthenticatedAppIndexRouteImport } from './routes/_authenticated/app.index'
+import { Route as AuthenticatedAppCaixinhaRouteImport } from './routes/_authenticated/app.caixinha'
 import { Route as AuthenticatedAppDiarioRouteImport } from './routes/_authenticated/app.diario'
 import { Route as AuthenticatedAppProdutoDiaRouteImport } from './routes/_authenticated/app.$produto.$dia'
 import { Route as ApiPublicWebhooksMercadopagoRouteImport } from './routes/api/public/webhooks/mercadopago'
@@ -121,6 +122,12 @@ const AuthenticatedAppIndexRoute = AuthenticatedAppIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AuthenticatedAppRoute,
 } as any)
+const AuthenticatedAppCaixinhaRoute =
+  AuthenticatedAppCaixinhaRouteImport.update({
+    id: '/caixinha',
+    path: '/caixinha',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
 const AuthenticatedAppDiarioRoute = AuthenticatedAppDiarioRouteImport.update({
   id: '/diario',
   path: '/diario',
@@ -161,6 +168,7 @@ export interface FileRoutesByFullPath {
   '/upsell-1': typeof Upsell1Route
   '/upsell-2': typeof Upsell2Route
   '/app': typeof AuthenticatedAppRouteWithChildren
+  '/app/caixinha': typeof AuthenticatedAppCaixinhaRoute
   '/app/diario': typeof AuthenticatedAppDiarioRoute
   '/app/': typeof AuthenticatedAppIndexRoute
   '/app/$produto/$dia': typeof AuthenticatedAppProdutoDiaRoute
@@ -183,6 +191,7 @@ export interface FileRoutesByTo {
   '/transparencia': typeof TransparenciaRoute
   '/upsell-1': typeof Upsell1Route
   '/upsell-2': typeof Upsell2Route
+  '/app/caixinha': typeof AuthenticatedAppCaixinhaRoute
   '/app/diario': typeof AuthenticatedAppDiarioRoute
   '/app': typeof AuthenticatedAppIndexRoute
   '/app/$produto/$dia': typeof AuthenticatedAppProdutoDiaRoute
@@ -208,6 +217,7 @@ export interface FileRoutesById {
   '/upsell-1': typeof Upsell1Route
   '/upsell-2': typeof Upsell2Route
   '/_authenticated/app': typeof AuthenticatedAppRouteWithChildren
+  '/_authenticated/app/caixinha': typeof AuthenticatedAppCaixinhaRoute
   '/_authenticated/app/diario': typeof AuthenticatedAppDiarioRoute
   '/_authenticated/app/': typeof AuthenticatedAppIndexRoute
   '/_authenticated/app/$produto/$dia': typeof AuthenticatedAppProdutoDiaRoute
@@ -233,6 +243,7 @@ export interface FileRouteTypes {
     | '/upsell-1'
     | '/upsell-2'
     | '/app'
+    | '/app/caixinha'
     | '/app/diario'
     | '/app/'
     | '/app/$produto/$dia'
@@ -255,6 +266,7 @@ export interface FileRouteTypes {
     | '/transparencia'
     | '/upsell-1'
     | '/upsell-2'
+    | '/app/caixinha'
     | '/app/diario'
     | '/app'
     | '/app/$produto/$dia'
@@ -279,6 +291,7 @@ export interface FileRouteTypes {
     | '/upsell-1'
     | '/upsell-2'
     | '/_authenticated/app'
+    | '/_authenticated/app/caixinha'
     | '/_authenticated/app/diario'
     | '/_authenticated/app/'
     | '/_authenticated/app/$produto/$dia'
@@ -435,6 +448,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppIndexRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
+    '/_authenticated/app/caixinha': {
+      id: '/_authenticated/app/caixinha'
+      path: '/caixinha'
+      fullPath: '/app/caixinha'
+      preLoaderRoute: typeof AuthenticatedAppCaixinhaRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
     '/_authenticated/app/diario': {
       id: '/_authenticated/app/diario'
       path: '/diario'
@@ -467,12 +487,14 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthenticatedAppRouteChildren {
+  AuthenticatedAppCaixinhaRoute: typeof AuthenticatedAppCaixinhaRoute
   AuthenticatedAppDiarioRoute: typeof AuthenticatedAppDiarioRoute
   AuthenticatedAppIndexRoute: typeof AuthenticatedAppIndexRoute
   AuthenticatedAppProdutoDiaRoute: typeof AuthenticatedAppProdutoDiaRoute
 }
 
 const AuthenticatedAppRouteChildren: AuthenticatedAppRouteChildren = {
+  AuthenticatedAppCaixinhaRoute: AuthenticatedAppCaixinhaRoute,
   AuthenticatedAppDiarioRoute: AuthenticatedAppDiarioRoute,
   AuthenticatedAppIndexRoute: AuthenticatedAppIndexRoute,
   AuthenticatedAppProdutoDiaRoute: AuthenticatedAppProdutoDiaRoute,

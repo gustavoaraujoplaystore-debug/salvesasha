@@ -59,6 +59,7 @@ export type Database = {
           gateway_link: string | null
           gateway_session_id: string | null
           id: string
+          itens: string[]
           meta_enviado_em: string | null
           metodo: string
           nome: string | null
@@ -90,6 +91,7 @@ export type Database = {
           gateway_link?: string | null
           gateway_session_id?: string | null
           id?: string
+          itens?: string[]
           meta_enviado_em?: string | null
           metodo: string
           nome?: string | null
@@ -121,6 +123,7 @@ export type Database = {
           gateway_link?: string | null
           gateway_session_id?: string | null
           id?: string
+          itens?: string[]
           meta_enviado_em?: string | null
           metodo?: string
           nome?: string | null

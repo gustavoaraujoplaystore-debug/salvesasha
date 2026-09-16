@@ -13,14 +13,15 @@ export const getEventoCompra = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: pedido } = await supabaseAdmin
       .from("pedidos")
-      .select("id, event_id, status, total, produto, upsell")
+      .select("id, event_id, status, total, produto, upsell, itens")
       .eq("id", data.pedidoId)
       .maybeSingle();
     if (!pedido) return null;
+    const itens = (pedido.itens ?? []).length > 0 ? (pedido.itens as string[]) : [pedido.produto];
     return {
       eventId: pedido.event_id as string,
       status: pedido.status as string,
       valor: Number((pedido.total / 100).toFixed(2)),
-      contentIds: [pedido.produto, ...(pedido.upsell ? [pedido.upsell] : [])],
+      contentIds: [...itens, ...(pedido.upsell ? [pedido.upsell] : [])],
     };
   });

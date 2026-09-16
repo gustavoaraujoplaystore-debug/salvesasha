@@ -313,7 +313,9 @@ export const criarPixMercadoPago = createServerFn({ method: "POST" })
 
     const pedidoId = await criarPedidoInicial(data, "mercadopago");
     const total = totalPedido(data);
-    const descricao = "21 Dias mais perto de Deus";
+    const descricao = itensUnicos(data.itens).includes("21dias")
+      ? "21 Dias mais perto de Deus"
+      : CATALOGO["caixinha"].nome;
 
 
     const payment = await new Payment(client).create({
@@ -411,7 +413,7 @@ export const garantirAcessosAposCadastro = createServerFn({ method: "POST" })
     const supabaseAdmin = await carregarSupabaseAdmin();
     const { data: pedidos, error } = await supabaseAdmin
       .from("pedidos")
-      .select("id, produto, upsell")
+      .select("id, produto, upsell, itens")
       .eq("email", email)
       .eq("status", "paid");
     if (error) throw new Error(`Erro ao buscar pedidos: ${error.message}`);

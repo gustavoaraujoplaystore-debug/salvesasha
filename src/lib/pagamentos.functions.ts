@@ -186,11 +186,14 @@ export const criarPagamentoCartao = createServerFn({ method: "POST" })
       customer: customer.id,
       setup_future_usage: "off_session",
       receipt_email: data.email.toLowerCase().trim(),
-      description: "21 Dias Mais Perto de Deus",
+      description: itensUnicos(data.itens)
+        .map((id) => CATALOGO[id].nome)
+        .join(" + "),
       automatic_payment_methods: { enabled: true, allow_redirects: "never" },
       metadata: {
         pedido_id: pedidoId,
         produto: data.produto,
+        itens: itensUnicos(data.itens).join(","),
         upsell: data.upsell,
         contribuicao: String(data.contribuicao),
       },
@@ -233,16 +236,16 @@ export const criarCheckoutStripe = createServerFn({ method: "POST" })
     const stripe = new Stripe(stripeSecret, { apiVersion: "2026-07-29.dahlia" });
 
     const pedidoId = await criarPedidoInicial(data, "stripe");
-    const lineItems: Stripe.Checkout.SessionCreateParams.LineItem[] = [
-      {
+    const lineItems: Stripe.Checkout.SessionCreateParams.LineItem[] = itensUnicos(data.itens).map(
+      (id) => ({
         price_data: {
           currency: "brl",
-          product_data: { name: "21 Dias Mais Perto de Deus" },
-          unit_amount: PRECO_BASE,
+          product_data: { name: CATALOGO[id].nome },
+          unit_amount: CATALOGO[id].precoCentavos,
         },
         quantity: 1,
-      },
-    ];
+      }),
+    );
     if (data.upsell === "oracao30") {
       lineItems.push({
         price_data: {

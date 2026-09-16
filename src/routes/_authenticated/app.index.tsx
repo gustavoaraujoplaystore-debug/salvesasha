@@ -84,8 +84,21 @@ function AppHome() {
           ))}
         </div>
 
+        {temCaixinha ? (
+          <Link
+            to="/app/caixinha"
+            className="card-soft mt-5 block p-6 transition hover:shadow-lg"
+          >
+            <h3 className="text-xl">☕ Caixinha Café com Jesus</h3>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Molde, cartões de mensagens e guia de montagem do seu kit digital.
+            </p>
+          </Link>
+        ) : null}
+
         <Complementos titulo="Desbloqueie seus complementos" />
       </Secao>
+
 
 
       <Secao chapeu="Todos os dias" titulo="Os 21 dias">

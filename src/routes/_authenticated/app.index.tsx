@@ -28,6 +28,15 @@ function AppHome() {
   const estado = useProgressoGeral();
   const feitos21 = estado["21dias"] ?? [];
   const proximo = dias21.find((d) => !feitos21.includes(d.numero))?.numero ?? 21;
+  const buscarAcessos = useServerFn(meusComplementos);
+  const [temCaixinha, setTemCaixinha] = useState(false);
+
+  useEffect(() => {
+    buscarAcessos()
+      .then((r) => setTemCaixinha(r.produtos.includes("caixinha")))
+      .catch(() => setTemCaixinha(false));
+  }, [buscarAcessos]);
+
 
   const produtos = [
     {

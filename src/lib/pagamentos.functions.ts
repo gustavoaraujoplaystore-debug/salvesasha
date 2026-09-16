@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
 import type Stripe from "stripe";
+import { CATALOGO, liberadosPor, precoCentavos, type ProdutoId } from "@/content/produtos";
 
 const PRECO_BASE = 1990; // centavos
 const PRECO_UPSELL_1 = 1490;
@@ -14,6 +15,8 @@ const checkoutInput = z.object({
     .refine((v) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v), { message: "E-mail inválido" }),
   nome: z.string().min(2).max(120).optional(),
   produto: z.enum(["21dias", "oracao30", "bonus7", "diario"]).default("21dias"),
+  /** Itens escolhidos na vitrine do checkout. O preço vem sempre do catálogo. */
+  itens: z.array(z.enum(["21dias", "caixinha"])).min(1).max(2).default(["21dias"]),
   contribuicao: z.number().int().min(0).max(100000).default(0),
   upsell: z.enum(["none", "oracao30", "diario"]).default("none"),
   utm_source: z.string().max(120).optional(),
@@ -24,6 +27,10 @@ const checkoutInput = z.object({
   fbp: z.string().max(200).optional(),
   fbc: z.string().max(400).optional(),
 });
+
+function itensUnicos(itens: ProdutoId[]): ProdutoId[] {
+  return [...new Set(itens)];
+}
 
 async function dadosDoNavegador() {
   try {

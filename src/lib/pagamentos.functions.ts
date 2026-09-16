@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
 import type Stripe from "stripe";
+import { CATALOGO, liberadosPor, precoCentavos, type ProdutoId } from "@/content/produtos";
 
 const PRECO_BASE = 1990; // centavos
 const PRECO_UPSELL_1 = 1490;
@@ -14,6 +15,8 @@ const checkoutInput = z.object({
     .refine((v) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v), { message: "E-mail inválido" }),
   nome: z.string().min(2).max(120).optional(),
   produto: z.enum(["21dias", "oracao30", "bonus7", "diario"]).default("21dias"),
+  /** Itens escolhidos na vitrine do checkout. O preço vem sempre do catálogo. */
+  itens: z.array(z.enum(["21dias", "caixinha"])).min(1).max(2).default(["21dias"]),
   contribuicao: z.number().int().min(0).max(100000).default(0),
   upsell: z.enum(["none", "oracao30", "diario"]).default("none"),
   utm_source: z.string().max(120).optional(),
@@ -24,6 +27,10 @@ const checkoutInput = z.object({
   fbp: z.string().max(200).optional(),
   fbc: z.string().max(400).optional(),
 });
+
+function itensUnicos(itens: ProdutoId[]): ProdutoId[] {
+  return [...new Set(itens)];
+}
 
 async function dadosDoNavegador() {
   try {
@@ -44,7 +51,7 @@ async function carregarSupabaseAdmin() {
 }
 
 function totalPedido(data: z.infer<typeof checkoutInput>) {
-  let total = PRECO_BASE;
+  let total = precoCentavos(itensUnicos(data.itens));
   if (data.upsell === "oracao30") total += PRECO_UPSELL_1;
   if (data.upsell === "diario") total += PRECO_UPSELL_2;
   total += data.contribuicao;
@@ -53,6 +60,7 @@ function totalPedido(data: z.infer<typeof checkoutInput>) {
 
 async function criarPedidoInicial(data: z.infer<typeof checkoutInput>, metodo: "stripe" | "mercadopago") {
   const supabaseAdmin = await carregarSupabaseAdmin();
+  const itens = itensUnicos(data.itens);
   const total = totalPedido(data);
   const navegador = await dadosDoNavegador();
   const { data: pedido, error } = await supabaseAdmin
@@ -62,9 +70,11 @@ async function criarPedidoInicial(data: z.infer<typeof checkoutInput>, metodo: "
       nome: data.nome ?? null,
       status: "pending",
       metodo,
-      produto: data.produto,
+      // Produto principal do pedido (compatibilidade com o histórico).
+      produto: itens.includes("21dias") ? "21dias" : (itens[0] ?? data.produto),
+      itens,
       upsell: data.upsell === "none" ? null : data.upsell,
-      preco_principal: PRECO_BASE,
+      preco_principal: precoCentavos(itens),
       contribuicao: data.contribuicao,
       total,
       utm_source: data.utm_source ?? null,
@@ -90,16 +100,19 @@ async function criarAcessosAposPagamento(
   produto: string,
   upsell: string | null,
   pedidoId: string,
+  itens?: string[] | null,
 ) {
   const supabaseAdmin = await carregarSupabaseAdmin();
   // Doações não liberam nenhum produto.
-  const acessos: { email: string; produto: string; pedido_id: string }[] =
+  const base =
     produto === "doacao"
       ? []
-      : [
-          { email, produto: "21dias", pedido_id: pedidoId },
-          { email, produto: "bonus7", pedido_id: pedidoId },
-        ];
+      : liberadosPor(itens && itens.length > 0 ? itens : [produto]);
+  const acessos: { email: string; produto: string; pedido_id: string }[] = base.map((p) => ({
+    email,
+    produto: p,
+    pedido_id: pedidoId,
+  }));
   if (produto === "oracao30" || upsell === "oracao30") {
     acessos.push({ email, produto: "oracao30", pedido_id: pedidoId });
   }
@@ -139,10 +152,11 @@ async function marcarPedidoPago(
     })
     .eq("id", pedidoId)
     .eq("status", "pending")
-    .select("id, email, produto, upsell")
+    .select("id, email, produto, upsell, itens")
     .single();
   if (error || !pedido) return null;
-  await criarAcessosAposPagamento(pedido.email, pedido.produto, pedido.upsell, pedido.id);
+  await criarAcessosAposPagamento(pedido.email, pedido.produto, pedido.upsell, pedido.id, pedido.itens);
+
   const { rastrearVendaAprovada } = await import("./tracking.server");
   await rastrearVendaAprovada(pedido.id);
   return pedido;
@@ -172,11 +186,14 @@ export const criarPagamentoCartao = createServerFn({ method: "POST" })
       customer: customer.id,
       setup_future_usage: "off_session",
       receipt_email: data.email.toLowerCase().trim(),
-      description: "21 Dias Mais Perto de Deus",
+      description: itensUnicos(data.itens)
+        .map((id) => CATALOGO[id].nome)
+        .join(" + "),
       automatic_payment_methods: { enabled: true, allow_redirects: "never" },
       metadata: {
         pedido_id: pedidoId,
         produto: data.produto,
+        itens: itensUnicos(data.itens).join(","),
         upsell: data.upsell,
         contribuicao: String(data.contribuicao),
       },
@@ -219,16 +236,16 @@ export const criarCheckoutStripe = createServerFn({ method: "POST" })
     const stripe = new Stripe(stripeSecret, { apiVersion: "2026-07-29.dahlia" });
 
     const pedidoId = await criarPedidoInicial(data, "stripe");
-    const lineItems: Stripe.Checkout.SessionCreateParams.LineItem[] = [
-      {
+    const lineItems: Stripe.Checkout.SessionCreateParams.LineItem[] = itensUnicos(data.itens).map(
+      (id) => ({
         price_data: {
           currency: "brl",
-          product_data: { name: "21 Dias Mais Perto de Deus" },
-          unit_amount: PRECO_BASE,
+          product_data: { name: CATALOGO[id].nome },
+          unit_amount: CATALOGO[id].precoCentavos,
         },
         quantity: 1,
-      },
-    ];
+      }),
+    );
     if (data.upsell === "oracao30") {
       lineItems.push({
         price_data: {
@@ -296,7 +313,9 @@ export const criarPixMercadoPago = createServerFn({ method: "POST" })
 
     const pedidoId = await criarPedidoInicial(data, "mercadopago");
     const total = totalPedido(data);
-    const descricao = "21 Dias mais perto de Deus";
+    const descricao = itensUnicos(data.itens).includes("21dias")
+      ? "21 Dias mais perto de Deus"
+      : CATALOGO["caixinha"].nome;
 
 
     const payment = await new Payment(client).create({
@@ -394,12 +413,12 @@ export const garantirAcessosAposCadastro = createServerFn({ method: "POST" })
     const supabaseAdmin = await carregarSupabaseAdmin();
     const { data: pedidos, error } = await supabaseAdmin
       .from("pedidos")
-      .select("id, produto, upsell")
+      .select("id, produto, upsell, itens")
       .eq("email", email)
       .eq("status", "paid");
     if (error) throw new Error(`Erro ao buscar pedidos: ${error.message}`);
     for (const p of pedidos ?? []) {
-      await criarAcessosAposPagamento(email, p.produto, p.upsell, p.id);
+      await criarAcessosAposPagamento(email, p.produto, p.upsell, p.id, p.itens);
     }
     return { liberados: pedidos?.length ?? 0 };
   });

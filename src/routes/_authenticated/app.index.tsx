@@ -1,4 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
 import { dias21, rotinaCampos } from "@/content/dias21";
 import { bonus7, checklistRotina } from "@/content/bonus7";
 import { Progresso, Secao } from "@/components/site-chrome";
@@ -6,6 +8,7 @@ import { Checklist } from "@/components/checklist";
 import { CampoEscrita } from "@/components/campo-escrita";
 
 import { Complementos } from "@/components/complementos";
+import { meusComplementos } from "@/lib/pagamentos.functions";
 import { useProgressoGeral } from "@/lib/progresso";
 
 export const Route = createFileRoute("/_authenticated/app/")({
@@ -25,6 +28,15 @@ function AppHome() {
   const estado = useProgressoGeral();
   const feitos21 = estado["21dias"] ?? [];
   const proximo = dias21.find((d) => !feitos21.includes(d.numero))?.numero ?? 21;
+  const buscarAcessos = useServerFn(meusComplementos);
+  const [temCaixinha, setTemCaixinha] = useState(false);
+
+  useEffect(() => {
+    buscarAcessos()
+      .then((r) => setTemCaixinha(r.produtos.includes("caixinha")))
+      .catch(() => setTemCaixinha(false));
+  }, [buscarAcessos]);
+
 
   const produtos = [
     {
@@ -72,8 +84,21 @@ function AppHome() {
           ))}
         </div>
 
+        {temCaixinha ? (
+          <Link
+            to="/app/caixinha"
+            className="card-soft mt-5 block p-6 transition hover:shadow-lg"
+          >
+            <h3 className="text-xl">☕ Caixinha Café com Jesus</h3>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Molde, cartões de mensagens e guia de montagem do seu kit digital.
+            </p>
+          </Link>
+        ) : null}
+
         <Complementos titulo="Desbloqueie seus complementos" />
       </Secao>
+
 
 
       <Secao chapeu="Todos os dias" titulo="Os 21 dias">

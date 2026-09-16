@@ -1,12 +1,15 @@
 import { createFileRoute, Link, useNavigate, useSearch } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { PRECO_PRINCIPAL, PRECO_UPSELL_1, PRECO_UPSELL_2, brl, SiteFooter, SiteHeader } from "@/components/site-chrome";
+import { PRECO_UPSELL_1, PRECO_UPSELL_2, brl, SiteFooter, SiteHeader } from "@/components/site-chrome";
 import { criarPagamentoCartao, criarPixMercadoPago } from "@/lib/pagamentos.functions";
 import { CartaoForm } from "@/components/cartao-form";
 import { getFbCookies, trackPixelUnico } from "@/components/meta-pixel";
 import { lerUtms } from "@/lib/utm";
+import { PRODUTOS_VITRINE, CATALOGO, type ProdutoId } from "@/content/produtos";
+import imgCaixinha from "@/assets/produto-caixinha.jpg";
+import img21dias from "@/assets/produto-21dias.jpg";
 
 export const Route = createFileRoute("/checkout")({
   head: () => ({
@@ -14,26 +17,30 @@ export const Route = createFileRoute("/checkout")({
       { title: "Checkout — 21 Dias Mais Perto de Deus" },
       {
         name: "description",
-        content: "Finalize a compra do programa digital 21 Dias Mais Perto de Deus por R$ 19,90.",
+        content:
+          "Finalize sua compra: devocional 21 Dias Mais Perto de Deus e Caixinha Café com Jesus, produtos digitais.",
       },
       { property: "og:title", content: "Checkout — 21 Dias Mais Perto de Deus" },
-      { property: "og:description", content: "Produto digital por R$ 19,90, com acesso imediato." },
+      { property: "og:description", content: "Produtos digitais com acesso após a confirmação do pagamento." },
     ],
   }),
   validateSearch: z.object({
     upsell: z.enum(["none", "oracao30", "diario"]).optional(),
+    produto: z.enum(["21dias", "caixinha"]).optional(),
   }),
   component: Checkout,
 });
 
 const opcoes = [0, 5, 10, 20];
 
-function useUtmParams() {
-  return lerUtms();
-}
+const IMAGENS: Record<ProdutoId, string> = {
+  "21dias": img21dias,
+  caixinha: imgCaixinha,
+};
 
 function Checkout() {
-  const { upsell = "none" } = useSearch({ from: "/checkout" });
+  const { upsell = "none", produto } = useSearch({ from: "/checkout" });
+  const [itens, setItens] = useState<ProdutoId[]>(produto ? [produto] : ["21dias"]);
   const [nome, setNome] = useState("");
   const [email, setEmail] = useState("");
   const [contribuicao, setContribuicao] = useState(0);
@@ -53,13 +60,40 @@ function Checkout() {
   const checkoutPix = useServerFn(criarPixMercadoPago);
 
   const donation = usarOutro ? Math.max(0, Number(outro.replace(",", ".")) || 0) : contribuicao;
-  const utms = useUtmParams();
+  const utms = lerUtms();
 
   const upsellPreco = upsell === "oracao30" ? PRECO_UPSELL_1 : upsell === "diario" ? PRECO_UPSELL_2 : 0;
-  const total = PRECO_PRINCIPAL + upsellPreco + donation;
+  const subtotal = itens.reduce((s, id) => s + CATALOGO[id].precoCentavos / 100, 0) + upsellPreco;
+  const total = subtotal + donation;
+
+  useEffect(() => {
+    trackPixelUnico("ViewContent", "checkout", {
+      currency: "BRL",
+      content_type: "product",
+      content_ids: PRODUTOS_VITRINE.map((p) => p.id),
+    });
+  }, []);
+
+  function alternar(id: ProdutoId) {
+    setErro(null);
+    setItens((atual) => {
+      if (atual.includes(id)) return atual.filter((i) => i !== id);
+      trackPixelUnico("AddToCart", `add:${id}`, {
+        currency: "BRL",
+        value: CATALOGO[id].precoCentavos / 100,
+        content_type: "product",
+        content_ids: [id],
+      });
+      return [...atual, id];
+    });
+  }
 
   async function pagar() {
     setErro(null);
+    if (itens.length === 0) {
+      setErro("Escolha pelo menos um produto para continuar.");
+      return;
+    }
     const emailLimpo = email.trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(emailLimpo)) {
       setErro("Digite um e-mail válido (ex.: voce@email.com).");
@@ -67,25 +101,25 @@ function Checkout() {
     }
     setCarregando(true);
     const fb = getFbCookies();
-    trackPixelUnico("InitiateCheckout", `21dias:${upsell}:${total.toFixed(2)}`, {
+    trackPixelUnico("InitiateCheckout", `${itens.join("+")}:${upsell}:${total.toFixed(2)}`, {
       currency: "BRL",
       value: Number(total.toFixed(2)),
       content_type: "product",
-      content_ids: ["21dias", ...(upsell !== "none" ? [upsell] : [])],
+      content_ids: [...itens, ...(upsell !== "none" ? [upsell] : [])],
     });
+    const base = {
+      email: emailLimpo,
+      nome: nome.trim().length >= 2 ? nome.trim() : undefined,
+      produto: "21dias" as const,
+      itens,
+      contribuicao: Math.round(donation * 100),
+      upsell,
+      ...utms,
+      ...fb,
+    };
     try {
       if (metodo === "cartao") {
-        const intent = await criarCartao({
-          data: {
-            email: emailLimpo,
-            nome: nome.trim().length >= 2 ? nome.trim() : undefined,
-            produto: "21dias",
-            contribuicao: Math.round(donation * 100),
-            upsell,
-            ...utms,
-            ...fb,
-          },
-        });
+        const intent = await criarCartao({ data: base });
         if (intent.clientSecret) {
           setCartao({
             clientSecret: intent.clientSecret,
@@ -97,17 +131,7 @@ function Checkout() {
           setErro("Não foi possível iniciar o pagamento.");
         }
       } else {
-        const pix = await checkoutPix({
-          data: {
-            email: emailLimpo,
-            nome: nome.trim().length >= 2 ? nome.trim() : undefined,
-            produto: "21dias",
-            contribuicao: Math.round(donation * 100),
-            upsell,
-            ...utms,
-            ...fb,
-          },
-        });
+        const pix = await checkoutPix({ data: base });
         await navigate({
           to: "/pix",
           search: {
@@ -126,18 +150,71 @@ function Checkout() {
     }
   }
 
+  const rotuloBotao = carregando
+    ? "Processando..."
+    : metodo === "pix"
+      ? `Gerar Pix · ${brl(total)}`
+      : `Finalizar compra · ${brl(total)}`;
+
   return (
     <div className="min-h-screen">
       <SiteHeader />
-      <main className="mx-auto grid max-w-4xl gap-8 px-5 pt-10 pb-28 md:grid-cols-[1.2fr_1fr] md:py-12">
+      <main className="mx-auto grid max-w-5xl gap-8 px-5 pt-10 pb-28 md:grid-cols-[1.2fr_1fr] md:py-12">
         <section>
-          <h1 className="text-3xl">Finalizar compra</h1>
+          <h1 className="text-3xl">Finalize sua compra</h1>
           <p className="mt-2 text-muted-foreground">
-            Você está comprando um produto digital. O acesso é liberado após a confirmação do
-            pagamento.
+            Produtos 100% digitais. O acesso é liberado após a confirmação do pagamento.
           </p>
 
-          <div className="card-soft mt-8 space-y-4 p-6">
+          {/* Vitrine */}
+          <div className="mt-8">
+            <h2 className="font-display text-xl text-primary">Escolha sua experiência</h2>
+            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+              {PRODUTOS_VITRINE.map((p) => {
+                const ativo = itens.includes(p.id);
+                return (
+                  <div
+                    key={p.id}
+                    className={`card-soft overflow-hidden p-0 transition ${
+                      ativo ? "ring-2 ring-gold" : ""
+                    }`}
+                  >
+                    <img
+                      src={IMAGENS[p.id]}
+                      alt={p.nome}
+                      loading="lazy"
+                      width={1024}
+                      height={1024}
+                      className="aspect-square w-full object-cover"
+                    />
+                    <div className="space-y-2 p-4">
+                      <h3 className="text-base leading-snug">
+                        {p.emoji} {p.nome}
+                      </h3>
+                      <p className="text-xs text-muted-foreground">{p.descricao}</p>
+                      <p className="font-display text-xl text-primary">
+                        {brl(p.precoCentavos / 100)}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => alternar(p.id)}
+                        aria-pressed={ativo}
+                        className={`w-full rounded-full px-4 py-2.5 text-sm font-semibold transition ${
+                          ativo
+                            ? "bg-gold text-primary"
+                            : "bg-primary text-primary-foreground hover:opacity-90"
+                        }`}
+                      >
+                        {ativo ? "ADICIONADO ✓" : "ADICIONAR"}
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="card-soft mt-6 space-y-4 p-6">
             <h2 className="text-xl">Seus dados</h2>
             <label className="block text-sm">
               Nome completo
@@ -254,22 +331,50 @@ function Checkout() {
 
         <aside className="h-fit md:sticky md:top-24">
           <div className="card-soft p-6">
-            <h2 className="text-xl">Resumo</h2>
-            <dl className="mt-4 space-y-2 text-sm">
-              <div className="flex justify-between">
-                <dt>Produto: 21 Dias Mais Perto de Deus</dt>
-                <dd>{brl(PRECO_PRINCIPAL)}</dd>
-              </div>
+            <h2 className="text-xl">Seu pedido</h2>
+
+            <ul className="mt-4 space-y-3">
+              {itens.length === 0 ? (
+                <li className="rounded-lg bg-accent px-4 py-3 text-sm text-muted-foreground">
+                  Nenhum produto selecionado. Escolha uma experiência acima.
+                </li>
+              ) : null}
+              {itens.map((id) => (
+                <li key={id} className="flex items-center gap-3">
+                  <img
+                    src={IMAGENS[id]}
+                    alt=""
+                    loading="lazy"
+                    width={1024}
+                    height={1024}
+                    className="h-12 w-12 rounded-md object-cover"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm">{CATALOGO[id].nome}</p>
+                    <button
+                      type="button"
+                      onClick={() => alternar(id)}
+                      className="text-xs text-muted-foreground underline hover:text-primary"
+                    >
+                      Remover
+                    </button>
+                  </div>
+                  <span className="text-sm font-medium">{brl(CATALOGO[id].precoCentavos / 100)}</span>
+                </li>
+              ))}
+            </ul>
+
+            <dl className="mt-5 space-y-2 border-t border-border pt-4 text-sm">
               {upsellPreco > 0 ? (
                 <div className="flex justify-between">
-                  <dt>
-                    {upsell === "oracao30"
-                      ? "30 Dias de Oração"
-                      : "Diário de Gratidão e Reflexão"}
-                  </dt>
+                  <dt>{upsell === "oracao30" ? "30 Dias de Oração" : "Diário de Gratidão e Reflexão"}</dt>
                   <dd>{brl(upsellPreco)}</dd>
                 </div>
               ) : null}
+              <div className="flex justify-between text-muted-foreground">
+                <dt>Subtotal</dt>
+                <dd>{brl(subtotal)}</dd>
+              </div>
               <div className="flex justify-between text-muted-foreground">
                 <dt>Contribuição voluntária</dt>
                 <dd>{brl(donation)}</dd>
@@ -290,14 +395,10 @@ function Checkout() {
               <button
                 type="button"
                 onClick={pagar}
-                disabled={carregando}
+                disabled={carregando || itens.length === 0}
                 className="mt-6 w-full rounded-full bg-primary py-3.5 font-semibold text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {carregando
-                  ? "Processando..."
-                  : metodo === "pix"
-                    ? `Gerar Pix · ${brl(total)}`
-                    : `Continuar para o cartão · ${brl(total)}`}
+                {rotuloBotao}
               </button>
             )}
             <p className="mt-3 text-xs text-muted-foreground">
@@ -327,14 +428,10 @@ function Checkout() {
           <button
             type="button"
             onClick={pagar}
-            disabled={carregando}
-            className="w-full rounded-full bg-primary py-3.5 font-semibold text-primary-foreground disabled:opacity-60"
+            disabled={carregando || itens.length === 0}
+            className="w-full rounded-full bg-primary py-4 text-base font-semibold text-primary-foreground disabled:opacity-60"
           >
-            {carregando
-              ? "Processando..."
-              : metodo === "pix"
-                ? `Gerar Pix · ${brl(total)}`
-                : `Continuar para o cartão · ${brl(total)}`}
+            {rotuloBotao}
           </button>
         </div>
       ) : null}

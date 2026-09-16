@@ -51,7 +51,7 @@ async function carregarSupabaseAdmin() {
 }
 
 function totalPedido(data: z.infer<typeof checkoutInput>) {
-  let total = PRECO_BASE;
+  let total = precoCentavos(itensUnicos(data.itens));
   if (data.upsell === "oracao30") total += PRECO_UPSELL_1;
   if (data.upsell === "diario") total += PRECO_UPSELL_2;
   total += data.contribuicao;
@@ -60,6 +60,7 @@ function totalPedido(data: z.infer<typeof checkoutInput>) {
 
 async function criarPedidoInicial(data: z.infer<typeof checkoutInput>, metodo: "stripe" | "mercadopago") {
   const supabaseAdmin = await carregarSupabaseAdmin();
+  const itens = itensUnicos(data.itens);
   const total = totalPedido(data);
   const navegador = await dadosDoNavegador();
   const { data: pedido, error } = await supabaseAdmin
@@ -69,9 +70,11 @@ async function criarPedidoInicial(data: z.infer<typeof checkoutInput>, metodo: "
       nome: data.nome ?? null,
       status: "pending",
       metodo,
-      produto: data.produto,
+      // Produto principal do pedido (compatibilidade com o histórico).
+      produto: itens.includes("21dias") ? "21dias" : (itens[0] ?? data.produto),
+      itens,
       upsell: data.upsell === "none" ? null : data.upsell,
-      preco_principal: PRECO_BASE,
+      preco_principal: precoCentavos(itens),
       contribuicao: data.contribuicao,
       total,
       utm_source: data.utm_source ?? null,
@@ -97,16 +100,19 @@ async function criarAcessosAposPagamento(
   produto: string,
   upsell: string | null,
   pedidoId: string,
+  itens?: string[] | null,
 ) {
   const supabaseAdmin = await carregarSupabaseAdmin();
   // Doações não liberam nenhum produto.
-  const acessos: { email: string; produto: string; pedido_id: string }[] =
+  const base =
     produto === "doacao"
       ? []
-      : [
-          { email, produto: "21dias", pedido_id: pedidoId },
-          { email, produto: "bonus7", pedido_id: pedidoId },
-        ];
+      : liberadosPor(itens && itens.length > 0 ? itens : [produto]);
+  const acessos: { email: string; produto: string; pedido_id: string }[] = base.map((p) => ({
+    email,
+    produto: p,
+    pedido_id: pedidoId,
+  }));
   if (produto === "oracao30" || upsell === "oracao30") {
     acessos.push({ email, produto: "oracao30", pedido_id: pedidoId });
   }
@@ -146,10 +152,11 @@ async function marcarPedidoPago(
     })
     .eq("id", pedidoId)
     .eq("status", "pending")
-    .select("id, email, produto, upsell")
+    .select("id, email, produto, upsell, itens")
     .single();
   if (error || !pedido) return null;
-  await criarAcessosAposPagamento(pedido.email, pedido.produto, pedido.upsell, pedido.id);
+  await criarAcessosAposPagamento(pedido.email, pedido.produto, pedido.upsell, pedido.id, pedido.itens);
+
   const { rastrearVendaAprovada } = await import("./tracking.server");
   await rastrearVendaAprovada(pedido.id);
   return pedido;

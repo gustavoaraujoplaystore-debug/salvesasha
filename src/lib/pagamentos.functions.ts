@@ -418,7 +418,7 @@ export const garantirAcessosAposCadastro = createServerFn({ method: "POST" })
       .eq("status", "paid");
     if (error) throw new Error(`Erro ao buscar pedidos: ${error.message}`);
     for (const p of pedidos ?? []) {
-      await criarAcessosAposPagamento(email, p.produto, p.upsell, p.id);
+      await criarAcessosAposPagamento(email, p.produto, p.upsell, p.id, p.itens);
     }
     return { liberados: pedidos?.length ?? 0 };
   });

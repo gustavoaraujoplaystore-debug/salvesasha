@@ -8,7 +8,7 @@ import { CartaoForm } from "@/components/cartao-form";
 import { getFbCookies, trackPixelUnico } from "@/components/meta-pixel";
 import { lerUtms } from "@/lib/utm";
 import { PRODUTOS_VITRINE, CATALOGO, type ProdutoId } from "@/content/produtos";
-import imgCaixinha from "@/assets/produto-caixinha.jpg";
+import imgCaixinhaAsset from "@/assets/produto-caixinha.png.asset.json";
 import img21dias from "@/assets/produto-21dias.jpg";
 
 export const Route = createFileRoute("/checkout")({
@@ -35,7 +35,7 @@ const opcoes = [0, 5, 10, 20];
 
 const IMAGENS: Record<ProdutoId, string> = {
   "21dias": img21dias,
-  caixinha: imgCaixinha,
+  caixinha: imgCaixinhaAsset.url,
 };
 
 function Checkout() {

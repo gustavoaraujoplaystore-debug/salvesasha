@@ -865,7 +865,7 @@ export const doarCartao = createServerFn({ method: "POST" })
     const intent = await stripe.paymentIntents.create({
       amount: data.valorCentavos,
       currency: "brl",
-      receipt_email: data.email.toLowerCase().trim(),
+      ...(data.email ? { receipt_email: data.email.toLowerCase().trim() } : {}),
       description: `Doação — Emergência Nepal`,
       automatic_payment_methods: { enabled: true, allow_redirects: "never" },
       metadata: { pedido_id: pedidoId, produto: "doacao", contribuicao: String(data.valorCentavos) },
@@ -896,7 +896,7 @@ export const doarPix = createServerFn({ method: "POST" })
         description: "Doação — Emergência Nepal",
         payment_method_id: "pix",
         payer: {
-          email: data.email.toLowerCase().trim(),
+          email: data.email?.toLowerCase().trim() || "doador@anonimo.local",
           first_name: data.nome?.split(" ")[0] ?? "",
           last_name: data.nome?.split(" ").slice(1).join(" ") ?? "",
         },

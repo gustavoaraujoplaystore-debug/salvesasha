@@ -231,6 +231,7 @@ function Doacao() {
           </div>
 
           <div ref={cartaoRef} className="card-soft mt-6 scroll-mt-24 p-6">
+            <h2 className="text-xl">Payment method</h2>
             <p className="mt-2 text-sm text-muted-foreground">
               Credit card — securely processed by Stripe, without leaving this site.
             </p>

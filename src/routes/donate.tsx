@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { SiteFooter, SiteHeader } from "@/components/site-chrome";
 import { doarCartao } from "@/lib/pagamentos.functions";
@@ -56,6 +56,13 @@ function Doacao() {
     pedidoId: string;
     totalCentavos: number;
   } | null>(null);
+  const cartaoRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (cartao) {
+      cartaoRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }, [cartao]);
 
   const valorUsd = usarOutro ? Math.max(0, Number(outro.replace(",", ".")) || 0) : valor;
   const valorCentavosBrl = Math.round(valorUsd * USD_PARA_BRL * 100);
@@ -223,8 +230,7 @@ function Doacao() {
             </label>
           </div>
 
-          <div className="card-soft mt-6 p-6">
-            <h2 className="text-xl">Payment method</h2>
+          <div ref={cartaoRef} className="card-soft mt-6 scroll-mt-24 p-6">
             <p className="mt-2 text-sm text-muted-foreground">
               Credit card — securely processed by Stripe, without leaving this site.
             </p>

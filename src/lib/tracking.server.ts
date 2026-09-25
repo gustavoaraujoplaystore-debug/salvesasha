@@ -50,8 +50,14 @@ function nomeSeparado(nome: string | null) {
 
 /** Meta Conversions API — evento Purchase com event_id compartilhado com o Pixel. */
 async function enviarMetaPurchase(pedido: PedidoTracking) {
-  const pixelId = process.env["META_PIXEL_ID"];
-  const token = process.env["META_CAPI_ACCESS_TOKEN"];
+  // Doações (página do Nepal) vão para o pixel exclusivo; o resto usa o pixel principal.
+  const ehDoacao = pedido.produto === "doacao";
+  const pixelId = ehDoacao
+    ? (process.env["META_PIXEL_ID_NEPAL"] ?? "3664555160372281")
+    : process.env["META_PIXEL_ID"];
+  const token = ehDoacao
+    ? process.env["META_CAPI_ACCESS_TOKEN_NEPAL"]
+    : process.env["META_CAPI_ACCESS_TOKEN"];
   if (!pixelId || !token) return false;
 
   const { fn, ln } = nomeSeparado(pedido.nome);

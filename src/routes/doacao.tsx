@@ -1,7 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { brl, SiteFooter, SiteHeader } from "@/components/site-chrome";
+import { SiteFooter, SiteHeader } from "@/components/site-chrome";
 import { doarCartao } from "@/lib/pagamentos.functions";
 import { CartaoForm } from "@/components/cartao-form";
 import { getFbCookies, trackPixelUnico } from "@/components/meta-pixel";
@@ -13,17 +13,17 @@ import nepalFloodsAsset from "@/assets/nepal-floods.gif.asset.json";
 export const Route = createFileRoute("/doacao")({
   head: () => ({
     meta: [
-      { title: "Doe para o Nepal — 21 Dias Mais Perto de Deus" },
+      { title: "Donate to Nepal — 21 Days Closer to God" },
       {
         name: "description",
         content:
-          "Ajude as vítimas do desastre natural no Nepal. Doação 100% voluntária via cartão, com segurança e transparência.",
+          "Help the victims of the natural disaster in Nepal. 100% voluntary donation by card, with security and transparency.",
       },
-      { property: "og:title", content: "Doe para o Nepal — Emergência Humanitária" },
+      { property: "og:title", content: "Donate to Nepal — Humanitarian Emergency" },
       {
         property: "og:description",
         content:
-          "Sua doação ajuda famílias afetadas pelo desastre natural no Nepal com água, alimento e abrigo.",
+          "Your donation helps families affected by the natural disaster in Nepal with water, food and shelter.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -32,12 +32,18 @@ export const Route = createFileRoute("/doacao")({
   component: Doacao,
 });
 
-const valores = [10, 25, 50, 100];
+// Fixed display rate: donations are shown in USD and charged in BRL (Stripe account currency).
+const USD_PARA_BRL = 5.5;
+const valoresUsd = [5, 10, 25, 50];
+
+function usd(v: number) {
+  return v.toLocaleString("en-US", { style: "currency", currency: "USD" });
+}
 
 function Doacao() {
   const [nome, setNome] = useState("");
   const [email, setEmail] = useState("");
-  const [valor, setValor] = useState(25);
+  const [valor, setValor] = useState(10);
   const [outro, setOutro] = useState("");
   const [usarOutro, setUsarOutro] = useState(false);
   const [carregando, setCarregando] = useState(false);
@@ -51,24 +57,25 @@ function Doacao() {
     totalCentavos: number;
   } | null>(null);
 
-  const valorFinal = usarOutro ? Math.max(0, Number(outro.replace(",", ".")) || 0) : valor;
+  const valorUsd = usarOutro ? Math.max(0, Number(outro.replace(",", ".")) || 0) : valor;
+  const valorCentavosBrl = Math.round(valorUsd * USD_PARA_BRL * 100);
 
   async function doar() {
     setErro(null);
     const emailLimpo = email.trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(emailLimpo)) {
-      setErro("Digite um e-mail válido (ex.: voce@email.com).");
+      setErro("Please enter a valid email address (e.g. you@email.com).");
       return;
     }
-    if (valorFinal < 1) {
-      setErro("Escolha um valor de pelo menos R$ 1,00.");
+    if (valorUsd < 1) {
+      setErro("Please choose an amount of at least US$ 1.00.");
       return;
     }
     setCarregando(true);
     const fb = getFbCookies();
-    trackPixelUnico("InitiateCheckout", `doacao-nepal:${valorFinal.toFixed(2)}`, {
-      currency: "BRL",
-      value: Number(valorFinal.toFixed(2)),
+    trackPixelUnico("InitiateCheckout", `doacao-nepal:${valorUsd.toFixed(2)}`, {
+      currency: "USD",
+      value: Number(valorUsd.toFixed(2)),
       content_type: "product",
       content_ids: ["doacao-nepal"],
     });
@@ -77,7 +84,7 @@ function Doacao() {
       const dados = {
         email: emailLimpo,
         nome: nome.trim().length >= 2 ? nome.trim() : undefined,
-        valorCentavos: Math.round(valorFinal * 100),
+        valorCentavos: valorCentavosBrl,
         campanha: "nepal",
         ...utms,
         ...fb,
@@ -91,10 +98,10 @@ function Doacao() {
           totalCentavos: intent.totalCentavos,
         });
       } else {
-        setErro("Não foi possível iniciar o pagamento.");
+        setErro("We could not start the payment. Please try again.");
       }
     } catch (e) {
-      setErro((e as Error)?.message ?? "Erro ao iniciar a doação.");
+      setErro((e as Error)?.message ?? "Error starting the donation.");
     } finally {
       setCarregando(false);
     }
@@ -107,98 +114,99 @@ function Doacao() {
       <section className="relative">
         <img
           src={nepalMudslide}
-          alt="Registro real do deslizamento de terra na fronteira Nepal–Tibete em 26 de agosto de 2026"
+          alt="Real footage of the landslide at the Nepal–Tibet border on August 26, 2026"
           className="h-64 w-full object-cover md:h-96"
           width={1280}
           height={647}
         />
         <div className="absolute inset-0 bg-gradient-to-t from-background via-background/40 to-transparent" />
         <div className="absolute inset-x-0 bottom-0 mx-auto max-w-4xl px-5 pb-6">
-          <p className="text-xs tracking-[0.22em] text-gold uppercase">Emergência humanitária</p>
-          <h1 className="mt-2 text-3xl md:text-5xl">Doe para as vítimas do desastre no Nepal</h1>
+          <p className="text-xs tracking-[0.22em] text-gold uppercase">Humanitarian emergency</p>
+          <h1 className="mt-2 text-3xl md:text-5xl">Donate to the victims of the Nepal disaster</h1>
         </div>
       </section>
 
       <main className="mx-auto grid max-w-4xl gap-8 px-5 pt-8 pb-28 md:grid-cols-[1.2fr_1fr] md:pt-12">
         <section>
           <p className="text-muted-foreground">
-            No dia 26 de agosto de 2026, uma enchente relâmpago atingiu a região da fronteira
-            entre o Nepal e o Tibete, arrastando casas, estradas e pontes no distrito de Rasuwa e
-            deixando famílias sem água potável, alimento e abrigo. Sua doação — de qualquer valor
-            — ajuda a levar socorro imediato a quem mais precisa.
+            On August 26, 2026, a flash flood struck the Nepal–Tibet border region, sweeping away
+            homes, roads and bridges in the Rasuwa district and leaving families without drinking
+            water, food and shelter. Your donation — of any amount — helps bring immediate relief
+            to those who need it most.
           </p>
 
           <div className="mt-6 grid gap-4">
             <figure>
               <img
                 src={nepalMudslide}
-                alt="Imagem real de câmera de segurança mostrando a nuvem de lama do deslizamento na fronteira Nepal–Tibete, 26/08/2026"
+                alt="Real security camera image showing the mudslide cloud at the Nepal–Tibet border, 08/26/2026"
                 className="w-full rounded-xl object-cover"
                 loading="lazy"
                 width={1280}
                 height={647}
               />
               <figcaption className="mt-2 text-xs text-muted-foreground">
-                Registro real do deslizamento na fronteira Nepal–Tibete, 26/08/2026 (imagem de
-                domínio público — Wikimedia Commons).
+                Real footage of the landslide at the Nepal–Tibet border, 08/26/2026 (public domain
+                image — Wikimedia Commons).
               </figcaption>
             </figure>
             <figure>
               <img
                 src={nepalFloodsAsset.url}
-                alt="Vídeo real das enchentes de 2026 no Nepal"
+                alt="Real video of the 2026 floods in Nepal"
                 className="w-full rounded-xl object-cover"
                 loading="lazy"
               />
               <figcaption className="mt-2 text-xs text-muted-foreground">
-                Imagens reais das enchentes no Nepal (domínio público — Wikimedia Commons).
+                Real footage of the floods in Nepal (public domain — Wikimedia Commons).
               </figcaption>
             </figure>
             <figure>
               <img
                 src={nepalSatelite}
-                alt="Imagens de satélite mostrando as áreas atingidas pela enchente no distrito de Rasuwa, Nepal, antes e depois"
+                alt="Satellite images showing the areas hit by the flood in the Rasuwa district, Nepal, before and after"
                 className="w-full rounded-xl object-cover"
                 loading="lazy"
                 width={1280}
                 height={905}
               />
               <figcaption className="mt-2 text-xs text-muted-foreground">
-                Satélite: áreas atingidas no distrito de Rasuwa antes (04/04) e depois (26/08) da
-                enchente (NRSC/ISRO — CC BY-SA 3.0).
+                Satellite: areas hit in the Rasuwa district before (04/04) and after (08/26) the
+                flood (NRSC/ISRO — CC BY-SA 3.0).
               </figcaption>
             </figure>
           </div>
 
           <div className="card-soft mt-6 p-6">
-            <h2 className="text-xl">Para onde vai a sua doação</h2>
+            <h2 className="text-xl">Where your donation goes</h2>
             <ul className="mt-3 list-disc space-y-2 pl-5 text-sm text-muted-foreground">
-              <li>Água potável e kits de higiene para famílias desabrigadas;</li>
-              <li>Alimentos e cobertores para os acampamentos de emergência;</li>
-              <li>Apoio à reconstrução de casas nas comunidades atingidas.</li>
+              <li>Drinking water and hygiene kits for displaced families;</li>
+              <li>Food and blankets for emergency camps;</li>
+              <li>Support for rebuilding homes in the affected communities.</li>
             </ul>
             <p className="mt-4 text-sm text-muted-foreground">
-              A doação é <strong>100% voluntária</strong> e independente da compra do e-book. sua
-              doação será utilizada integralmente para ajudar no desastre e custear nossa equipe.
+              The donation is <strong>100% voluntary</strong> and independent of the e-book
+              purchase. Your donation will be used entirely to help with the disaster and to
+              support our team.
             </p>
           </div>
 
           <div className="card-soft mt-6 space-y-4 p-6">
-            <h2 className="text-xl">Seus dados</h2>
+            <h2 className="text-xl">Your details</h2>
             <label className="block text-sm">
-              Nome (opcional)
+              Name (optional)
               <input
                 className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2"
                 autoComplete="name"
                 autoCapitalize="words"
                 enterKeyHint="next"
-                placeholder="Seu nome"
+                placeholder="Your name"
                 value={nome}
                 onChange={(e) => setNome(e.target.value)}
               />
             </label>
             <label className="block text-sm">
-              E-mail para o recibo
+              Email for the receipt
               <input
                 type="email"
                 className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2"
@@ -208,7 +216,7 @@ function Doacao() {
                 autoCorrect="off"
                 spellCheck={false}
                 enterKeyHint="done"
-                placeholder="voce@email.com"
+                placeholder="you@email.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
               />
@@ -216,14 +224,14 @@ function Doacao() {
           </div>
 
           <div className="card-soft mt-6 p-6">
-            <h2 className="text-xl">Forma de pagamento</h2>
+            <h2 className="text-xl">Payment method</h2>
             <p className="mt-2 text-sm text-muted-foreground">
-              Cartão de crédito — processado com segurança pela Stripe, sem sair do site.
+              Credit card — securely processed by Stripe, without leaving this site.
             </p>
 
             {cartao ? (
               <div className="mt-6 border-t border-border pt-6">
-                <h3 className="mb-4 text-lg">Dados do cartão</h3>
+                <h3 className="mb-4 text-lg">Card details</h3>
                 <CartaoForm
                   clientSecret={cartao.clientSecret}
                   publishableKey={cartao.publishableKey}
@@ -242,9 +250,9 @@ function Doacao() {
 
         <aside className="h-fit md:sticky md:top-24">
           <div className="card-soft p-6">
-            <h2 className="text-xl">❤️ Quanto você quer doar?</h2>
+            <h2 className="text-xl">❤️ How much would you like to donate?</h2>
             <div className="mt-4 flex flex-wrap gap-2">
-              {valores.map((v) => (
+              {valoresUsd.map((v) => (
                 <button
                   key={v}
                   type="button"
@@ -256,7 +264,7 @@ function Doacao() {
                     !usarOutro && valor === v ? "border-gold bg-accent" : "border-border"
                   }`}
                 >
-                  {brl(v)}
+                  {usd(v)}
                 </button>
               ))}
               <button
@@ -266,7 +274,7 @@ function Doacao() {
                   usarOutro ? "border-gold bg-accent" : "border-border"
                 }`}
               >
-                Outro valor
+                Other amount
               </button>
             </div>
             {usarOutro ? (
@@ -274,21 +282,22 @@ function Doacao() {
                 inputMode="decimal"
                 value={outro}
                 onChange={(e) => setOutro(e.target.value)}
-                placeholder="Ex.: 30,00"
+                placeholder="E.g. 30.00"
                 className="mt-3 w-40 rounded-md border border-input bg-background px-3 py-2"
               />
             ) : null}
 
             <div className="mt-4 flex justify-between border-t border-border pt-3 text-base font-semibold">
-              <span>Sua doação</span>
-              <span>{brl(valorFinal)}</span>
+              <span>Your donation</span>
+              <span>{usd(valorUsd)}</span>
             </div>
 
             {erro ? <p className="mt-4 text-sm text-red-600">{erro}</p> : null}
 
             {cartao ? (
               <p className="mt-6 rounded-lg bg-accent px-4 py-3 text-sm">
-                Preencha os dados do cartão ao lado para concluir com segurança, sem sair do site.
+                Fill in your card details to complete the donation securely, without leaving this
+                site.
               </p>
             ) : (
               <button
@@ -297,14 +306,16 @@ function Doacao() {
                 disabled={carregando}
                 className="mt-6 w-full rounded-full bg-primary py-3.5 font-semibold text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {carregando ? "Processando..." : `Continuar para o cartão · ${brl(valorFinal)}`}
+                {carregando ? "Processing..." : `Continue to card · ${usd(valorUsd)}`}
               </button>
             )}
             <p className="mt-3 text-xs text-muted-foreground">
-              Cartão processado com segurança pela Stripe dentro deste site.
+              Card securely processed by Stripe within this site. The charge is made in Brazilian
+              Reais (BRL) at the equivalent amount.
             </p>
             <p className="mt-4 text-xs text-muted-foreground">
-              A doação é voluntária, não é uma compra e não gera acesso a produtos digitais.
+              The donation is voluntary, it is not a purchase and does not grant access to digital
+              products.
             </p>
           </div>
         </aside>
@@ -318,7 +329,7 @@ function Doacao() {
             disabled={carregando}
             className="w-full rounded-full bg-primary py-3.5 font-semibold text-primary-foreground disabled:opacity-60"
           >
-            {carregando ? "Processando..." : `Continuar para o cartão · ${brl(valorFinal)}`}
+            {carregando ? "Processing..." : `Continue to card · ${usd(valorUsd)}`}
           </button>
         </div>
       ) : null}

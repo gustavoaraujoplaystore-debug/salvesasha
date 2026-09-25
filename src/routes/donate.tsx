@@ -42,7 +42,6 @@ function usd(v: number) {
 
 function Doacao() {
   const [nome, setNome] = useState("");
-  const [email, setEmail] = useState("");
   const [valor, setValor] = useState(10);
   const [outro, setOutro] = useState("");
   const [usarOutro, setUsarOutro] = useState(false);
@@ -69,11 +68,6 @@ function Doacao() {
 
   async function doar() {
     setErro(null);
-    const emailLimpo = email.trim().toLowerCase();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(emailLimpo)) {
-      setErro("Please enter a valid email address (e.g. you@email.com).");
-      return;
-    }
     if (valorUsd < 1) {
       setErro("Please choose an amount of at least US$ 1.00.");
       return;
@@ -89,7 +83,6 @@ function Doacao() {
     const utms = lerUtms();
     try {
       const dados = {
-        email: emailLimpo,
         nome: nome.trim().length >= 2 ? nome.trim() : undefined,
         valorCentavos: valorCentavosBrl,
         campanha: "nepal",
@@ -212,22 +205,6 @@ function Doacao() {
                 onChange={(e) => setNome(e.target.value)}
               />
             </label>
-            <label className="block text-sm">
-              Email for the receipt
-              <input
-                type="email"
-                className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2"
-                autoComplete="email"
-                inputMode="email"
-                autoCapitalize="none"
-                autoCorrect="off"
-                spellCheck={false}
-                enterKeyHint="done"
-                placeholder="you@email.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-              />
-            </label>
           </div>
 
           <div ref={cartaoRef} className="card-soft mt-6 scroll-mt-24 p-6">
@@ -244,7 +221,6 @@ function Doacao() {
                   publishableKey={cartao.publishableKey}
                   pedidoId={cartao.pedidoId}
                   totalCentavos={cartao.totalCentavos}
-                  email={email}
                   onPago={(pedidoId) => {
                     void navigate({ to: "/obrigado", search: { pedido: pedidoId } });
                   }}

@@ -803,7 +803,8 @@ const doacaoInput = z.object({
   email: z
     .string()
     .transform((v) => v.trim().toLowerCase())
-    .refine((v) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v), { message: "E-mail inválido" }),
+    .refine((v) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v), { message: "E-mail inválido" })
+    .optional(),
   nome: z.string().min(2).max(120).optional(),
   valorCentavos: z.number().int().min(100).max(1000000),
   campanha: z.string().max(120).default("nepal"),
@@ -822,7 +823,7 @@ async function criarPedidoDoacao(data: z.infer<typeof doacaoInput>, metodo: "str
   const { data: pedido, error } = await supabaseAdmin
     .from("pedidos")
     .insert({
-      email: data.email.toLowerCase().trim(),
+      email: data.email?.toLowerCase().trim() || `anonimo-${crypto.randomUUID()}@doacao.sem-email`,
       nome: data.nome ?? null,
       status: "pending",
       metodo,
@@ -864,7 +865,7 @@ export const doarCartao = createServerFn({ method: "POST" })
     const intent = await stripe.paymentIntents.create({
       amount: data.valorCentavos,
       currency: "brl",
-      receipt_email: data.email.toLowerCase().trim(),
+      ...(data.email ? { receipt_email: data.email.toLowerCase().trim() } : {}),
       description: `Doação — Emergência Nepal`,
       automatic_payment_methods: { enabled: true, allow_redirects: "never" },
       metadata: { pedido_id: pedidoId, produto: "doacao", contribuicao: String(data.valorCentavos) },
@@ -895,7 +896,7 @@ export const doarPix = createServerFn({ method: "POST" })
         description: "Doação — Emergência Nepal",
         payment_method_id: "pix",
         payer: {
-          email: data.email.toLowerCase().trim(),
+          email: data.email?.toLowerCase().trim() || "doador@anonimo.local",
           first_name: data.nome?.split(" ")[0] ?? "",
           last_name: data.nome?.split(" ").slice(1).join(" ") ?? "",
         },

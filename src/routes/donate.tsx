@@ -8,7 +8,7 @@ import { getFbCookies, trackPixelUnico } from "@/components/meta-pixel";
 import { lerUtms } from "@/lib/utm";
 import nepalFloodsAsset from "@/assets/nepal-floods.gif.asset.json";
 import nepalRescueHelicopter from "@/assets/nepal-rescue-helicopter.jpg.asset.json";
-import nepalRescueMedical from "@/assets/nepal-rescue-medical.jpg.asset.json";
+import nepalDestruction from "@/assets/nepal-destruction.jpg.asset.json";
 
 export const Route = createFileRoute("/donate")({
   head: () => ({
@@ -163,16 +163,16 @@ function Doacao() {
             </figure>
             <figure>
               <img
-                src={nepalRescueMedical.url}
-                alt="Nepalese Army personnel carrying an injured rescued person for emergency medical treatment"
+                src={nepalDestruction.url}
+                alt="Homes and buildings destroyed by the earthquake in Barpak village, Nepal"
                 className="w-full rounded-xl object-cover"
                 loading="lazy"
                 width={1280}
-                height={854}
+                height={768}
               />
               <figcaption className="mt-2 text-xs text-muted-foreground">
-                An injured survivor is taken for emergency medical treatment after being rescued
-                by helicopter in Nepal (Government of India — Wikimedia Commons).
+                Widespread destruction in Barpak village after the 2015 Nepal earthquake
+                (Ministry of Defence, Government of India — Wikimedia Commons).
               </figcaption>
             </figure>
           </div>

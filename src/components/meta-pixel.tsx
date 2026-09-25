@@ -10,11 +10,24 @@ declare global {
   }
 }
 
+/** Pixel exclusivo da página de doação (/donate). */
+export const NEPAL_PIXEL_ID = "3664555160372281";
+
 let carregado = false;
+const pixelsIniciados = new Set<string>();
 
 function carregarPixel(pixelId: string) {
-  if (carregado || typeof window === "undefined" || window.fbq) return;
+  if (typeof window === "undefined" || pixelsIniciados.has(pixelId)) return;
+  if (window.fbq) {
+    // bootstrap já carregado: apenas inicializa o pixel adicional
+    pixelsIniciados.add(pixelId);
+    window.fbq("init", pixelId);
+    window.fbq("track", "PageView");
+    return;
+  }
+  if (carregado) return;
   carregado = true;
+  pixelsIniciados.add(pixelId);
   /* eslint-disable */
   (function (f: any, b: Document, e: string, v: string) {
     let n: any, t: any, s: any;
@@ -92,11 +105,15 @@ export function trackPixelUnico(
 
 export function MetaPixel({ pixelId }: { pixelId?: string | null }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  // Na página de doação do Nepal, somente o pixel exclusivo dispara.
+  const ehNepal = pathname.startsWith("/donate");
+  const pixelAtivo = ehNepal ? NEPAL_PIXEL_ID : pixelId;
 
   useEffect(() => {
-    if (!pixelId || carregado || typeof window === "undefined" || window.fbq) return;
-    carregarPixel(pixelId);
-  }, [pixelId]);
+    if (!pixelAtivo || typeof window === "undefined") return;
+    if (pixelsIniciados.has(pixelAtivo)) return;
+    carregarPixel(pixelAtivo);
+  }, [pixelAtivo]);
 
   const prevPath = useRef<string>(pathname);
   useEffect(() => {
@@ -108,7 +125,7 @@ export function MetaPixel({ pixelId }: { pixelId?: string | null }) {
     window.fbq?.("track", "PageView");
   }, [pathname]);
 
-  if (!pixelId) return null;
+  if (!pixelAtivo) return null;
 
   return (
     <noscript>
@@ -116,7 +133,7 @@ export function MetaPixel({ pixelId }: { pixelId?: string | null }) {
         height="1"
         width="1"
         style={{ display: "none" }}
-        src={`https://www.facebook.com/tr?id=${pixelId}&ev=PageView&noscript=1`}
+        src={`https://www.facebook.com/tr?id=${pixelAtivo}&ev=PageView&noscript=1`}
         alt=""
       />
     </noscript>

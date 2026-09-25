@@ -83,7 +83,7 @@ function FormularioInterno({ totalCentavos, email, pedidoId, onPago, onVoltar, l
       },
     });
     if (error) {
-      setErro(error.message ?? "Não foi possível concluir o pagamento.");
+      setErro(error.message ?? (en ? "We couldn't complete the payment." : "Não foi possível concluir o pagamento."));
       setCarregando(false);
       return;
     }
@@ -91,7 +91,7 @@ function FormularioInterno({ totalCentavos, email, pedidoId, onPago, onVoltar, l
       onPago(pedidoId);
       return;
     }
-    setErro("Pagamento não confirmado. Tente novamente ou use Pix.");
+    setErro(en ? "Payment not confirmed. Please try again." : "Pagamento não confirmado. Tente novamente ou use Pix.");
     setCarregando(false);
   }
 
@@ -123,7 +123,7 @@ function FormularioInterno({ totalCentavos, email, pedidoId, onPago, onVoltar, l
 
         <div className="flex items-center gap-3 text-xs text-muted-foreground">
           <span className="h-px flex-1 bg-border" />
-          ou pague com cartão
+          {en ? "or pay with card" : "ou pague com cartão"}
           <span className="h-px flex-1 bg-border" />
         </div>
       </div>
@@ -142,17 +142,21 @@ function FormularioInterno({ totalCentavos, email, pedidoId, onPago, onVoltar, l
         disabled={!stripe || !pronto || carregando}
         className="w-full rounded-full bg-primary py-3.5 font-semibold text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
       >
-        {carregando ? "Processando..." : `Pagar ${brl(totalCentavos / 100)} com cartão`}
+        {carregando
+          ? en ? "Processing..." : "Processando..."
+          : en ? `Pay ${valor} by card` : `Pagar ${valor} com cartão`}
       </button>
       <button
         type="button"
         onClick={onVoltar}
         className="w-full text-center text-sm text-muted-foreground underline"
       >
-        Voltar e alterar os dados
+        {en ? "Go back and edit details" : "Voltar e alterar os dados"}
       </button>
       <p className="text-center text-xs text-muted-foreground">
-        Pagamento criptografado e processado pela Stripe. Você não sai deste site.
+        {en
+          ? "Payment encrypted and processed by Stripe. You never leave this site."
+          : "Pagamento criptografado e processado pela Stripe. Você não sai deste site."}
       </p>
     </form>
   );

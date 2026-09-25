@@ -84,7 +84,6 @@ function Doacao() {
     const utms = lerUtms();
     try {
       const dados = {
-        email: emailLimpo,
         nome: nome.trim().length >= 2 ? nome.trim() : undefined,
         valorCentavos: valorCentavosBrl,
         campanha: "nepal",
@@ -205,22 +204,6 @@ function Doacao() {
                 placeholder="Your name"
                 value={nome}
                 onChange={(e) => setNome(e.target.value)}
-              />
-            </label>
-            <label className="block text-sm">
-              Email for the receipt
-              <input
-                type="email"
-                className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2"
-                autoComplete="email"
-                inputMode="email"
-                autoCapitalize="none"
-                autoCorrect="off"
-                spellCheck={false}
-                enterKeyHint="done"
-                placeholder="you@email.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
               />
             </label>
           </div>

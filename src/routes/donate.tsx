@@ -6,9 +6,9 @@ import { doarCartao } from "@/lib/pagamentos.functions";
 import { CartaoForm } from "@/components/cartao-form";
 import { getFbCookies, trackPixelUnico } from "@/components/meta-pixel";
 import { lerUtms } from "@/lib/utm";
-import nepalMudslide from "@/assets/nepal-mudslide.png";
-import nepalSatelite from "@/assets/nepal-satelite.jpg";
 import nepalFloodsAsset from "@/assets/nepal-floods.gif.asset.json";
+import nepalRescueHelicopter from "@/assets/nepal-rescue-helicopter.jpg.asset.json";
+import nepalRescueMedical from "@/assets/nepal-rescue-medical.jpg.asset.json";
 
 export const Route = createFileRoute("/donate")({
   head: () => ({
@@ -113,11 +113,11 @@ function Doacao() {
 
       <section className="relative">
         <img
-          src={nepalMudslide}
-          alt="Real footage of the landslide at the Nepal–Tibet border on August 26, 2026"
+          src={nepalRescueHelicopter.url}
+          alt="Rescue teams carrying an injured person into a helicopter in Nepal"
           className="h-64 w-full object-cover md:h-96"
           width={1280}
-          height={647}
+          height={854}
         />
         <div className="absolute inset-0 bg-gradient-to-t from-background via-background/40 to-transparent" />
         <div className="absolute inset-x-0 bottom-0 mx-auto max-w-4xl px-5 pb-6">
@@ -138,16 +138,16 @@ function Doacao() {
           <div className="mt-6 grid gap-4">
             <figure>
               <img
-                src={nepalMudslide}
-                alt="Real security camera image showing the mudslide cloud at the Nepal–Tibet border, 08/26/2026"
+                src={nepalRescueHelicopter.url}
+                alt="Rescue teams carrying an injured person into a helicopter in Nepal"
                 className="w-full rounded-xl object-cover"
                 loading="lazy"
                 width={1280}
-                height={647}
+                height={854}
               />
               <figcaption className="mt-2 text-xs text-muted-foreground">
-                Real footage of the landslide at the Nepal–Tibet border, 08/26/2026 (public domain
-                image — Wikimedia Commons).
+                Rescue teams and the Nepalese Army evacuate an injured person by helicopter after
+                the 2015 Nepal earthquake (Government of India — Wikimedia Commons).
               </figcaption>
             </figure>
             <figure>
@@ -163,16 +163,16 @@ function Doacao() {
             </figure>
             <figure>
               <img
-                src={nepalSatelite}
-                alt="Satellite images showing the areas hit by the flood in the Rasuwa district, Nepal, before and after"
+                src={nepalRescueMedical.url}
+                alt="Nepalese Army personnel carrying an injured rescued person for emergency medical treatment"
                 className="w-full rounded-xl object-cover"
                 loading="lazy"
                 width={1280}
-                height={905}
+                height={854}
               />
               <figcaption className="mt-2 text-xs text-muted-foreground">
-                Satellite: areas hit in the Rasuwa district before (04/04) and after (08/26) the
-                flood (NRSC/ISRO — CC BY-SA 3.0).
+                An injured survivor is taken for emergency medical treatment after being rescued
+                by helicopter in Nepal (Government of India — Wikimedia Commons).
               </figcaption>
             </figure>
           </div>

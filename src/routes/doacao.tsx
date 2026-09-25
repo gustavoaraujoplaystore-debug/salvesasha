@@ -17,7 +17,7 @@ export const Route = createFileRoute("/doacao")({
       {
         name: "description",
         content:
-          "Ajude as vítimas do desastre natural no Nepal. Doação 100% voluntária via Pix ou cartão, com segurança e transparência.",
+          "Ajude as vítimas do desastre natural no Nepal. Doação 100% voluntária via cartão, com segurança e transparência.",
       },
       { property: "og:title", content: "Doe para o Nepal — Emergência Humanitária" },
       {

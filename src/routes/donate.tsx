@@ -69,11 +69,6 @@ function Doacao() {
 
   async function doar() {
     setErro(null);
-    const emailLimpo = email.trim().toLowerCase();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(emailLimpo)) {
-      setErro("Please enter a valid email address (e.g. you@email.com).");
-      return;
-    }
     if (valorUsd < 1) {
       setErro("Please choose an amount of at least US$ 1.00.");
       return;

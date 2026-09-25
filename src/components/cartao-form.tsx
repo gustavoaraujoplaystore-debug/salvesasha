@@ -14,7 +14,7 @@ type Props = {
   publishableKey: string;
   pedidoId: string;
   totalCentavos: number;
-  email: string;
+  email?: string;
   onPago: (pedidoId: string) => void;
   onVoltar: () => void;
 };
@@ -74,7 +74,7 @@ function FormularioInterno({ totalCentavos, email, pedidoId, onPago, onVoltar }:
       elements,
       redirect: "if_required",
       confirmParams: {
-        receipt_email: email,
+        ...(email ? { receipt_email: email } : {}),
         return_url: `${window.location.origin}/obrigado?pedido=${pedidoId}`,
       },
     });

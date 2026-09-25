@@ -2,7 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { brl, SiteFooter, SiteHeader } from "@/components/site-chrome";
-import { doarCartao, doarPix } from "@/lib/pagamentos.functions";
+import { doarCartao } from "@/lib/pagamentos.functions";
 import { CartaoForm } from "@/components/cartao-form";
 import { getFbCookies, trackPixelUnico } from "@/components/meta-pixel";
 import { lerUtms } from "@/lib/utm";
@@ -17,7 +17,7 @@ export const Route = createFileRoute("/doacao")({
       {
         name: "description",
         content:
-          "Ajude as vítimas do desastre natural no Nepal. Doação 100% voluntária via Pix ou cartão, com segurança e transparência.",
+          "Ajude as vítimas do desastre natural no Nepal. Doação 100% voluntária via cartão, com segurança e transparência.",
       },
       { property: "og:title", content: "Doe para o Nepal — Emergência Humanitária" },
       {
@@ -40,12 +40,10 @@ function Doacao() {
   const [valor, setValor] = useState(25);
   const [outro, setOutro] = useState("");
   const [usarOutro, setUsarOutro] = useState(false);
-  const [metodo, setMetodo] = useState<"cartao" | "pix">("cartao");
   const [carregando, setCarregando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const navigate = useNavigate();
   const fnCartao = useServerFn(doarCartao);
-  const fnPix = useServerFn(doarPix);
   const [cartao, setCartao] = useState<{
     clientSecret: string;
     publishableKey: string;
@@ -84,30 +82,16 @@ function Doacao() {
         ...utms,
         ...fb,
       };
-      if (metodo === "cartao") {
-        const intent = await fnCartao({ data: dados });
-        if (intent.clientSecret) {
-          setCartao({
-            clientSecret: intent.clientSecret,
-            publishableKey: intent.publishableKey,
-            pedidoId: intent.pedidoId,
-            totalCentavos: intent.totalCentavos,
-          });
-        } else {
-          setErro("Não foi possível iniciar o pagamento.");
-        }
-      } else {
-        const pix = await fnPix({ data: dados });
-        await navigate({
-          to: "/pix",
-          search: {
-            pedido: pix.pedidoId,
-            payment: pix.paymentId,
-            qr: pix.qrBase64 ?? "",
-            copia: pix.copiaCola ?? "",
-            total: pix.totalCentavos,
-          },
+      const intent = await fnCartao({ data: dados });
+      if (intent.clientSecret) {
+        setCartao({
+          clientSecret: intent.clientSecret,
+          publishableKey: intent.publishableKey,
+          pedidoId: intent.pedidoId,
+          totalCentavos: intent.totalCentavos,
         });
+      } else {
+        setErro("Não foi possível iniciar o pagamento.");
       }
     } catch (e) {
       setErro((e as Error)?.message ?? "Erro ao iniciar a doação.");
@@ -233,24 +217,9 @@ function Doacao() {
 
           <div className="card-soft mt-6 p-6">
             <h2 className="text-xl">Forma de pagamento</h2>
-            <div className="mt-4 grid grid-cols-2 gap-2">
-              {([
-                { id: "cartao", titulo: "Cartão de crédito", sub: "Stripe — pagamento seguro" },
-                { id: "pix", titulo: "Pix", sub: "Mercado Pago — aprovação rápida" },
-              ] as const).map((m) => (
-                <button
-                  key={m.id}
-                  type="button"
-                  onClick={() => setMetodo(m.id)}
-                  className={`rounded-lg border px-4 py-3 text-left transition ${
-                    metodo === m.id ? "border-gold bg-accent" : "border-border"
-                  }`}
-                >
-                  <span className="block font-medium">{m.titulo}</span>
-                  <span className="block text-xs text-muted-foreground">{m.sub}</span>
-                </button>
-              ))}
-            </div>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Cartão de crédito — processado com segurança pela Stripe, sem sair do site.
+            </p>
 
             {cartao ? (
               <div className="mt-6 border-t border-border pt-6">
@@ -328,15 +297,11 @@ function Doacao() {
                 disabled={carregando}
                 className="mt-6 w-full rounded-full bg-primary py-3.5 font-semibold text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {carregando
-                  ? "Processando..."
-                  : metodo === "pix"
-                    ? `Gerar Pix · ${brl(valorFinal)}`
-                    : `Continuar para o cartão · ${brl(valorFinal)}`}
+                {carregando ? "Processando..." : `Continuar para o cartão · ${brl(valorFinal)}`}
               </button>
             )}
             <p className="mt-3 text-xs text-muted-foreground">
-              Cartão processado com segurança pela Stripe dentro deste site. Pix via Mercado Pago.
+              Cartão processado com segurança pela Stripe dentro deste site.
             </p>
             <p className="mt-4 text-xs text-muted-foreground">
               A doação é voluntária, não é uma compra e não gera acesso a produtos digitais.
@@ -353,11 +318,7 @@ function Doacao() {
             disabled={carregando}
             className="w-full rounded-full bg-primary py-3.5 font-semibold text-primary-foreground disabled:opacity-60"
           >
-            {carregando
-              ? "Processando..."
-              : metodo === "pix"
-                ? `Gerar Pix · ${brl(valorFinal)}`
-                : `Continuar para o cartão · ${brl(valorFinal)}`}
+            {carregando ? "Processando..." : `Continuar para o cartão · ${brl(valorFinal)}`}
           </button>
         </div>
       ) : null}

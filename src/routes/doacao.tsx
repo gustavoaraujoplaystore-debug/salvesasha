@@ -297,15 +297,11 @@ function Doacao() {
                 disabled={carregando}
                 className="mt-6 w-full rounded-full bg-primary py-3.5 font-semibold text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {carregando
-                  ? "Processando..."
-                  : metodo === "pix"
-                    ? `Gerar Pix · ${brl(valorFinal)}`
-                    : `Continuar para o cartão · ${brl(valorFinal)}`}
+                {carregando ? "Processando..." : `Continuar para o cartão · ${brl(valorFinal)}`}
               </button>
             )}
             <p className="mt-3 text-xs text-muted-foreground">
-              Cartão processado com segurança pela Stripe dentro deste site. Pix via Mercado Pago.
+              Cartão processado com segurança pela Stripe dentro deste site.
             </p>
             <p className="mt-4 text-xs text-muted-foreground">
               A doação é voluntária, não é uma compra e não gera acesso a produtos digitais.
@@ -322,11 +318,7 @@ function Doacao() {
             disabled={carregando}
             className="w-full rounded-full bg-primary py-3.5 font-semibold text-primary-foreground disabled:opacity-60"
           >
-            {carregando
-              ? "Processando..."
-              : metodo === "pix"
-                ? `Gerar Pix · ${brl(valorFinal)}`
-                : `Continuar para o cartão · ${brl(valorFinal)}`}
+            {carregando ? "Processando..." : `Continuar para o cartão · ${brl(valorFinal)}`}
           </button>
         </div>
       ) : null}

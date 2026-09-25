@@ -10,7 +10,7 @@ import nepalMudslide from "@/assets/nepal-mudslide.png";
 import nepalSatelite from "@/assets/nepal-satelite.jpg";
 import nepalFloodsAsset from "@/assets/nepal-floods.gif.asset.json";
 
-export const Route = createFileRoute("/doacao")({
+export const Route = createFileRoute("/donate")({
   head: () => ({
     meta: [
       { title: "Donate to Nepal — 21 Days Closer to God" },

@@ -803,7 +803,8 @@ const doacaoInput = z.object({
   email: z
     .string()
     .transform((v) => v.trim().toLowerCase())
-    .refine((v) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v), { message: "E-mail inválido" }),
+    .refine((v) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v), { message: "E-mail inválido" })
+    .optional(),
   nome: z.string().min(2).max(120).optional(),
   valorCentavos: z.number().int().min(100).max(1000000),
   campanha: z.string().max(120).default("nepal"),
@@ -822,7 +823,7 @@ async function criarPedidoDoacao(data: z.infer<typeof doacaoInput>, metodo: "str
   const { data: pedido, error } = await supabaseAdmin
     .from("pedidos")
     .insert({
-      email: data.email.toLowerCase().trim(),
+      email: data.email?.toLowerCase().trim() || `anonimo-${crypto.randomUUID()}@doacao.sem-email`,
       nome: data.nome ?? null,
       status: "pending",
       metodo,

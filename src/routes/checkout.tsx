@@ -248,10 +248,10 @@ function Checkout() {
 
           <div className="card-soft mt-6 p-6">
             <h2 className="text-xl">Forma de pagamento</h2>
-            <div className="mt-4 grid grid-cols-2 gap-2">
+            {/* Pix temporariamente desativado — para reativar, recolocar a opção "pix" aqui */}
+            <div className="mt-4 grid grid-cols-1 gap-2">
               {([
                 { id: "cartao", titulo: "Cartão de crédito", sub: "Stripe — pagamento seguro" },
-                { id: "pix", titulo: "Pix", sub: "Mercado Pago — aprovação rápida" },
               ] as const).map((m) => (
                 <button
                   key={m.id}
@@ -402,7 +402,7 @@ function Checkout() {
               </button>
             )}
             <p className="mt-3 text-xs text-muted-foreground">
-              Cartão processado com segurança pela Stripe dentro deste site. Pix via Mercado Pago.
+              Cartão processado com segurança pela Stripe dentro deste site.
             </p>
             <p className="mt-4 text-xs text-muted-foreground">
               Ao continuar você concorda com os{" "}

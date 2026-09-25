@@ -133,7 +133,7 @@ function FormularioInterno({ totalCentavos, email, pedidoId, onPago, onVoltar, l
         options={{
           layout: { type: "tabs", defaultCollapsed: false },
           fields: { billingDetails: { email: "never" } },
-          defaultValues: { billingDetails: { address: { country: "BR" } } },
+          defaultValues: { billingDetails: { address: { country: en ? "US" : "BR" } } },
         }}
       />
       {erro ? <p className="text-sm text-red-600">{erro}</p> : null}

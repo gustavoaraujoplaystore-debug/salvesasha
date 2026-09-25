@@ -221,6 +221,8 @@ function Doacao() {
                   publishableKey={cartao.publishableKey}
                   pedidoId={cartao.pedidoId}
                   totalCentavos={cartao.totalCentavos}
+                  lang="en"
+                  valorFormatado={usd(cartao.totalCentavos / 100 / USD_PARA_BRL)}
                   onPago={(pedidoId) => {
                     void navigate({ to: "/obrigado", search: { pedido: pedidoId } });
                   }}

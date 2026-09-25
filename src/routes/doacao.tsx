@@ -2,7 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { brl, SiteFooter, SiteHeader } from "@/components/site-chrome";
-import { doarCartao, doarPix } from "@/lib/pagamentos.functions";
+import { doarCartao } from "@/lib/pagamentos.functions";
 import { CartaoForm } from "@/components/cartao-form";
 import { getFbCookies, trackPixelUnico } from "@/components/meta-pixel";
 import { lerUtms } from "@/lib/utm";
@@ -40,12 +40,10 @@ function Doacao() {
   const [valor, setValor] = useState(25);
   const [outro, setOutro] = useState("");
   const [usarOutro, setUsarOutro] = useState(false);
-  const [metodo, setMetodo] = useState<"cartao" | "pix">("cartao");
   const [carregando, setCarregando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const navigate = useNavigate();
   const fnCartao = useServerFn(doarCartao);
-  const fnPix = useServerFn(doarPix);
   const [cartao, setCartao] = useState<{
     clientSecret: string;
     publishableKey: string;

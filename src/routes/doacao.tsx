@@ -82,30 +82,16 @@ function Doacao() {
         ...utms,
         ...fb,
       };
-      if (metodo === "cartao") {
-        const intent = await fnCartao({ data: dados });
-        if (intent.clientSecret) {
-          setCartao({
-            clientSecret: intent.clientSecret,
-            publishableKey: intent.publishableKey,
-            pedidoId: intent.pedidoId,
-            totalCentavos: intent.totalCentavos,
-          });
-        } else {
-          setErro("Não foi possível iniciar o pagamento.");
-        }
-      } else {
-        const pix = await fnPix({ data: dados });
-        await navigate({
-          to: "/pix",
-          search: {
-            pedido: pix.pedidoId,
-            payment: pix.paymentId,
-            qr: pix.qrBase64 ?? "",
-            copia: pix.copiaCola ?? "",
-            total: pix.totalCentavos,
-          },
+      const intent = await fnCartao({ data: dados });
+      if (intent.clientSecret) {
+        setCartao({
+          clientSecret: intent.clientSecret,
+          publishableKey: intent.publishableKey,
+          pedidoId: intent.pedidoId,
+          totalCentavos: intent.totalCentavos,
         });
+      } else {
+        setErro("Não foi possível iniciar o pagamento.");
       }
     } catch (e) {
       setErro((e as Error)?.message ?? "Erro ao iniciar a doação.");
@@ -231,24 +217,9 @@ function Doacao() {
 
           <div className="card-soft mt-6 p-6">
             <h2 className="text-xl">Forma de pagamento</h2>
-            <div className="mt-4 grid grid-cols-2 gap-2">
-              {([
-                { id: "cartao", titulo: "Cartão de crédito", sub: "Stripe — pagamento seguro" },
-                { id: "pix", titulo: "Pix", sub: "Mercado Pago — aprovação rápida" },
-              ] as const).map((m) => (
-                <button
-                  key={m.id}
-                  type="button"
-                  onClick={() => setMetodo(m.id)}
-                  className={`rounded-lg border px-4 py-3 text-left transition ${
-                    metodo === m.id ? "border-gold bg-accent" : "border-border"
-                  }`}
-                >
-                  <span className="block font-medium">{m.titulo}</span>
-                  <span className="block text-xs text-muted-foreground">{m.sub}</span>
-                </button>
-              ))}
-            </div>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Cartão de crédito — processado com segurança pela Stripe, sem sair do site.
+            </p>
 
             {cartao ? (
               <div className="mt-6 border-t border-border pt-6">

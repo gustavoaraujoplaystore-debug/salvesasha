@@ -42,7 +42,6 @@ function usd(v: number) {
 
 function Doacao() {
   const [nome, setNome] = useState("");
-  const [email, setEmail] = useState("");
   const [valor, setValor] = useState(10);
   const [outro, setOutro] = useState("");
   const [usarOutro, setUsarOutro] = useState(false);
@@ -222,7 +221,6 @@ function Doacao() {
                   publishableKey={cartao.publishableKey}
                   pedidoId={cartao.pedidoId}
                   totalCentavos={cartao.totalCentavos}
-                  email={email}
                   onPago={(pedidoId) => {
                     void navigate({ to: "/obrigado", search: { pedido: pedidoId } });
                   }}

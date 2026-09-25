@@ -15,14 +15,16 @@ type Props = {
   pedidoId: string;
   totalCentavos: number;
   email?: string;
+  lang?: "pt" | "en";
+  valorFormatado?: string;
   onPago: (pedidoId: string) => void;
   onVoltar: () => void;
 };
 
 export function CartaoForm(props: Props) {
   const stripePromise = useMemo(
-    () => loadStripe(props.publishableKey, { locale: "pt-BR" }),
-    [props.publishableKey],
+    () => loadStripe(props.publishableKey, { locale: props.lang === "en" ? "en" : "pt-BR" }),
+    [props.publishableKey, props.lang],
   );
 
   return (
@@ -54,7 +56,9 @@ export function CartaoForm(props: Props) {
   );
 }
 
-function FormularioInterno({ totalCentavos, email, pedidoId, onPago, onVoltar }: Props) {
+function FormularioInterno({ totalCentavos, email, pedidoId, onPago, onVoltar, lang, valorFormatado }: Props) {
+  const en = lang === "en";
+  const valor = valorFormatado ?? brl(totalCentavos / 100);
   const stripe = useStripe();
   const elements = useElements();
   const [carregando, setCarregando] = useState(false);

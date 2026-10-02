@@ -828,6 +828,8 @@ async function criarPedidoDoacao(data: z.infer<typeof doacaoInput>, metodo: "str
       status: "pending",
       metodo,
       produto: "doacao",
+      // Marca doações da página /donate, cobradas em USD.
+      itens: ["usd"],
       upsell: null,
       preco_principal: 0,
       contribuicao: data.valorCentavos,

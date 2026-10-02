@@ -34,7 +34,7 @@ export const Route = createFileRoute("/donate")({
 
 // Fixed display rate: donations are shown in USD and charged in BRL (Stripe account currency).
 const USD_PARA_BRL = 5.5;
-const valoresUsd = [5, 10, 25, 50];
+const valoresUsd = [30, 50, 100, 200];
 
 function usd(v: number) {
   return v.toLocaleString("en-US", { style: "currency", currency: "USD" });
@@ -42,7 +42,7 @@ function usd(v: number) {
 
 function Doacao() {
   const [nome, setNome] = useState("");
-  const [valor, setValor] = useState(10);
+  const [valor, setValor] = useState(30);
   const [outro, setOutro] = useState("");
   const [usarOutro, setUsarOutro] = useState(false);
   const [carregando, setCarregando] = useState(false);
@@ -68,8 +68,8 @@ function Doacao() {
 
   async function doar() {
     setErro(null);
-    if (valorUsd < 1) {
-      setErro("Please choose an amount of at least US$ 1.00.");
+    if (valorUsd < 30) {
+      setErro("Please choose an amount of at least US$ 30.00.");
       return;
     }
     setCarregando(true);
@@ -256,7 +256,7 @@ function Doacao() {
                 inputMode="decimal"
                 value={outro}
                 onChange={(e) => setOutro(e.target.value)}
-                placeholder="E.g. 30.00"
+                placeholder="E.g. 75.00"
                 className="mt-3 w-40 rounded-md border border-input bg-background px-3 py-2"
               />
             ) : null}

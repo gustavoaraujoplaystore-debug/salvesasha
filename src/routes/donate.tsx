@@ -282,8 +282,7 @@ function Doacao() {
               </button>
             )}
             <p className="mt-3 text-xs text-muted-foreground">
-              Card securely processed by Stripe within this site. The charge is made in Brazilian
-              Reais (BRL) at the equivalent amount.
+              Card securely processed by Stripe within this site. The charge is made in US dollars (USD).
             </p>
             <p className="mt-4 text-xs text-muted-foreground">
               The donation is voluntary, it is not a purchase and does not grant access to digital

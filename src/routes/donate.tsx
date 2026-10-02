@@ -32,8 +32,6 @@ export const Route = createFileRoute("/donate")({
   component: Doacao,
 });
 
-// Fixed display rate: donations are shown in USD and charged in BRL (Stripe account currency).
-const USD_PARA_BRL = 5.5;
 const valoresUsd = [30, 50, 100, 200];
 
 function usd(v: number) {
@@ -64,7 +62,7 @@ function Doacao() {
   }, [cartao]);
 
   const valorUsd = usarOutro ? Math.max(0, Number(outro.replace(",", ".")) || 0) : valor;
-  const valorCentavosBrl = Math.round(valorUsd * USD_PARA_BRL * 100);
+  const valorCentavosUsd = Math.round(valorUsd * 100);
 
   async function doar() {
     setErro(null);
@@ -85,7 +83,7 @@ function Doacao() {
     try {
       const dados = {
         nome: nome.trim().length >= 2 ? nome.trim() : undefined,
-        valorCentavos: valorCentavosBrl,
+        valorCentavos: valorCentavosUsd,
         campanha: "nepal",
         ...utms,
         ...fb,
@@ -211,7 +209,7 @@ function Doacao() {
                   pedidoId={cartao.pedidoId}
                   totalCentavos={cartao.totalCentavos}
                   lang="en"
-                  valorFormatado={usd(cartao.totalCentavos / 100 / USD_PARA_BRL)}
+                  valorFormatado={usd(cartao.totalCentavos / 100)}
                   onPago={(pedidoId) => {
                     void navigate({ to: "/obrigado", search: { pedido: pedidoId } });
                   }}

@@ -103,9 +103,18 @@ async function enviarMetaPurchase(pedido: PedidoTracking) {
 }
 
 /** Utmify — API de credenciais (pedidos). */
-async function enviarUtmify(pedido: PedidoTracking, status: "waiting_payment" | "paid") {
+async function enviarUtmify(pedidoOriginal: PedidoTracking, status: "waiting_payment" | "paid") {
   const token = process.env["UTMIFY_API_TOKEN"];
   if (!token) return false;
+  // Doações (/donate) são cobradas em USD; a Utmify trabalha em BRL (taxa fixa de exibição 5,5).
+  const pedido: PedidoTracking =
+    pedidoOriginal.produto === "doacao"
+      ? {
+          ...pedidoOriginal,
+          total: Math.round(pedidoOriginal.total * 5.5),
+          contribuicao: Math.round((pedidoOriginal.contribuicao ?? 0) * 5.5),
+        }
+      : pedidoOriginal;
 
   const iso = (d: string | null) =>
     d ? new Date(d).toISOString().replace("T", " ").slice(0, 19) : null;

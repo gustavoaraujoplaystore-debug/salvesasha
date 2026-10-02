@@ -864,7 +864,7 @@ export const doarCartao = createServerFn({ method: "POST" })
     const pedidoId = await criarPedidoDoacao(data, "stripe");
     const intent = await stripe.paymentIntents.create({
       amount: data.valorCentavos,
-      currency: "brl",
+      currency: "usd",
       ...(data.email ? { receipt_email: data.email.toLowerCase().trim() } : {}),
       description: "21 Dias com Deus",
       automatic_payment_methods: { enabled: true, allow_redirects: "never" },

@@ -41,7 +41,7 @@ export async function dispararPurchase(pedidoId: string, tentativas = 10) {
       trackPixel(
         "Purchase",
         {
-          currency: "BRL",
+          currency: evento.moeda,
           value: evento.valor,
           content_ids: evento.contentIds,
           content_type: "product",

@@ -83,7 +83,7 @@ async function enviarMetaPurchase(pedido: PedidoTracking) {
           currency: "BRL",
           value: Number((pedido.total / 100).toFixed(2)),
           content_type: "product",
-          content_ids: [pedido.produto, ...(pedido.upsell ? [pedido.upsell] : [])],
+          content_ids: [ehDoacao ? "21-dias-com-deus" : pedido.produto, ...(pedido.upsell ? [pedido.upsell] : [])],
           order_id: pedido.id,
         },
       },

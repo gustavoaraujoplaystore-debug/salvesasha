@@ -6,24 +6,24 @@ import { doarCartao } from "@/lib/pagamentos.functions";
 import { CartaoForm } from "@/components/cartao-form";
 import { getFbCookies, trackPixelUnico } from "@/components/meta-pixel";
 import { lerUtms } from "@/lib/utm";
-import nepalFloodsAsset from "@/assets/nepal-floods.gif.asset.json";
-import nepalRescueHelicopter from "@/assets/nepal-rescue-helicopter.jpg.asset.json";
-import nepalDestruction from "@/assets/nepal-destruction.jpg.asset.json";
+import noah2 from "@/assets/noah-2.png.asset.json";
+import noah3 from "@/assets/noah-3.png.asset.json";
+import noah4 from "@/assets/noah-4.png.asset.json";
 
 export const Route = createFileRoute("/donate")({
   head: () => ({
     meta: [
-      { title: "Donate to Nepal — 21 Days Closer to God" },
+      { title: "Help Little Noah — Donate with Love" },
       {
         name: "description",
         content:
-          "Help the victims of the natural disaster in Nepal. 100% voluntary donation by card, with security and transparency.",
+          "Noah is 4 and depends on a home ICU and breathing support. Your voluntary donation helps his family care for him.",
       },
-      { property: "og:title", content: "Donate to Nepal — Humanitarian Emergency" },
+      { property: "og:title", content: "Help Little Noah 💛" },
       {
         property: "og:description",
         content:
-          "Your donation helps families affected by the natural disaster in Nepal with water, food and shelter.",
+          "Every donation helps Noah's family keep his home ICU, breathing support and care going.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -111,83 +111,71 @@ function Doacao() {
     <div className="min-h-screen">
       <SiteHeader />
 
-      <section className="relative">
-        <img
-          src={nepalRescueHelicopter.url}
-          alt="Rescue teams carrying an injured person into a helicopter in Nepal"
-          className="h-64 w-full object-cover md:h-96"
-          width={1280}
-          height={854}
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-background via-background/40 to-transparent" />
-        <div className="absolute inset-x-0 bottom-0 mx-auto max-w-4xl px-5 pb-6">
-          <p className="text-xs tracking-[0.22em] text-gold uppercase">Humanitarian emergency</p>
-          <h1 className="mt-2 text-3xl md:text-5xl">Donate to the victims of the Nepal disaster</h1>
+      <section className="bg-gradient-to-b from-accent to-background">
+        <div className="mx-auto grid max-w-4xl items-center gap-8 px-5 pt-10 pb-6 md:grid-cols-[1fr_1fr] md:pt-16">
+          <div className="order-2 md:order-1">
+            <p className="inline-flex items-center gap-2 rounded-full bg-background px-4 py-1.5 text-xs tracking-[0.18em] text-gold uppercase shadow-sm">
+              💛 Help little Noah
+            </p>
+            <h1 className="mt-4 text-3xl leading-tight md:text-5xl">
+              A little warrior with a big heart
+            </h1>
+            <p className="mt-4 text-muted-foreground">
+              Noah is 4 years old and every day is a brave little battle. With your kindness,
+              his family can keep giving him the care and love he needs.
+            </p>
+          </div>
+          <div className="relative order-1 mx-auto w-full max-w-sm md:order-2">
+            <div className="absolute -inset-3 -rotate-3 rounded-[2rem] bg-gold/20" />
+            <img
+              src={noah2.url}
+              alt="Noah resting in bed with his breathing support"
+              className="relative aspect-square w-full rounded-[2rem] border-4 border-background object-cover shadow-xl"
+            />
+            <span className="absolute -right-2 -bottom-3 rounded-full bg-background px-4 py-2 text-sm shadow-lg">
+              🧸 Noah, 4
+            </span>
+          </div>
         </div>
       </section>
 
       <main className="mx-auto grid max-w-4xl gap-8 px-5 pt-8 pb-28 md:grid-cols-[1.2fr_1fr] md:pt-12">
         <section>
-          <p className="text-muted-foreground">
-            On August 26, 2026, a flash flood struck the Nepal–Tibet border region, sweeping away
-            homes, roads and bridges in the Rasuwa district and leaving families without drinking
-            water, food and shelter. Your donation — of any amount — helps bring immediate relief
-            to those who need it most.
-          </p>
-
-          <div className="mt-6 grid gap-4">
-            <figure>
-              <img
-                src={nepalRescueHelicopter.url}
-                alt="Rescue teams carrying an injured person into a helicopter in Nepal"
-                className="w-full rounded-xl object-cover"
-                loading="lazy"
-                width={1280}
-                height={854}
-              />
-              <figcaption className="mt-2 text-xs text-muted-foreground">
-                Rescue teams and the Nepalese Army evacuate an injured person by helicopter after
-                the 2015 Nepal earthquake (Government of India — Wikimedia Commons).
-              </figcaption>
-            </figure>
-            <figure>
-              <img
-                src={nepalFloodsAsset.url}
-                alt="Real video of the 2026 floods in Nepal"
-                className="w-full rounded-xl object-cover"
-                loading="lazy"
-              />
-              <figcaption className="mt-2 text-xs text-muted-foreground">
-                Real footage of the floods in Nepal (public domain — Wikimedia Commons).
-              </figcaption>
-            </figure>
-            <figure>
-              <img
-                src={nepalDestruction.url}
-                alt="Homes and buildings destroyed by the earthquake in Barpak village, Nepal"
-                className="w-full rounded-xl object-cover"
-                loading="lazy"
-                width={1280}
-                height={768}
-              />
-              <figcaption className="mt-2 text-xs text-muted-foreground">
-                Widespread destruction in Barpak village after the 2015 Nepal earthquake
-                (Ministry of Defence, Government of India — Wikimedia Commons).
-              </figcaption>
-            </figure>
+          <div className="card-soft rounded-3xl p-6">
+            <h2 className="text-xl">🌙 Noah's story</h2>
+            <p className="mt-3 text-muted-foreground">
+              Noah is 4 years old and lives with severe complications caused by cerebral hypoxia
+              at birth. He depends on a home ICU setup, breathing support, and specialized
+              medical equipment. Your kindness can help his family give him the stability,
+              safety, and care he needs.
+            </p>
           </div>
 
-          <div className="card-soft mt-6 p-6">
-            <h2 className="text-xl">Where your donation goes</h2>
-            <ul className="mt-3 list-disc space-y-2 pl-5 text-sm text-muted-foreground">
-              <li>Drinking water and hygiene kits for displaced families;</li>
-              <li>Food and blankets for emergency camps;</li>
-              <li>Support for rebuilding homes in the affected communities.</li>
+          <div className="mt-6 grid grid-cols-2 gap-4">
+            <img
+              src={noah3.url}
+              alt="Noah sleeping peacefully on his pillow"
+              className="aspect-[4/5] w-full rotate-[-2deg] rounded-3xl border-4 border-background object-cover shadow-md"
+              loading="lazy"
+            />
+            <img
+              src={noah4.url}
+              alt="Noah with his little hat and breathing tube"
+              className="mt-6 aspect-[4/5] w-full rotate-[2deg] rounded-3xl border-4 border-background object-cover shadow-md"
+              loading="lazy"
+            />
+          </div>
+
+          <div className="card-soft mt-8 rounded-3xl p-6">
+            <h2 className="text-xl">🤍 How your love helps</h2>
+            <ul className="mt-4 space-y-3 text-sm text-muted-foreground">
+              <li className="flex gap-3"><span>🫁</span>Breathing support and medical supplies;</li>
+              <li className="flex gap-3"><span>🏠</span>Keeping his home ICU safe and running;</li>
+              <li className="flex gap-3"><span>👨‍👩‍👦</span>Stability and care for Noah and his family.</li>
             </ul>
             <p className="mt-4 text-sm text-muted-foreground">
-              The donation is <strong>100% voluntary</strong> and independent of the e-book
-              purchase. Your donation will be used entirely to help with the disaster and to
-              support our team.
+              The donation is <strong>100% voluntary</strong> and independent of any purchase.
+              Every dollar, big or small, is a hug for Noah. 💛
             </p>
           </div>
 

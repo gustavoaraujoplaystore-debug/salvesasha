@@ -14,6 +14,7 @@ type PedidoTracking = {
   produto: string;
   upsell: string | null;
   total: number;
+  itens?: string[] | null;
   contribuicao: number | null;
   preco_principal: number | null;
   fbp: string | null;
@@ -32,7 +33,7 @@ type PedidoTracking = {
 };
 
 const COLUNAS =
-  "id, event_id, email, nome, status, metodo, produto, upsell, total, contribuicao, preco_principal, fbp, fbc, client_ip, client_user_agent, utm_source, utm_medium, utm_campaign, utm_content, utm_term, created_at, pago_em, meta_enviado_em, utmify_enviado_em";
+  "id, event_id, email, nome, status, metodo, produto, upsell, itens, total, contribuicao, preco_principal, fbp, fbc, client_ip, client_user_agent, utm_source, utm_medium, utm_campaign, utm_content, utm_term, created_at, pago_em, meta_enviado_em, utmify_enviado_em";
 
 async function sha256(valor: string) {
   const bytes = new TextEncoder().encode(valor.trim().toLowerCase());
@@ -52,6 +53,7 @@ function nomeSeparado(nome: string | null) {
 async function enviarMetaPurchase(pedido: PedidoTracking) {
   // Doações (página do Nepal) vão para o pixel exclusivo; o resto usa o pixel principal.
   const ehDoacao = pedido.produto === "doacao";
+  const emUsd = ehDoacao && (pedido.itens ?? []).includes("usd");
   const pixelId = ehDoacao
     ? (process.env["META_PIXEL_ID_NEPAL"] ?? "3664555160372281")
     : process.env["META_PIXEL_ID"];
@@ -103,9 +105,18 @@ async function enviarMetaPurchase(pedido: PedidoTracking) {
 }
 
 /** Utmify — API de credenciais (pedidos). */
-async function enviarUtmify(pedido: PedidoTracking, status: "waiting_payment" | "paid") {
+async function enviarUtmify(pedidoOriginal: PedidoTracking, status: "waiting_payment" | "paid") {
   const token = process.env["UTMIFY_API_TOKEN"];
   if (!token) return false;
+  // Doações (/donate) são cobradas em USD; a Utmify trabalha em BRL (taxa fixa de exibição 5,5).
+  const pedido: PedidoTracking =
+    pedidoOriginal.produto === "doacao" && (pedidoOriginal.itens ?? []).includes("usd")
+      ? {
+          ...pedidoOriginal,
+          total: Math.round(pedidoOriginal.total * 5.5),
+          contribuicao: Math.round((pedidoOriginal.contribuicao ?? 0) * 5.5),
+        }
+      : pedidoOriginal;
 
   const iso = (d: string | null) =>
     d ? new Date(d).toISOString().replace("T", " ").slice(0, 19) : null;

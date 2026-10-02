@@ -22,6 +22,7 @@ export const getEventoCompra = createServerFn({ method: "POST" })
       eventId: pedido.event_id as string,
       status: pedido.status as string,
       valor: Number((pedido.total / 100).toFixed(2)),
+      moeda: pedido.produto === "doacao" && (pedido.itens ?? []).includes("usd") ? "USD" : "BRL",
       contentIds: [...itens, ...(pedido.upsell ? [pedido.upsell] : [])],
     };
   });

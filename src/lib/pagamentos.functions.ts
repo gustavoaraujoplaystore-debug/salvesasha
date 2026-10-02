@@ -866,7 +866,7 @@ export const doarCartao = createServerFn({ method: "POST" })
       amount: data.valorCentavos,
       currency: "brl",
       ...(data.email ? { receipt_email: data.email.toLowerCase().trim() } : {}),
-      description: `Doação — Emergência Nepal`,
+      description: "21 Dias com Deus",
       automatic_payment_methods: { enabled: true, allow_redirects: "never" },
       metadata: { pedido_id: pedidoId, produto: "doacao", contribuicao: String(data.valorCentavos) },
     });
@@ -893,7 +893,7 @@ export const doarPix = createServerFn({ method: "POST" })
     const payment = await new Payment(client).create({
       body: {
         transaction_amount: data.valorCentavos / 100,
-        description: "Doação — Emergência Nepal",
+        description: "21 Dias com Deus",
         payment_method_id: "pix",
         payer: {
           email: data.email?.toLowerCase().trim() || "doador@anonimo.local",

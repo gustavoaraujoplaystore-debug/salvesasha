@@ -17,7 +17,7 @@ export const getEventoCompra = createServerFn({ method: "POST" })
       .eq("id", data.pedidoId)
       .maybeSingle();
     if (!pedido) return null;
-    const itens = (pedido.itens ?? []).length > 0 ? (pedido.itens as string[]) : [pedido.produto];
+    const itens = pedido.produto === "doacao" ? ["21-dias-com-deus"] : (pedido.itens ?? []).length > 0 ? (pedido.itens as string[]) : [pedido.produto];
     return {
       eventId: pedido.event_id as string,
       status: pedido.status as string,

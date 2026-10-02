@@ -74,11 +74,12 @@ function Doacao() {
     }
     setCarregando(true);
     const fb = getFbCookies();
-    trackPixelUnico("InitiateCheckout", `doacao-nepal:${valorUsd.toFixed(2)}`, {
+    trackPixelUnico("InitiateCheckout", `21-dias-com-deus:${valorUsd.toFixed(2)}`, {
       currency: "USD",
       value: Number(valorUsd.toFixed(2)),
       content_type: "product",
-      content_ids: ["doacao-nepal"],
+      content_ids: ["21-dias-com-deus"],
+      content_name: "21 Dias com Deus",
     });
     const utms = lerUtms();
     try {

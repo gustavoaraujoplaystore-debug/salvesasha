@@ -304,7 +304,7 @@ function Doacao() {
               <MoveHorizontal className="size-4" aria-hidden="true" />
               Arrasta a fotografia para o lado para veres mais
             </p>
-            <div className="mt-2 flex gap-2 overflow-x-auto pb-2">
+            <div className="mt-2 flex gap-2 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               {fotos.map((foto, indice) => (
                 <button
                   key={foto.imagem.url}

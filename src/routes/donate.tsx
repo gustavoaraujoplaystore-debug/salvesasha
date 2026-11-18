@@ -72,7 +72,10 @@ const PESSOAS_DOARAM = 21;
 const FALTA = META - ANGIARIADO;
 const PERCENTAGEM = Math.round((ANGIARIADO / META) * 100);
 const LINK_DOACAO = "https://www.21diascomdeus.life/donate";
-const CHAVE_LEMBRETE = "scarlett:lembrete-donativo-visto";
+const CHAVES_LEMBRETE = {
+  inatividade: "scarlett:lembrete-inatividade-visto",
+  abandono: "scarlett:lembrete-abandono-visto",
+} as const;
 const CHAVE_SAIDA_CHECKOUT = "scarlett:saida-checkout";
 const LINK_WHATSAPP = `https://wa.me/?text=${encodeURIComponent(
   `Vê a história da Scarlett e ajuda se puderes: ${LINK_DOACAO}`,
@@ -122,7 +125,7 @@ function Doacao() {
     totalCentavos: number;
   } | null>(null);
   const cartaoRef = useRef<HTMLElement>(null);
-  const lembreteMostradoRef = useRef(false);
+  const lembretesMostradosRef = useRef({ inatividade: false, abandono: false });
   const pagamentoConcluidoRef = useRef(false);
   const [galeriaRef, galeriaApi] = useEmblaCarousel({
     align: "start",
@@ -131,18 +134,18 @@ function Doacao() {
     dragFree: false,
   });
 
-  const mostrarLembrete = useCallback(() => {
-    if (lembreteMostradoRef.current || pagamentoConcluidoRef.current) return;
+  const mostrarLembrete = useCallback((tipo: keyof typeof CHAVES_LEMBRETE) => {
+    if (lembretesMostradosRef.current[tipo] || pagamentoConcluidoRef.current) return;
     try {
-      if (window.sessionStorage.getItem(CHAVE_LEMBRETE)) {
-        lembreteMostradoRef.current = true;
+      if (window.sessionStorage.getItem(CHAVES_LEMBRETE[tipo])) {
+        lembretesMostradosRef.current[tipo] = true;
         return;
       }
-      window.sessionStorage.setItem(CHAVE_LEMBRETE, "1");
+      window.sessionStorage.setItem(CHAVES_LEMBRETE[tipo], "1");
     } catch {
-      // O lembrete também funciona quando o armazenamento do navegador está bloqueado.
+      // Os lembretes também funcionam quando o armazenamento do navegador está bloqueado.
     }
-    lembreteMostradoRef.current = true;
+    lembretesMostradosRef.current[tipo] = true;
     setLembreteAberto(true);
   }, []);
 
@@ -158,15 +161,15 @@ function Doacao() {
     try {
       if (window.sessionStorage.getItem(CHAVE_SAIDA_CHECKOUT)) {
         window.sessionStorage.removeItem(CHAVE_SAIDA_CHECKOUT);
-        mostrarLembrete();
+        mostrarLembrete("abandono");
       }
     } catch {
       // Não impede a página de abrir se o armazenamento estiver indisponível.
     }
 
     const temporizador = window.setTimeout(() => {
-      if (!cartao) mostrarLembrete();
-    }, 5000);
+      if (!cartao) mostrarLembrete("inatividade");
+    }, 6000);
 
     const marcarSaidaDoCheckout = () => {
       if (!cartao || pagamentoConcluidoRef.current) return;
@@ -186,15 +189,15 @@ function Doacao() {
       try {
         if (window.sessionStorage.getItem(CHAVE_SAIDA_CHECKOUT)) {
           window.sessionStorage.removeItem(CHAVE_SAIDA_CHECKOUT);
-          mostrarLembrete();
+          mostrarLembrete("abandono");
         }
       } catch {
-        mostrarLembrete();
+        mostrarLembrete("abandono");
       }
     };
 
     const aoSairComRato = (evento: MouseEvent) => {
-      if (cartao && evento.clientY <= 0) mostrarLembrete();
+      if (cartao && evento.clientY <= 0) mostrarLembrete("abandono");
     };
 
     document.addEventListener("visibilitychange", aoMudarVisibilidade);
@@ -494,7 +497,7 @@ function Doacao() {
                   }}
                   onVoltar={() => {
                     setCartao(null);
-                    mostrarLembrete();
+                    mostrarLembrete("abandono");
                   }}
                 />
               </div>

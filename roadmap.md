@@ -12,3 +12,4 @@
 - [x] Criar a tela da imagem enviada após 5 segundos de navegação e ao abandonar o checkout.
 - [x] Unir a barra da meta ao cartão de donativo no estilo da referência enviada.
 - [x] Alterar a taxa opcional do cartão para 4,99 €, conforme a escolha mais recente.
+- [x] Exibir o lembrete após 6 segundos sem checkout e, separadamente, ao abandonar o checkout sem pagar.

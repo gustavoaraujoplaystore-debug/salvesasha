@@ -1,5 +1,11 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type PointerEvent,
+} from "react";
 import { useServerFn } from "@tanstack/react-start";
 import {
   Activity,
@@ -10,6 +16,7 @@ import {
   LockKeyhole,
   MapPin,
   MessageCircle,
+  MoveHorizontal,
   ShieldCheck,
 } from "lucide-react";
 import { doarCartao } from "@/lib/pagamentos.functions";
@@ -84,6 +91,8 @@ function Doacao() {
   const [carregando, setCarregando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [fotoAtual, setFotoAtual] = useState(0);
+  const [deslocamentoFoto, setDeslocamentoFoto] = useState(0);
+  const [arrastandoFoto, setArrastandoFoto] = useState(false);
   const [copiado, setCopiado] = useState(false);
   const [erroCopia, setErroCopia] = useState(false);
   const navigate = useNavigate();
@@ -95,6 +104,7 @@ function Doacao() {
     totalCentavos: number;
   } | null>(null);
   const cartaoRef = useRef<HTMLElement>(null);
+  const arrastoFotoRef = useRef<{ pointerId: number; inicioX: number } | null>(null);
 
   useEffect(() => {
     const idiomaAnterior = document.documentElement.lang;
@@ -113,6 +123,56 @@ function Doacao() {
   const valorUsd = usarOutro ? Math.max(0, Number(outro.replace(",", ".")) || 0) : valor;
   const valorCentavosUsd = Math.round(valorUsd * 100);
   const fotoSelecionada = fotos[fotoAtual] ?? fotos[0]!;
+
+  function aoIniciarArrasto(evento: PointerEvent<HTMLDivElement>) {
+    if (evento.pointerType === "mouse" && evento.button !== 0) return;
+    if ((evento.target as HTMLElement).closest("button")) return;
+
+    arrastoFotoRef.current = { pointerId: evento.pointerId, inicioX: evento.clientX };
+    evento.currentTarget.setPointerCapture(evento.pointerId);
+    setDeslocamentoFoto(0);
+    setArrastandoFoto(true);
+  }
+
+  function aoMoverFoto(evento: PointerEvent<HTMLDivElement>) {
+    const arrasto = arrastoFotoRef.current;
+    if (!arrasto || arrasto.pointerId !== evento.pointerId) return;
+
+    const distancia = evento.clientX - arrasto.inicioX;
+    const estaNoLimite =
+      (fotoAtual === 0 && distancia > 0) ||
+      (fotoAtual === fotos.length - 1 && distancia < 0);
+    setDeslocamentoFoto(estaNoLimite ? distancia * 0.25 : distancia);
+  }
+
+  function aoSoltarFoto(evento: PointerEvent<HTMLDivElement>, cancelado = false) {
+    const arrasto = arrastoFotoRef.current;
+    if (!arrasto || arrasto.pointerId !== evento.pointerId) return;
+
+    const distancia = cancelado ? 0 : evento.clientX - arrasto.inicioX;
+    const limiar = Math.max(40, Math.min(80, evento.currentTarget.clientWidth * 0.18));
+    arrastoFotoRef.current = null;
+    setArrastandoFoto(false);
+    setDeslocamentoFoto(0);
+
+    if (Math.abs(distancia) >= limiar) {
+      setFotoAtual((atual) =>
+        Math.max(0, Math.min(fotos.length - 1, atual + (distancia < 0 ? 1 : -1))),
+      );
+    }
+
+    if (evento.currentTarget.hasPointerCapture(evento.pointerId)) {
+      evento.currentTarget.releasePointerCapture(evento.pointerId);
+    }
+  }
+
+  function aoUsarTecladoNaGaleria(evento: KeyboardEvent<HTMLDivElement>) {
+    if (evento.key !== "ArrowLeft" && evento.key !== "ArrowRight") return;
+    evento.preventDefault();
+    setFotoAtual((atual) =>
+      Math.max(0, Math.min(fotos.length - 1, atual + (evento.key === "ArrowRight" ? 1 : -1))),
+    );
+  }
 
   async function doar() {
     setErro(null);
@@ -191,19 +251,40 @@ function Doacao() {
       <main>
         <div className="mx-auto max-w-md px-4 pb-12 pt-5">
           <section aria-label="Fotografias da Scarlett">
-            <div className="relative aspect-[0.95] overflow-hidden rounded-2xl bg-muted shadow-sm">
-              <img
-                src={fotoSelecionada.imagem.url}
-                alt=""
-                aria-hidden="true"
-                className="absolute inset-0 h-full w-full scale-110 object-cover opacity-70 blur-2xl"
-              />
-              <img
-                key={fotoSelecionada.imagem.url}
-                src={fotoSelecionada.imagem.url}
-                alt={fotoSelecionada.alt}
-                className="relative h-full w-full object-contain"
-              />
+            <div
+              role="region"
+              aria-roledescription="carrossel"
+              aria-label="Fotografias da Scarlett. Arrasta para os lados ou usa as setas do teclado para trocar."
+              tabIndex={0}
+              onPointerDown={aoIniciarArrasto}
+              onPointerMove={aoMoverFoto}
+              onPointerUp={aoSoltarFoto}
+              onPointerCancel={(evento) => aoSoltarFoto(evento, true)}
+              onKeyDown={aoUsarTecladoNaGaleria}
+              className="relative aspect-[0.95] cursor-grab touch-pan-y select-none overflow-hidden rounded-2xl bg-muted shadow-sm outline-offset-4 active:cursor-grabbing"
+            >
+              <div
+                className={`absolute inset-0 ${arrastandoFoto ? "" : "transition-transform duration-200 ease-out"}`}
+                style={{ transform: `translateX(${deslocamentoFoto}px)` }}
+              >
+                <img
+                  src={fotoSelecionada.imagem.url}
+                  alt=""
+                  aria-hidden="true"
+                  draggable={false}
+                  className="absolute inset-0 h-full w-full scale-110 object-cover opacity-70 blur-2xl"
+                />
+                <img
+                  key={fotoSelecionada.imagem.url}
+                  src={fotoSelecionada.imagem.url}
+                  alt={fotoSelecionada.alt}
+                  draggable={false}
+                  className="relative h-full w-full object-contain"
+                />
+              </div>
+              <p aria-live="polite" className="sr-only">
+                Fotografia {fotoAtual + 1} de {fotos.length}: {fotoSelecionada.alt}
+              </p>
               <div className="absolute inset-x-0 bottom-3 flex justify-center gap-1.5">
                 {fotos.map((foto, indice) => (
                   <button
@@ -219,6 +300,10 @@ function Doacao() {
                 ))}
               </div>
             </div>
+            <p className="mt-3 flex items-center justify-center gap-1.5 text-xs text-muted-foreground">
+              <MoveHorizontal className="size-4" aria-hidden="true" />
+              Arrasta a fotografia para o lado para veres mais
+            </p>
             <div className="mt-2 flex gap-2 overflow-x-auto pb-2">
               {fotos.map((foto, indice) => (
                 <button

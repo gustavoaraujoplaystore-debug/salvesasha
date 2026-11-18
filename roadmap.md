@@ -6,3 +6,4 @@
 - [x] Traduzir toda a página e o checkout para português de Portugal.
 - [x] Corrigir o nome para Scarlett e ajustar os pronomes para o feminino.
 - [x] Verificar a página no navegador e salvar as alterações no projeto.
+- [x] Permitir arrastar a fotografia principal para os lados para trocar de imagem, com dedo, rato ou setas do teclado.

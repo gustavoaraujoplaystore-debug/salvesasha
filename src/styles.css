@@ -192,6 +192,19 @@
   animation: rise 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
+@keyframes foto-fundo {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 0.55;
+  }
+}
+
+@utility animate-foto-fundo {
+  animation: foto-fundo 0.5s ease-out both;
+}
+
 @keyframes cadeado-balanca {
   0%,
   70%,
@@ -220,5 +233,10 @@
 @media (prefers-reduced-motion: reduce) {
   .cadeado-anim {
     animation: none;
+  }
+
+  .animate-foto-fundo {
+    animation: none;
+    opacity: 0.55;
   }
 }

@@ -97,6 +97,8 @@ function Doacao() {
   const [carregando, setCarregando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [fotoAtual, setFotoAtual] = useState(0);
+  const [fundoAnterior, setFundoAnterior] = useState(0);
+  const fotoAtualRef = useRef(0);
   const [copiado, setCopiado] = useState(false);
   const [erroCopia, setErroCopia] = useState(false);
   const [lembreteAberto, setLembreteAberto] = useState(false);
@@ -197,7 +199,13 @@ function Doacao() {
 
   useEffect(() => {
     if (!galeriaApi) return;
-    const atualizarFoto = () => setFotoAtual(galeriaApi.selectedScrollSnap());
+    const atualizarFoto = () => {
+      const nova = galeriaApi.selectedScrollSnap();
+      if (nova === fotoAtualRef.current) return;
+      setFundoAnterior(fotoAtualRef.current);
+      fotoAtualRef.current = nova;
+      setFotoAtual(nova);
+    };
     atualizarFoto();
     galeriaApi.on("select", atualizarFoto);
     galeriaApi.on("reInit", atualizarFoto);
@@ -315,9 +323,31 @@ function Doacao() {
               aria-label="Fotografias da Scarlett. Arrasta para os lados ou usa as setas do teclado para trocar."
               tabIndex={0}
               onKeyDown={aoUsarTecladoNaGaleria}
-              className="relative rounded-2xl bg-muted shadow-sm outline-offset-4"
+              className="relative overflow-hidden rounded-2xl bg-muted shadow-sm outline-offset-4"
             >
-              <div ref={galeriaRef} className="cursor-grab overflow-hidden rounded-2xl active:cursor-grabbing">
+              <img
+                key={`fundo-anterior-${fundoAnterior}`}
+                src={fotos[fundoAnterior]?.imagem.url ?? fotoSelecionada.imagem.url}
+                alt=""
+                aria-hidden="true"
+                draggable={false}
+                decoding="async"
+                className="pointer-events-none absolute inset-0 h-full w-full scale-150 object-cover opacity-55 blur-2xl"
+              />
+              <img
+                key={`fundo-atual-${fotoAtual}`}
+                src={fotoSelecionada.imagem.url}
+                alt=""
+                aria-hidden="true"
+                draggable={false}
+                decoding="async"
+                className="animate-foto-fundo pointer-events-none absolute inset-0 h-full w-full scale-150 object-cover blur-2xl"
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 bg-background/25"
+              />
+              <div ref={galeriaRef} className="relative cursor-grab overflow-hidden rounded-2xl active:cursor-grabbing">
                 <div className="flex touch-pan-y select-none [backface-visibility:hidden] [will-change:transform]">
                   {fotos.map((foto, indice) => (
                     <div

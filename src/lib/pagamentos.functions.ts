@@ -828,8 +828,8 @@ async function criarPedidoDoacao(data: z.infer<typeof doacaoInput>, metodo: "str
       status: "pending",
       metodo,
       produto: "doacao",
-      // Marca doações da página /donate, cobradas em USD.
-      itens: ["usd"],
+      // Marca doações da página /donate, cobradas em EUR.
+      itens: ["eur"],
       upsell: null,
       preco_principal: 0,
       contribuicao: data.valorCentavos,
@@ -866,7 +866,7 @@ export const doarCartao = createServerFn({ method: "POST" })
     const pedidoId = await criarPedidoDoacao(data, "stripe");
     const intent = await stripe.paymentIntents.create({
       amount: data.valorCentavos,
-      currency: "usd",
+      currency: "eur",
       ...(data.email ? { receipt_email: data.email.toLowerCase().trim() } : {}),
       description: "21 Dias com Deus",
       automatic_payment_methods: { enabled: true, allow_redirects: "never" },

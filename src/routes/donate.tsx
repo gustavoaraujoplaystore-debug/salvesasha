@@ -63,7 +63,8 @@ export const Route = createFileRoute("/donate")({
   component: Doacao,
 });
 
-const valoresUsd = [30, 50, 100, 200];
+const valoresUsd = [10, 25, 50, 100];
+const TAXA_CARTAO = 2;
 const LINK_DOACAO = "https://www.21diascomdeus.life/donate";
 const CHAVE_LEMBRETE = "scarlett:lembrete-donativo-visto";
 const CHAVE_SAIDA_CHECKOUT = "scarlett:saida-checkout";
@@ -84,14 +85,15 @@ const fotos = [
 ];
 
 function usd(v: number) {
-  return v.toLocaleString("pt-PT", { style: "currency", currency: "USD" });
+  return v.toLocaleString("pt-PT", { style: "currency", currency: "EUR" });
 }
 
 function Doacao() {
   const [nome, setNome] = useState("");
-  const [valor, setValor] = useState(30);
+  const [valor, setValor] = useState(25);
   const [outro, setOutro] = useState("");
   const [usarOutro, setUsarOutro] = useState(false);
+  const [cobrirTaxas, setCobrirTaxas] = useState(true);
   const [carregando, setCarregando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [fotoAtual, setFotoAtual] = useState(0);
@@ -209,7 +211,8 @@ function Doacao() {
     }
   }, [cartao]);
 
-  const valorUsd = usarOutro ? Math.max(0, Number(outro.replace(",", ".")) || 0) : valor;
+  const valorEscolhido = usarOutro ? Math.max(0, Number(outro.replace(",", ".")) || 0) : valor;
+  const valorUsd = valorEscolhido + (cobrirTaxas ? TAXA_CARTAO : 0);
   const valorCentavosUsd = Math.round(valorUsd * 100);
   const fotoSelecionada = fotos[fotoAtual] ?? fotos[0]!;
 
@@ -229,14 +232,14 @@ function Doacao() {
 
   async function doar() {
     setErro(null);
-    if (valorUsd < 30) {
-      setErro("Escolhe um valor de pelo menos 30 dólares americanos.");
+    if (valorEscolhido < 1) {
+      setErro("Escolhe o valor do teu donativo.");
       return;
     }
     setCarregando(true);
     const fb = getFbCookies();
     trackPixelUnico("InitiateCheckout", `21-dias-com-deus:${valorUsd.toFixed(2)}`, {
-      currency: "USD",
+      currency: "EUR",
       value: Number(valorUsd.toFixed(2)),
       content_type: "product",
       content_ids: ["21-dias-com-deus"],
@@ -472,21 +475,34 @@ function Doacao() {
                 </button>
                 {usarOutro ? (
                   <label className="mt-3 block text-left text-xs font-bold">
-                    Valor em dólares americanos
+                    Valor em euros
                     <span className="relative mt-1.5 block">
-                      <span className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground">$</span>
+                      <span className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground">€</span>
                       <input
                         inputMode="decimal"
                         autoFocus
                         value={outro}
                         onChange={(e) => setOutro(e.target.value)}
-                        placeholder="Mínimo de 30,00"
-                        aria-label="Valor personalizado do donativo em dólares americanos"
+                        placeholder="0,00"
+                        aria-label="Valor personalizado do donativo em euros"
                         className="w-full rounded-xl border border-input bg-card py-3 pl-8 pr-4"
                       />
                     </span>
                   </label>
                 ) : null}
+
+                <label className="mt-4 flex cursor-pointer items-start gap-3 rounded-xl border border-input bg-cause-soft/50 p-3 text-left text-xs">
+                  <input
+                    type="checkbox"
+                    checked={cobrirTaxas}
+                    onChange={(e) => setCobrirTaxas(e.target.checked)}
+                    className="mt-0.5 size-4 shrink-0 accent-[var(--cause)]"
+                  />
+                  <span>
+                    <strong>Adicionar {usd(TAXA_CARTAO)} para cobrir as taxas do cartão</strong>
+                    <span className="block text-muted-foreground">Assim todo o teu donativo chega à Scarlett.</span>
+                  </span>
+                </label>
 
                 <label className="mt-5 block text-left text-xs font-extrabold">
                   Nome (opcional)
@@ -518,7 +534,7 @@ function Doacao() {
                 </button>
                 <p className="mt-3 flex items-start justify-center gap-1.5 text-center text-[11px] leading-5 text-muted-foreground">
                   <LockKeyhole className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
-                  Pagamento seguro por cartão, em dólares americanos (USD), processado pela Stripe sem saíres desta página.
+                  Pagamento seguro por cartão, em euros (EUR), processado pela Stripe sem saíres desta página.
                 </p>
               </div>
             )}
@@ -601,7 +617,7 @@ function Doacao() {
               a terapia das cicatrizes e novas operações à medida que ela cresce. Essa parte ainda tem de ser paga.
             </p>
             <div className="mt-7 rounded-2xl bg-cause-info p-5 text-sm font-semibold leading-6">
-              Cada donativo, a partir de 30 dólares, ajuda a fazer avançar a recuperação da Scarlett.
+              Cada donativo, de qualquer valor, ajuda a fazer avançar a recuperação da Scarlett.
             </div>
           </section>
 
@@ -761,7 +777,7 @@ function Doacao() {
           Donativos voluntários para a recuperação da Scarlett
         </div>
         <p className="mx-auto mt-2 max-w-sm text-[11px] leading-5 text-muted-foreground">
-          Pagamentos seguros por cartão, processados pela Stripe em dólares americanos. Este donativo é independente de qualquer compra de produtos.
+          Pagamentos seguros por cartão, processados pela Stripe em euros. Este donativo é independente de qualquer compra de produtos.
         </p>
         <div className="mt-5 flex items-center justify-center gap-4 text-muted-foreground" aria-hidden="true">
           <Activity className="size-4" />

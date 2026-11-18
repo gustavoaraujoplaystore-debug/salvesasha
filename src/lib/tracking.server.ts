@@ -53,7 +53,7 @@ function nomeSeparado(nome: string | null) {
 async function enviarMetaPurchase(pedido: PedidoTracking) {
   // Doações (página do Nepal) vão para o pixel exclusivo; o resto usa o pixel principal.
   const ehDoacao = pedido.produto === "doacao";
-  const emUsd = ehDoacao && (pedido.itens ?? []).includes("usd");
+  const moedaDoacao = ehDoacao && (pedido.itens ?? []).includes("eur") ? "EUR" : ehDoacao && (pedido.itens ?? []).includes("usd") ? "USD" : "BRL";
   const pixelId = ehDoacao
     ? (process.env["META_PIXEL_ID_NEPAL"] ?? "3664555160372281")
     : process.env["META_PIXEL_ID"];
@@ -82,7 +82,7 @@ async function enviarMetaPurchase(pedido: PedidoTracking) {
         action_source: "website",
         user_data: userData,
         custom_data: {
-          currency: "BRL",
+          currency: moedaDoacao,
           value: Number((pedido.total / 100).toFixed(2)),
           content_type: "product",
           content_ids: [ehDoacao ? "21-dias-com-deus" : pedido.produto, ...(pedido.upsell ? [pedido.upsell] : [])],
@@ -110,11 +110,11 @@ async function enviarUtmify(pedidoOriginal: PedidoTracking, status: "waiting_pay
   if (!token) return false;
   // Doações (/donate) são cobradas em USD; a Utmify trabalha em BRL (taxa fixa de exibição 5,5).
   const pedido: PedidoTracking =
-    pedidoOriginal.produto === "doacao" && (pedidoOriginal.itens ?? []).includes("usd")
+    pedidoOriginal.produto === "doacao" && ((pedidoOriginal.itens ?? []).includes("usd") || (pedidoOriginal.itens ?? []).includes("eur"))
       ? {
           ...pedidoOriginal,
-          total: Math.round(pedidoOriginal.total * 5.5),
-          contribuicao: Math.round((pedidoOriginal.contribuicao ?? 0) * 5.5),
+          total: Math.round(pedidoOriginal.total * ((pedidoOriginal.itens ?? []).includes("eur") ? 6 : 5.5)),
+          contribuicao: Math.round((pedidoOriginal.contribuicao ?? 0) * ((pedidoOriginal.itens ?? []).includes("eur") ? 6 : 5.5)),
         }
       : pedidoOriginal;
 

@@ -63,7 +63,7 @@ export const Route = createFileRoute("/donate")({
   component: Doacao,
 });
 
-const valoresUsd = [10, 25, 50, 100];
+const valoresUsd = [15, 25, 50, 100];
 const TAXA_CARTAO = 2;
 const LINK_DOACAO = "https://www.21diascomdeus.life/donate";
 const CHAVE_LEMBRETE = "scarlett:lembrete-donativo-visto";

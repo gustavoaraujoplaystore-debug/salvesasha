@@ -64,7 +64,7 @@ export const Route = createFileRoute("/donate")({
 });
 
 const valoresUsd = [15, 25, 50, 100];
-const TAXA_CARTAO = 5;
+const TAXA_CARTAO = 4.99;
 // Números da campanha, atualizados à mão à medida que a meta avança.
 const ANGIARIADO = 1131;
 const META = 2200;

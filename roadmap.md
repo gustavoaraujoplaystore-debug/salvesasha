@@ -11,4 +11,4 @@
 - [x] Substituir o arraste manual por um carrossel estável, suave e sem trocas incorretas de fotografia.
 - [x] Criar a tela da imagem enviada após 5 segundos de navegação e ao abandonar o checkout.
 - [x] Unir a barra da meta ao cartão de donativo no estilo da referência enviada.
-- [x] Alterar a taxa opcional do cartão de 2 € para exatamente 5 €, sem usar 4,99 €.
+- [x] Alterar a taxa opcional do cartão para 4,99 €, conforme a escolha mais recente.

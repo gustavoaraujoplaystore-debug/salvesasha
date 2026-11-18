@@ -8,3 +8,5 @@
 - [x] Verificar a página no navegador e salvar as alterações no projeto.
 - [x] Permitir arrastar a fotografia principal para os lados para trocar de imagem, com dedo, rato ou setas do teclado.
 - [x] Esconder a barra de rolagem horizontal das miniaturas sem impedir o deslize.
+- [x] Substituir o arraste manual por um carrossel estável, suave e sem trocas incorretas de fotografia.
+- [x] Criar a tela da imagem enviada após 5 segundos de navegação e ao abandonar o checkout.

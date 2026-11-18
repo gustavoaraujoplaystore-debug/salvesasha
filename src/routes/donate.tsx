@@ -1,12 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import {
-  useEffect,
-  useRef,
-  useState,
-  type KeyboardEvent,
-  type PointerEvent,
-} from "react";
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useServerFn } from "@tanstack/react-start";
+import useEmblaCarousel from "embla-carousel-react";
 import {
   Activity,
   Check,
@@ -29,6 +24,13 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import yuriiSmile from "@/assets/yurii-smile.webp.asset.json";
 import yuriiRedShirt from "@/assets/yurii-red-shirt.jpg.asset.json";
 import yuriiBlackShirt from "@/assets/yurii-black-shirt.jpg.asset.json";
@@ -63,6 +65,8 @@ export const Route = createFileRoute("/donate")({
 
 const valoresUsd = [30, 50, 100, 200];
 const LINK_DOACAO = "https://www.21diascomdeus.life/donate";
+const CHAVE_LEMBRETE = "scarlett:lembrete-donativo-visto";
+const CHAVE_SAIDA_CHECKOUT = "scarlett:saida-checkout";
 const LINK_WHATSAPP = `https://wa.me/?text=${encodeURIComponent(
   `Vê a história da Scarlett e ajuda se puderes: ${LINK_DOACAO}`,
 )}`;
@@ -91,10 +95,9 @@ function Doacao() {
   const [carregando, setCarregando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [fotoAtual, setFotoAtual] = useState(0);
-  const [deslocamentoFoto, setDeslocamentoFoto] = useState(0);
-  const [arrastandoFoto, setArrastandoFoto] = useState(false);
   const [copiado, setCopiado] = useState(false);
   const [erroCopia, setErroCopia] = useState(false);
+  const [lembreteAberto, setLembreteAberto] = useState(false);
   const navigate = useNavigate();
   const fnCartao = useServerFn(doarCartao);
   const [cartao, setCartao] = useState<{
@@ -104,7 +107,27 @@ function Doacao() {
     totalCentavos: number;
   } | null>(null);
   const cartaoRef = useRef<HTMLElement>(null);
-  const arrastoFotoRef = useRef<{ pointerId: number; inicioX: number } | null>(null);
+  const lembreteMostradoRef = useRef(false);
+  const pagamentoConcluidoRef = useRef(false);
+  const [galeriaRef, galeriaApi] = useEmblaCarousel({
+    align: "start",
+    containScroll: "trimSnaps",
+  });
+
+  const mostrarLembrete = useCallback(() => {
+    if (lembreteMostradoRef.current || pagamentoConcluidoRef.current) return;
+    try {
+      if (window.sessionStorage.getItem(CHAVE_LEMBRETE)) {
+        lembreteMostradoRef.current = true;
+        return;
+      }
+      window.sessionStorage.setItem(CHAVE_LEMBRETE, "1");
+    } catch {
+      // O lembrete também funciona quando o armazenamento do navegador está bloqueado.
+    }
+    lembreteMostradoRef.current = true;
+    setLembreteAberto(true);
+  }, []);
 
   useEffect(() => {
     const idiomaAnterior = document.documentElement.lang;
@@ -113,6 +136,72 @@ function Doacao() {
       document.documentElement.lang = idiomaAnterior;
     };
   }, []);
+
+  useEffect(() => {
+    try {
+      if (window.sessionStorage.getItem(CHAVE_SAIDA_CHECKOUT)) {
+        window.sessionStorage.removeItem(CHAVE_SAIDA_CHECKOUT);
+        mostrarLembrete();
+      }
+    } catch {
+      // Não impede a página de abrir se o armazenamento estiver indisponível.
+    }
+
+    const temporizador = window.setTimeout(() => {
+      if (!cartao) mostrarLembrete();
+    }, 5000);
+
+    const marcarSaidaDoCheckout = () => {
+      if (!cartao || pagamentoConcluidoRef.current) return;
+      try {
+        window.sessionStorage.setItem(CHAVE_SAIDA_CHECKOUT, "1");
+      } catch {
+        // A saída com o rato e o regresso à aba continuam cobertos sem armazenamento.
+      }
+    };
+
+    const aoMudarVisibilidade = () => {
+      if (document.visibilityState === "hidden") {
+        marcarSaidaDoCheckout();
+        return;
+      }
+      if (!cartao) return;
+      try {
+        if (window.sessionStorage.getItem(CHAVE_SAIDA_CHECKOUT)) {
+          window.sessionStorage.removeItem(CHAVE_SAIDA_CHECKOUT);
+          mostrarLembrete();
+        }
+      } catch {
+        mostrarLembrete();
+      }
+    };
+
+    const aoSairComRato = (evento: MouseEvent) => {
+      if (cartao && evento.clientY <= 0) mostrarLembrete();
+    };
+
+    document.addEventListener("visibilitychange", aoMudarVisibilidade);
+    document.documentElement.addEventListener("mouseleave", aoSairComRato);
+    window.addEventListener("pagehide", marcarSaidaDoCheckout);
+    return () => {
+      window.clearTimeout(temporizador);
+      document.removeEventListener("visibilitychange", aoMudarVisibilidade);
+      document.documentElement.removeEventListener("mouseleave", aoSairComRato);
+      window.removeEventListener("pagehide", marcarSaidaDoCheckout);
+    };
+  }, [cartao, mostrarLembrete]);
+
+  useEffect(() => {
+    if (!galeriaApi) return;
+    const atualizarFoto = () => setFotoAtual(galeriaApi.selectedScrollSnap());
+    atualizarFoto();
+    galeriaApi.on("select", atualizarFoto);
+    galeriaApi.on("reInit", atualizarFoto);
+    return () => {
+      galeriaApi.off("select", atualizarFoto);
+      galeriaApi.off("reInit", atualizarFoto);
+    };
+  }, [galeriaApi]);
 
   useEffect(() => {
     if (cartao) {
@@ -124,54 +213,18 @@ function Doacao() {
   const valorCentavosUsd = Math.round(valorUsd * 100);
   const fotoSelecionada = fotos[fotoAtual] ?? fotos[0]!;
 
-  function aoIniciarArrasto(evento: PointerEvent<HTMLDivElement>) {
-    if (evento.pointerType === "mouse" && evento.button !== 0) return;
-    if ((evento.target as HTMLElement).closest("button")) return;
-
-    arrastoFotoRef.current = { pointerId: evento.pointerId, inicioX: evento.clientX };
-    evento.currentTarget.setPointerCapture(evento.pointerId);
-    setDeslocamentoFoto(0);
-    setArrastandoFoto(true);
-  }
-
-  function aoMoverFoto(evento: PointerEvent<HTMLDivElement>) {
-    const arrasto = arrastoFotoRef.current;
-    if (!arrasto || arrasto.pointerId !== evento.pointerId) return;
-
-    const distancia = evento.clientX - arrasto.inicioX;
-    const estaNoLimite =
-      (fotoAtual === 0 && distancia > 0) ||
-      (fotoAtual === fotos.length - 1 && distancia < 0);
-    setDeslocamentoFoto(estaNoLimite ? distancia * 0.25 : distancia);
-  }
-
-  function aoSoltarFoto(evento: PointerEvent<HTMLDivElement>, cancelado = false) {
-    const arrasto = arrastoFotoRef.current;
-    if (!arrasto || arrasto.pointerId !== evento.pointerId) return;
-
-    const distancia = cancelado ? 0 : evento.clientX - arrasto.inicioX;
-    const limiar = Math.max(40, Math.min(80, evento.currentTarget.clientWidth * 0.18));
-    arrastoFotoRef.current = null;
-    setArrastandoFoto(false);
-    setDeslocamentoFoto(0);
-
-    if (Math.abs(distancia) >= limiar) {
-      setFotoAtual((atual) =>
-        Math.max(0, Math.min(fotos.length - 1, atual + (distancia < 0 ? 1 : -1))),
-      );
-    }
-
-    if (evento.currentTarget.hasPointerCapture(evento.pointerId)) {
-      evento.currentTarget.releasePointerCapture(evento.pointerId);
-    }
+  function escolherFoto(indice: number) {
+    galeriaApi?.scrollTo(indice);
   }
 
   function aoUsarTecladoNaGaleria(evento: KeyboardEvent<HTMLDivElement>) {
     if (evento.key !== "ArrowLeft" && evento.key !== "ArrowRight") return;
     evento.preventDefault();
-    setFotoAtual((atual) =>
-      Math.max(0, Math.min(fotos.length - 1, atual + (evento.key === "ArrowRight" ? 1 : -1))),
-    );
+    if (evento.key === "ArrowRight") {
+      galeriaApi?.scrollNext();
+    } else {
+      galeriaApi?.scrollPrev();
+    }
   }
 
   async function doar() {
@@ -256,43 +309,48 @@ function Doacao() {
               aria-roledescription="carrossel"
               aria-label="Fotografias da Scarlett. Arrasta para os lados ou usa as setas do teclado para trocar."
               tabIndex={0}
-              onPointerDown={aoIniciarArrasto}
-              onPointerMove={aoMoverFoto}
-              onPointerUp={aoSoltarFoto}
-              onPointerCancel={(evento) => aoSoltarFoto(evento, true)}
               onKeyDown={aoUsarTecladoNaGaleria}
-              className="relative aspect-[0.95] cursor-grab touch-pan-y select-none overflow-hidden rounded-2xl bg-muted shadow-sm outline-offset-4 active:cursor-grabbing"
+              className="relative rounded-2xl bg-muted shadow-sm outline-offset-4"
             >
-              <div
-                className={`absolute inset-0 ${arrastandoFoto ? "" : "transition-transform duration-200 ease-out"}`}
-                style={{ transform: `translateX(${deslocamentoFoto}px)` }}
-              >
-                <img
-                  src={fotoSelecionada.imagem.url}
-                  alt=""
-                  aria-hidden="true"
-                  draggable={false}
-                  className="absolute inset-0 h-full w-full scale-110 object-cover opacity-70 blur-2xl"
-                />
-                <img
-                  key={fotoSelecionada.imagem.url}
-                  src={fotoSelecionada.imagem.url}
-                  alt={fotoSelecionada.alt}
-                  draggable={false}
-                  className="relative h-full w-full object-contain"
-                />
+              <div ref={galeriaRef} className="cursor-grab overflow-hidden rounded-2xl active:cursor-grabbing">
+                <div className="flex touch-pan-y select-none">
+                  {fotos.map((foto, indice) => (
+                    <div
+                      key={foto.imagem.url}
+                      role="group"
+                      aria-roledescription="fotografia"
+                      aria-label={`${indice + 1} de ${fotos.length}`}
+                      aria-hidden={fotoAtual !== indice}
+                      className="relative aspect-[0.95] min-w-0 flex-[0_0_100%] overflow-hidden"
+                    >
+                      <img
+                        src={foto.imagem.url}
+                        alt=""
+                        aria-hidden="true"
+                        draggable={false}
+                        className="absolute inset-0 h-full w-full scale-110 object-cover opacity-70 blur-2xl"
+                      />
+                      <img
+                        src={foto.imagem.url}
+                        alt={foto.alt}
+                        draggable={false}
+                        className="absolute inset-0 h-full w-full object-contain"
+                      />
+                    </div>
+                  ))}
+                </div>
               </div>
               <p aria-live="polite" className="sr-only">
                 Fotografia {fotoAtual + 1} de {fotos.length}: {fotoSelecionada.alt}
               </p>
-              <div className="absolute inset-x-0 bottom-3 flex justify-center gap-1.5">
+              <div className="absolute inset-x-0 bottom-3 z-10 flex justify-center gap-1.5">
                 {fotos.map((foto, indice) => (
                   <button
                     key={foto.imagem.url}
                     type="button"
                     aria-label={`Mostrar fotografia ${indice + 1}`}
                     aria-pressed={fotoAtual === indice}
-                    onClick={() => setFotoAtual(indice)}
+                    onClick={() => escolherFoto(indice)}
                     className={`h-1.5 rounded-full shadow-sm transition-all ${
                       fotoAtual === indice ? "w-5 bg-card" : "w-1.5 bg-card/60"
                     }`}
@@ -311,7 +369,7 @@ function Doacao() {
                   type="button"
                   aria-label={`Abrir fotografia ${indice + 1}`}
                   aria-pressed={fotoAtual === indice}
-                  onClick={() => setFotoAtual(indice)}
+                  onClick={() => escolherFoto(indice)}
                   className={`aspect-square w-20 shrink-0 overflow-hidden rounded-lg border-2 transition ${
                     fotoAtual === indice ? "border-cause" : "border-transparent opacity-75"
                   }`}
@@ -364,9 +422,13 @@ function Doacao() {
                   variant="cause"
                   valorFormatado={usd(cartao.totalCentavos / 100)}
                   onPago={(pedidoId) => {
+                    pagamentoConcluidoRef.current = true;
                     void navigate({ to: "/obrigado", search: { pedido: pedidoId } });
                   }}
-                  onVoltar={() => setCartao(null)}
+                  onVoltar={() => {
+                    setCartao(null);
+                    mostrarLembrete();
+                  }}
                 />
               </div>
             ) : (
@@ -663,6 +725,35 @@ function Doacao() {
           </a>
         </section>
       </main>
+
+      <Dialog open={lembreteAberto} onOpenChange={setLembreteAberto}>
+        <DialogContent className="w-[calc(100%-2rem)] max-w-sm gap-0 rounded-3xl border-0 bg-card px-6 pb-5 pt-8 text-center shadow-2xl">
+          <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-cause-soft">
+            <Heart className="size-6 fill-cause text-cause" aria-hidden="true" />
+          </div>
+          <DialogTitle className="mt-4 text-xl font-extrabold tracking-tight">
+            Espera um momento...
+          </DialogTitle>
+          <DialogDescription className="mt-2 text-sm leading-6">
+            <span className="block">Não podes dar muito? Não faz mal.</span>
+            <strong className="mt-1 block font-semibold text-foreground">
+              Qualquer valor ajuda a mudar a vida da Scarlett.
+            </strong>
+          </DialogDescription>
+          <DialogClose asChild>
+            <a
+              href="#donation-card"
+              className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-full bg-cause px-5 py-3.5 text-sm font-extrabold text-cause-foreground shadow-md transition hover:opacity-90"
+            >
+              <Heart className="size-4 fill-current" aria-hidden="true" />
+              Doa o que puderes
+            </a>
+          </DialogClose>
+          <DialogClose className="mx-auto mt-4 text-xs text-muted-foreground underline underline-offset-4 transition hover:text-foreground">
+            Não, obrigado
+          </DialogClose>
+        </DialogContent>
+      </Dialog>
 
       <footer className="px-5 py-8 text-center">
         <div className="mx-auto flex max-w-md items-center justify-center gap-2 text-xs font-bold">

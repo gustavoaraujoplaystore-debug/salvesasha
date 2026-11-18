@@ -15,17 +15,21 @@ type Props = {
   pedidoId: string;
   totalCentavos: number;
   email?: string;
-  lang?: "pt" | "en";
+  lang?: "pt" | "pt-PT" | "en";
   valorFormatado?: string;
+  variant?: "default" | "cause";
   onPago: (pedidoId: string) => void;
   onVoltar: () => void;
 };
 
 export function CartaoForm(props: Props) {
   const stripePromise = useMemo(
-    () => loadStripe(props.publishableKey, { locale: props.lang === "en" ? "en" : "pt-BR" }),
+    () => loadStripe(props.publishableKey, {
+      locale: props.lang === "en" ? "en" : props.lang === "pt-PT" ? "pt" : "pt-BR",
+    }),
     [props.publishableKey, props.lang],
   );
+  const causa = props.variant === "cause";
 
   return (
     <Elements
@@ -35,17 +39,19 @@ export function CartaoForm(props: Props) {
         appearance: {
           theme: "flat",
           variables: {
-            colorPrimary: "#1b2c54",
+            colorPrimary: causa ? "#e71d63" : "#1b2c54",
             colorBackground: "#ffffff",
             colorText: "#1f2530",
             colorDanger: "#b3261e",
-            fontFamily: "Karla, ui-sans-serif, system-ui",
+            fontFamily: causa ? "Nunito Sans, ui-sans-serif, system-ui" : "Karla, ui-sans-serif, system-ui",
             borderRadius: "10px",
             spacingUnit: "4px",
           },
           rules: {
             ".Input": { border: "1px solid #e2ddd2", boxShadow: "none", padding: "12px" },
-            ".Input:focus": { border: "1px solid #c9a227", boxShadow: "0 0 0 3px rgba(201,162,39,.15)" },
+            ".Input:focus": causa
+              ? { border: "1px solid #e71d63", boxShadow: "0 0 0 3px rgba(231,29,99,.15)" }
+              : { border: "1px solid #c9a227", boxShadow: "0 0 0 3px rgba(201,162,39,.15)" },
             ".Label": { fontWeight: "600", color: "#4a5160" },
           },
         },
@@ -56,8 +62,9 @@ export function CartaoForm(props: Props) {
   );
 }
 
-function FormularioInterno({ totalCentavos, email, pedidoId, onPago, onVoltar, lang, valorFormatado }: Props) {
+function FormularioInterno({ totalCentavos, email, pedidoId, onPago, onVoltar, lang, valorFormatado, variant }: Props) {
   const en = lang === "en";
+  const ptPT = lang === "pt-PT";
   const valor = valorFormatado ?? brl(totalCentavos / 100);
   const stripe = useStripe();
   const elements = useElements();
@@ -91,11 +98,15 @@ function FormularioInterno({ totalCentavos, email, pedidoId, onPago, onVoltar, l
       onPago(pedidoId);
       return;
     }
-    setErro(en ? "Payment not confirmed. Please try again." : "Pagamento não confirmado. Tente novamente ou use Pix.");
+    setErro(
+      en
+        ? "Payment not confirmed. Please try again."
+        : ptPT
+          ? "Pagamento não confirmado. Tenta novamente."
+          : "Pagamento não confirmado. Tente novamente ou use Pix.",
+    );
     setCarregando(false);
   }
-
-
 
   async function confirmar(e: React.FormEvent) {
     e.preventDefault();
@@ -123,27 +134,28 @@ function FormularioInterno({ totalCentavos, email, pedidoId, onPago, onVoltar, l
 
         <div className="flex items-center gap-3 text-xs text-muted-foreground">
           <span className="h-px flex-1 bg-border" />
-          {en ? "or pay with card" : "ou pague com cartão"}
+          {en ? "or pay with card" : ptPT ? "ou paga com cartão" : "ou pague com cartão"}
           <span className="h-px flex-1 bg-border" />
         </div>
       </div>
       <PaymentElement
         onReady={() => setPronto(true)}
-
         options={{
           layout: { type: "tabs", defaultCollapsed: false },
           fields: { billingDetails: { email: "never" } },
-          defaultValues: { billingDetails: { address: { country: en ? "US" : "BR" } } },
+          defaultValues: { billingDetails: { address: { country: en ? "US" : ptPT ? "PT" : "BR" } } },
         }}
       />
-      {erro ? <p className="text-sm text-red-600">{erro}</p> : null}
+      {erro ? <p className="text-sm text-destructive">{erro}</p> : null}
       <button
         type="submit"
         disabled={!stripe || !pronto || carregando}
-        className="w-full rounded-full bg-primary py-3.5 font-semibold text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+        className={`w-full rounded-full py-3.5 font-semibold transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60 ${
+          variant === "cause" ? "bg-cause text-cause-foreground" : "bg-primary text-primary-foreground"
+        }`}
       >
         {carregando
-          ? en ? "Processing..." : "Processando..."
+          ? en ? "Processing..." : ptPT ? "A processar..." : "Processando..."
           : en ? `Pay ${valor} by card` : `Pagar ${valor} com cartão`}
       </button>
       <button
@@ -156,7 +168,9 @@ function FormularioInterno({ totalCentavos, email, pedidoId, onPago, onVoltar, l
       <p className="text-center text-xs text-muted-foreground">
         {en
           ? "Payment encrypted and processed by Stripe. You never leave this site."
-          : "Pagamento criptografado e processado pela Stripe. Você não sai deste site."}
+          : ptPT
+            ? "Pagamento encriptado e processado pela Stripe. Não sais desta página."
+            : "Pagamento criptografado e processado pela Stripe. Você não sai deste site."}
       </p>
     </form>
   );

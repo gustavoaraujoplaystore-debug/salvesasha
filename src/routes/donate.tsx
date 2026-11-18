@@ -1,29 +1,51 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { SiteFooter, SiteHeader } from "@/components/site-chrome";
+import {
+  Activity,
+  Check,
+  Heart,
+  Home,
+  Link2,
+  LockKeyhole,
+  MapPin,
+  MessageCircle,
+  ShieldCheck,
+} from "lucide-react";
 import { doarCartao } from "@/lib/pagamentos.functions";
 import { CartaoForm } from "@/components/cartao-form";
 import { getFbCookies, trackPixelUnico } from "@/components/meta-pixel";
 import { lerUtms } from "@/lib/utm";
-import noah2 from "@/assets/noah-2.png.asset.json";
-import noah3 from "@/assets/noah-3.png.asset.json";
-import noah4 from "@/assets/noah-4.png.asset.json";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
+import yuriiSmile from "@/assets/yurii-smile.webp.asset.json";
+import yuriiRedShirt from "@/assets/yurii-red-shirt.jpg.asset.json";
+import yuriiBlackShirt from "@/assets/yurii-black-shirt.jpg.asset.json";
+import yuriiWheelchair from "@/assets/yurii-wheelchair.jpg.asset.json";
+import yuriiColorfulShirt from "@/assets/yurii-colorful-shirt.jpg.asset.json";
+import yuriiBluePajamas from "@/assets/yurii-blue-pajamas.jpg.asset.json";
+import yuriiHospital from "@/assets/yurii-hospital.jpg.asset.json";
+import yuriiGreenShirt from "@/assets/yurii-green-shirt.jpg.asset.json";
+import yuriiResting from "@/assets/yurii-resting.jpg.asset.json";
 
 export const Route = createFileRoute("/donate")({
   head: () => ({
     meta: [
-      { title: "Help Little Noah — Donate with Love" },
+      { title: "Apoio à Scarlett — Ajuda a Sua Recuperação" },
       {
         name: "description",
         content:
-          "Noah is 4 and depends on a home ICU and breathing support. Your voluntary donation helps his family care for him.",
+          "A Scarlett tem 5 anos e precisa de cuidados reconstrutivos e reabilitação. O teu donativo voluntário apoia a recuperação dela na Ucrânia.",
       },
-      { property: "og:title", content: "Help Little Noah 💛" },
+      { property: "og:title", content: "Ajuda a Scarlett a Sorrir Sem Dor" },
       {
         property: "og:description",
         content:
-          "Every donation helps Noah's family keep his home ICU, breathing support and care going.",
+          "A primeira operação é gratuita, mas a recuperação da Scarlett não. O teu donativo ajuda com tratamentos, reabilitação e cuidados das feridas.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -33,9 +55,25 @@ export const Route = createFileRoute("/donate")({
 });
 
 const valoresUsd = [30, 50, 100, 200];
+const LINK_DOACAO = "https://www.21diascomdeus.life/donate";
+const LINK_WHATSAPP = `https://wa.me/?text=${encodeURIComponent(
+  `Vê a história da Scarlett e ajuda se puderes: ${LINK_DOACAO}`,
+)}`;
+
+const fotos = [
+  { imagem: yuriiSmile, alt: "A Scarlett a sorrir para a câmara" },
+  { imagem: yuriiRedShirt, alt: "A Scarlett a sorrir com uma camisola vermelha entre os brinquedos" },
+  { imagem: yuriiBlackShirt, alt: "A Scarlett sentada junto a uma mesa com uma camisola preta" },
+  { imagem: yuriiWheelchair, alt: "A Scarlett a sorrir na sua cadeira adaptada azul" },
+  { imagem: yuriiColorfulShirt, alt: "A Scarlett sentada num sofá com uma camisola colorida" },
+  { imagem: yuriiBluePajamas, alt: "A Scarlett a sorrir com um pijama azul" },
+  { imagem: yuriiHospital, alt: "A Scarlett a receber cuidados no hospital" },
+  { imagem: yuriiGreenShirt, alt: "A Scarlett a sorrir em casa com uma camisola verde" },
+  { imagem: yuriiResting, alt: "A Scarlett a descansar ao colo de um cuidador" },
+];
 
 function usd(v: number) {
-  return v.toLocaleString("en-US", { style: "currency", currency: "USD" });
+  return v.toLocaleString("pt-PT", { style: "currency", currency: "USD" });
 }
 
 function Doacao() {
@@ -45,6 +83,9 @@ function Doacao() {
   const [usarOutro, setUsarOutro] = useState(false);
   const [carregando, setCarregando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
+  const [fotoAtual, setFotoAtual] = useState(0);
+  const [copiado, setCopiado] = useState(false);
+  const [erroCopia, setErroCopia] = useState(false);
   const navigate = useNavigate();
   const fnCartao = useServerFn(doarCartao);
   const [cartao, setCartao] = useState<{
@@ -53,7 +94,15 @@ function Doacao() {
     pedidoId: string;
     totalCentavos: number;
   } | null>(null);
-  const cartaoRef = useRef<HTMLDivElement>(null);
+  const cartaoRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const idiomaAnterior = document.documentElement.lang;
+    document.documentElement.lang = "pt-PT";
+    return () => {
+      document.documentElement.lang = idiomaAnterior;
+    };
+  }, []);
 
   useEffect(() => {
     if (cartao) {
@@ -63,11 +112,12 @@ function Doacao() {
 
   const valorUsd = usarOutro ? Math.max(0, Number(outro.replace(",", ".")) || 0) : valor;
   const valorCentavosUsd = Math.round(valorUsd * 100);
+  const fotoSelecionada = fotos[fotoAtual] ?? fotos[0]!;
 
   async function doar() {
     setErro(null);
     if (valorUsd < 30) {
-      setErro("Please choose an amount of at least US$ 30.00.");
+      setErro("Escolhe um valor de pelo menos 30 dólares americanos.");
       return;
     }
     setCarregando(true);
@@ -97,118 +147,136 @@ function Doacao() {
           totalCentavos: intent.totalCentavos,
         });
       } else {
-        setErro("We could not start the payment. Please try again.");
+        setErro("Não foi possível iniciar o pagamento. Tenta novamente.");
       }
     } catch (e) {
-      setErro((e as Error)?.message ?? "Error starting the donation.");
+      setErro((e as Error)?.message ?? "Ocorreu um erro ao iniciar o donativo.");
     } finally {
       setCarregando(false);
     }
   }
 
+  async function copiarLink() {
+    setErroCopia(false);
+    try {
+      await navigator.clipboard.writeText(LINK_DOACAO);
+      setCopiado(true);
+      window.setTimeout(() => setCopiado(false), 2500);
+    } catch {
+      setErroCopia(true);
+    }
+  }
+
   return (
-    <div className="min-h-screen">
-      <SiteHeader />
-
-      <section className="bg-gradient-to-b from-accent to-background">
-        <div className="mx-auto grid max-w-4xl items-center gap-8 px-5 pt-10 pb-6 md:grid-cols-[1fr_1fr] md:pt-16">
-          <div className="order-2 md:order-1">
-            <p className="inline-flex items-center gap-2 rounded-full bg-background px-4 py-1.5 text-xs tracking-[0.18em] text-gold uppercase shadow-sm">
-              💛 Help little Noah
-            </p>
-            <h1 className="mt-4 text-3xl leading-tight md:text-5xl">
-              A little warrior with a big heart
-            </h1>
-            <p className="mt-4 text-muted-foreground">
-              Noah is 4 years old and every day is a brave little battle. With your kindness,
-              his family can keep giving him the care and love he needs.
-            </p>
+    <div className="donation-page min-h-screen bg-card text-foreground">
+      <header className="sticky top-0 z-50 border-b border-border bg-card/95 backdrop-blur">
+        <div className="mx-auto flex h-16 max-w-lg items-center justify-between gap-4 px-4">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <Heart className="size-5 shrink-0 fill-cause text-cause" aria-hidden="true" />
+            <div className="min-w-0">
+              <p className="truncate text-sm font-extrabold">Apoio à Scarlett</p>
+              <p className="truncate text-[11px] text-muted-foreground">Campanha de Yuliia Shmatlai</p>
+            </div>
           </div>
-          <div className="relative order-1 mx-auto w-full max-w-sm md:order-2">
-            <div className="absolute -inset-3 -rotate-3 rounded-[2rem] bg-gold/20" />
-            <img
-              src={noah2.url}
-              alt="Noah resting in bed with his breathing support"
-              className="relative aspect-square w-full rounded-[2rem] border-4 border-background object-cover shadow-xl"
-            />
-            <span className="absolute -right-2 -bottom-3 rounded-full bg-background px-4 py-2 text-sm shadow-lg">
-              🧸 Noah, 4
-            </span>
-          </div>
+          <a
+            href="#donation-card"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-cause px-4 py-2 text-sm font-extrabold text-cause-foreground shadow-sm transition hover:opacity-90"
+          >
+            <Heart className="size-4 fill-current" aria-hidden="true" />
+            Doar
+          </a>
         </div>
-      </section>
+      </header>
 
-      <main className="mx-auto grid max-w-4xl gap-8 px-5 pt-8 pb-28 md:grid-cols-[1.2fr_1fr] md:pt-12">
-        <section>
-          <div className="card-soft rounded-3xl p-6">
-            <h2 className="text-xl">🌙 Noah's story</h2>
-            <p className="mt-3 text-muted-foreground">
-              Noah is 4 years old and lives with severe complications caused by cerebral hypoxia
-              at birth. He depends on a home ICU setup, breathing support, and specialized
-              medical equipment. Your kindness can help his family give him the stability,
-              safety, and care he needs.
-            </p>
-          </div>
-
-          <div className="mt-6 grid grid-cols-2 gap-4">
-            <img
-              src={noah3.url}
-              alt="Noah sleeping peacefully on his pillow"
-              className="aspect-[4/5] w-full rotate-[-2deg] rounded-3xl border-4 border-background object-cover shadow-md"
-              loading="lazy"
-            />
-            <img
-              src={noah4.url}
-              alt="Noah with his little hat and breathing tube"
-              className="mt-6 aspect-[4/5] w-full rotate-[2deg] rounded-3xl border-4 border-background object-cover shadow-md"
-              loading="lazy"
-            />
-          </div>
-
-          <div className="card-soft mt-8 rounded-3xl p-6">
-            <h2 className="text-xl">🤍 How your love helps</h2>
-            <ul className="mt-4 space-y-3 text-sm text-muted-foreground">
-              <li className="flex gap-3"><span>🫁</span>Breathing support and medical supplies;</li>
-              <li className="flex gap-3"><span>🏠</span>Keeping his home ICU safe and running;</li>
-              <li className="flex gap-3"><span>👨‍👩‍👦</span>Stability and care for Noah and his family.</li>
-            </ul>
-            <p className="mt-4 text-sm text-muted-foreground">
-              The donation is <strong>100% voluntary</strong> and independent of any purchase.
-              Every dollar, big or small, is a hug for Noah. 💛
-            </p>
-          </div>
-
-          <div className="card-soft mt-6 space-y-4 p-6">
-            <h2 className="text-xl">Your details</h2>
-            <label className="block text-sm">
-              Name (optional)
-              <input
-                className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2"
-                autoComplete="name"
-                autoCapitalize="words"
-                enterKeyHint="next"
-                placeholder="Your name"
-                value={nome}
-                onChange={(e) => setNome(e.target.value)}
+      <main>
+        <div className="mx-auto max-w-md px-4 pb-12 pt-5">
+          <section aria-label="Fotografias da Scarlett">
+            <div className="relative aspect-[0.95] overflow-hidden rounded-2xl bg-muted shadow-sm">
+              <img
+                src={fotoSelecionada.imagem.url}
+                alt=""
+                aria-hidden="true"
+                className="absolute inset-0 h-full w-full scale-110 object-cover opacity-70 blur-2xl"
               />
-            </label>
-          </div>
+              <img
+                key={fotoSelecionada.imagem.url}
+                src={fotoSelecionada.imagem.url}
+                alt={fotoSelecionada.alt}
+                className="relative h-full w-full object-contain"
+              />
+              <div className="absolute inset-x-0 bottom-3 flex justify-center gap-1.5">
+                {fotos.map((foto, indice) => (
+                  <button
+                    key={foto.imagem.url}
+                    type="button"
+                    aria-label={`Mostrar fotografia ${indice + 1}`}
+                    aria-pressed={fotoAtual === indice}
+                    onClick={() => setFotoAtual(indice)}
+                    className={`h-1.5 rounded-full shadow-sm transition-all ${
+                      fotoAtual === indice ? "w-5 bg-card" : "w-1.5 bg-card/60"
+                    }`}
+                  />
+                ))}
+              </div>
+            </div>
+            <div className="mt-2 flex gap-2 overflow-x-auto pb-2">
+              {fotos.map((foto, indice) => (
+                <button
+                  key={foto.imagem.url}
+                  type="button"
+                  aria-label={`Abrir fotografia ${indice + 1}`}
+                  aria-pressed={fotoAtual === indice}
+                  onClick={() => setFotoAtual(indice)}
+                  className={`aspect-square w-20 shrink-0 overflow-hidden rounded-lg border-2 transition ${
+                    fotoAtual === indice ? "border-cause" : "border-transparent opacity-75"
+                  }`}
+                >
+                  <img src={foto.imagem.url} alt="" className="h-full w-full object-cover" />
+                </button>
+              ))}
+            </div>
+          </section>
 
-          <div ref={cartaoRef} className="card-soft mt-6 scroll-mt-24 p-6">
-            <h2 className="text-xl">Payment method</h2>
-            <p className="mt-2 text-sm text-muted-foreground">
-              Credit card — securely processed by Stripe, without leaving this site.
+          <section className="px-1 pb-7 pt-6 text-center">
+            <h1 className="text-balance text-3xl font-extrabold leading-[1.12] tracking-tight">
+              Para a Scarlett de 5 aninhos, sorrir pode doer. E ela sorri na mesma.
+            </h1>
+            <p className="mt-4 flex items-center justify-center gap-1.5 text-xs text-muted-foreground">
+              <MapPin className="size-3.5" aria-hidden="true" />
+              Ucrânia
             </p>
+            <p className="mx-auto mt-3 max-w-sm text-sm leading-6 text-muted-foreground">
+              As cicatrizes dela não crescem com ela. A primeira operação é gratuita. A recuperação, não.
+            </p>
+          </section>
+
+          <section
+            id="donation-card"
+            ref={cartaoRef}
+            className="scroll-mt-20 rounded-2xl border border-border bg-card p-5 shadow-soft"
+          >
+            <div className="text-center">
+              <Heart className="mx-auto size-6 fill-cause text-cause" aria-hidden="true" />
+              <h2 className="mt-2 text-2xl font-extrabold">Ajuda a Scarlett hoje</h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Escolhe o valor do teu donativo voluntário.
+              </p>
+            </div>
 
             {cartao ? (
-              <div className="mt-6 border-t border-border pt-6">
-                <h3 className="mb-4 text-lg">Card details</h3>
+              <div className="mt-6 border-t border-border pt-5">
+                <div className="mb-5 flex items-center justify-between rounded-xl bg-cause-soft px-4 py-3 text-sm">
+                  <span className="font-semibold">O teu donativo</span>
+                  <strong>{usd(cartao.totalCentavos / 100)}</strong>
+                </div>
+                <h3 className="mb-4 text-lg font-extrabold">Dados do cartão</h3>
                 <CartaoForm
                   clientSecret={cartao.clientSecret}
                   publishableKey={cartao.publishableKey}
                   pedidoId={cartao.pedidoId}
                   totalCentavos={cartao.totalCentavos}
-                  lang="en"
+                  lang="pt-PT"
+                  variant="cause"
                   valorFormatado={usd(cartao.totalCentavos / 100)}
                   onPago={(pedidoId) => {
                     void navigate({ to: "/obrigado", search: { pedido: pedidoId } });
@@ -216,96 +284,315 @@ function Doacao() {
                   onVoltar={() => setCartao(null)}
                 />
               </div>
-            ) : null}
-          </div>
-        </section>
-
-        <aside className="h-fit md:sticky md:top-24">
-          <div className="card-soft p-6">
-            <h2 className="text-xl">❤️ How much would you like to donate?</h2>
-            <div className="mt-4 flex flex-wrap gap-2">
-              {valoresUsd.map((v) => (
+            ) : (
+              <div className="mt-6">
+                <p className="mb-2.5 text-left text-xs font-extrabold">Escolhe um valor</p>
+                <div className="grid grid-cols-2 gap-2.5">
+                  {valoresUsd.map((v) => (
+                    <button
+                      key={v}
+                      type="button"
+                      aria-pressed={!usarOutro && valor === v}
+                      onClick={() => {
+                        setUsarOutro(false);
+                        setValor(v);
+                        setErro(null);
+                      }}
+                      className={`rounded-xl border px-3 py-3.5 text-base font-extrabold transition ${
+                        !usarOutro && valor === v
+                          ? "border-cause bg-cause-soft ring-1 ring-cause"
+                          : "border-input bg-card hover:border-cause/50"
+                      }`}
+                    >
+                      {usd(v)}
+                    </button>
+                  ))}
+                </div>
                 <button
-                  key={v}
                   type="button"
+                  aria-pressed={usarOutro}
                   onClick={() => {
-                    setUsarOutro(false);
-                    setValor(v);
+                    setUsarOutro(true);
+                    setErro(null);
                   }}
-                  className={`rounded-full border px-4 py-2 text-sm transition ${
-                    !usarOutro && valor === v ? "border-gold bg-accent" : "border-border"
+                  className={`mt-2.5 w-full rounded-xl border px-3 py-3 text-sm font-bold transition ${
+                    usarOutro
+                      ? "border-cause bg-cause-soft ring-1 ring-cause"
+                      : "border-input bg-card hover:border-cause/50"
                   }`}
                 >
-                  {usd(v)}
+                  Outro valor
                 </button>
-              ))}
-              <button
-                type="button"
-                onClick={() => setUsarOutro(true)}
-                className={`rounded-full border px-4 py-2 text-sm transition ${
-                  usarOutro ? "border-gold bg-accent" : "border-border"
-                }`}
-              >
-                Other amount
-              </button>
-            </div>
-            {usarOutro ? (
-              <input
-                inputMode="decimal"
-                value={outro}
-                onChange={(e) => setOutro(e.target.value)}
-                placeholder="E.g. 75.00"
-                className="mt-3 w-40 rounded-md border border-input bg-background px-3 py-2"
-              />
-            ) : null}
+                {usarOutro ? (
+                  <label className="mt-3 block text-left text-xs font-bold">
+                    Valor em dólares americanos
+                    <span className="relative mt-1.5 block">
+                      <span className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground">$</span>
+                      <input
+                        inputMode="decimal"
+                        autoFocus
+                        value={outro}
+                        onChange={(e) => setOutro(e.target.value)}
+                        placeholder="Mínimo de 30,00"
+                        aria-label="Valor personalizado do donativo em dólares americanos"
+                        className="w-full rounded-xl border border-input bg-card py-3 pl-8 pr-4"
+                      />
+                    </span>
+                  </label>
+                ) : null}
 
-            <div className="mt-4 flex justify-between border-t border-border pt-3 text-base font-semibold">
-              <span>Your donation</span>
-              <span>{usd(valorUsd)}</span>
-            </div>
+                <label className="mt-5 block text-left text-xs font-extrabold">
+                  Nome (opcional)
+                  <input
+                    className="mt-1.5 w-full rounded-xl border border-input bg-card px-4 py-3 text-sm font-normal"
+                    autoComplete="name"
+                    autoCapitalize="words"
+                    enterKeyHint="next"
+                    placeholder="O teu nome"
+                    value={nome}
+                    onChange={(e) => setNome(e.target.value)}
+                  />
+                </label>
 
-            {erro ? <p className="mt-4 text-sm text-red-600">{erro}</p> : null}
+                {erro ? (
+                  <p role="alert" className="mt-4 rounded-lg bg-cause-soft p-3 text-sm text-destructive">
+                    {erro}
+                  </p>
+                ) : null}
 
-            {cartao ? (
-              <p className="mt-6 rounded-lg bg-accent px-4 py-3 text-sm">
-                Fill in your card details to complete the donation securely, without leaving this
-                site.
-              </p>
-            ) : (
-              <button
-                type="button"
-                onClick={doar}
-                disabled={carregando}
-                className="mt-6 w-full rounded-full bg-primary py-3.5 font-semibold text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                {carregando ? "Processing..." : `Continue to card · ${usd(valorUsd)}`}
-              </button>
+                <button
+                  type="button"
+                  onClick={doar}
+                  disabled={carregando}
+                  className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-full bg-cause py-4 text-base font-extrabold text-cause-foreground shadow-md transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  <Heart className="size-5 fill-current" aria-hidden="true" />
+                  {carregando ? "A processar..." : `Continuar para o cartão · ${usd(valorUsd)}`}
+                </button>
+                <p className="mt-3 flex items-start justify-center gap-1.5 text-center text-[11px] leading-5 text-muted-foreground">
+                  <LockKeyhole className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+                  Pagamento seguro por cartão, em dólares americanos (USD), processado pela Stripe sem saíres desta página.
+                </p>
+              </div>
             )}
-            <p className="mt-3 text-xs text-muted-foreground">
-              Card securely processed by Stripe within this site. The charge is made in US dollars (USD).
+
+            <div className="mt-5 border-t border-border pt-5 text-center">
+              <p className="text-xs font-bold">Não podes doar agora? Partilhar também ajuda.</p>
+              <div className="mt-3 grid grid-cols-2 gap-2.5">
+                <a
+                  href={LINK_WHATSAPP}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center justify-center gap-2 rounded-full border border-input px-3 py-2.5 text-xs font-bold transition hover:bg-cause-soft"
+                >
+                  <MessageCircle className="size-4" aria-hidden="true" />
+                  WhatsApp
+                </a>
+                <button
+                  type="button"
+                  onClick={copiarLink}
+                  className="inline-flex items-center justify-center gap-2 rounded-full border border-input px-3 py-2.5 text-xs font-bold transition hover:bg-cause-soft"
+                >
+                  {copiado ? <Check className="size-4" /> : <Link2 className="size-4" />}
+                  {copiado ? "Ligação copiada" : "Copiar ligação"}
+                </button>
+              </div>
+              {erroCopia ? (
+                <p className="mt-2 text-xs text-destructive">Não foi possível copiar a ligação. Copia-a diretamente no navegador.</p>
+              ) : null}
+            </div>
+          </section>
+
+          <section className="py-10 text-center">
+            <p className="text-sm leading-7 text-muted-foreground">
+              A Scarlett está a crescer. As cicatrizes, não. A pele do rosto, da cabeça e do pescoço
+              repuxa, às vezes até rasga. Sorrir, abrir a boca, simplesmente ser criança: tudo isso pode doer.
             </p>
-            <p className="mt-4 text-xs text-muted-foreground">
-              The donation is voluntary, it is not a purchase and does not grant access to digital
-              products.
+            <div className="mt-7 grid grid-cols-3 border-y border-border py-5">
+              <div className="px-1">
+                <p className="text-lg font-extrabold">5 anos</p>
+                <p className="mt-1 text-[11px] leading-4 text-muted-foreground">é a idade da Scarlett</p>
+              </div>
+              <div className="border-x border-border px-1">
+                <p className="text-lg font-extrabold">Anos</p>
+                <p className="mt-1 text-[11px] leading-4 text-muted-foreground">de cuidados reconstrutivos ainda pela frente</p>
+              </div>
+              <div className="px-1">
+                <p className="text-lg font-extrabold">18 meses</p>
+                <p className="mt-1 text-[11px] leading-4 text-muted-foreground">até ao primeiro dia de escola</p>
+              </div>
+            </div>
+          </section>
+
+          <section className="text-center">
+            <h2 className="text-xl font-extrabold">Sem pai nem mãe ao lado da cama</h2>
+            <p className="mt-3 text-sm leading-7 text-muted-foreground">
+              A Scarlett vive numa instituição de acolhimento na Ucrânia. Os pais perderam o poder
+              parental. Por isso, não há ninguém que organize o tratamento dela, nem que o pague.
             </p>
-          </div>
-        </aside>
+            <p className="mt-3 text-sm leading-7 text-muted-foreground">
+              Yuliia Shmatlai falou com o diretor da instituição, conheceu o plano de tratamento
+              e lançou esta campanha.
+            </p>
+          </section>
+
+          <img
+            src={yuriiRedShirt.url}
+            alt="A Scarlett a sorrir com uma camisola vermelha entre os brinquedos"
+            className="mt-7 aspect-[0.95] w-full rounded-2xl object-cover object-top shadow-sm"
+            loading="lazy"
+          />
+
+          <section className="py-10 text-center">
+            <h2 className="text-xl font-extrabold">A primeira operação é gratuita. A recuperação, não.</h2>
+            <p className="mt-3 text-sm leading-7 text-muted-foreground">
+              Um cirurgião reconstrutivo dos Estados Unidos ofereceu-se para fazer gratuitamente,
+              na Ucrânia, o primeiro tratamento a laser das cicatrizes.
+            </p>
+            <p className="mt-3 text-sm leading-7 text-muted-foreground">
+              Mas um tratamento não chega. Depois vêm a reabilitação, o tratamento das feridas,
+              a terapia das cicatrizes e novas operações à medida que ela cresce. Essa parte ainda tem de ser paga.
+            </p>
+            <div className="mt-7 rounded-2xl bg-cause-info p-5 text-sm font-semibold leading-6">
+              Cada donativo, a partir de 30 dólares, ajuda a fazer avançar a recuperação da Scarlett.
+            </div>
+          </section>
+
+          <section>
+            <h2 className="text-center text-xl font-extrabold">Para onde vai o teu donativo</h2>
+            <ul className="mt-5 space-y-4 text-sm leading-6">
+              <li className="flex items-start gap-3">
+                <Heart className="mt-1 size-4 shrink-0 fill-cause text-cause" aria-hidden="true" />
+                <span>Reabilitação depois das operações</span>
+              </li>
+              <li className="flex items-start gap-3">
+                <Heart className="mt-1 size-4 shrink-0 fill-cause text-cause" aria-hidden="true" />
+                <span>Medicamentos e tratamento das feridas</span>
+              </li>
+              <li className="flex items-start gap-3">
+                <Heart className="mt-1 size-4 shrink-0 fill-cause text-cause" aria-hidden="true" />
+                <span>Terapia das cicatrizes e pressoterapia</span>
+              </li>
+              <li className="flex items-start gap-3">
+                <Heart className="mt-1 size-4 shrink-0 fill-cause text-cause" aria-hidden="true" />
+                <span>Novos tratamentos a laser e operações reconstrutivas</span>
+              </li>
+            </ul>
+          </section>
+
+          <img
+            src={yuriiHospital.url}
+            alt="A Scarlett a receber cuidados no hospital"
+            className="mt-7 aspect-[0.95] w-full rounded-2xl object-cover object-top shadow-sm"
+            loading="lazy"
+          />
+
+          <section className="py-10 text-center">
+            <h2 className="text-xl font-extrabold">A meta: o primeiro dia de escola</h2>
+            <p className="mt-3 text-sm leading-7 text-muted-foreground">
+              Daqui a cerca de ano e meio, a Scarlett entra para o 1.º ano. A esperança é que entre
+              na sala de aula com menos dor e mais confiança.
+            </p>
+            <p className="mt-3 text-sm leading-7 text-muted-foreground">
+              A Yuliia promete partilhar atualizações sobre a evolução dela e, sempre que possível,
+              documentação do tratamento.
+            </p>
+          </section>
+
+          <img
+            src={yuriiGreenShirt.url}
+            alt="A Scarlett a sorrir em casa com uma camisola verde"
+            className="aspect-[1.2] w-full rounded-2xl object-cover shadow-sm"
+            loading="lazy"
+          />
+
+          <section className="py-10">
+            <h2 className="text-center text-xl font-extrabold">Ajudar leva um minuto</h2>
+            <ol className="mt-5 space-y-5">
+              <li className="flex gap-3">
+                <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-cause-info text-xs font-extrabold">1</span>
+                <div>
+                  <h3 className="text-sm font-extrabold">Escolhe um valor</h3>
+                  <p className="mt-1 text-xs leading-5 text-muted-foreground">Escolhe um dos valores acima ou escreve o teu.</p>
+                </div>
+              </li>
+              <li className="flex gap-3">
+                <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-cause-info text-xs font-extrabold">2</span>
+                <div>
+                  <h3 className="text-sm font-extrabold">Paga com cartão</h3>
+                  <p className="mt-1 text-xs leading-5 text-muted-foreground">O pagamento é encriptado e processado pela Stripe nesta página.</p>
+                </div>
+              </li>
+              <li className="flex gap-3">
+                <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-cause-info text-xs font-extrabold">3</span>
+                <div>
+                  <h3 className="text-sm font-extrabold">Partilha a ligação</h3>
+                  <p className="mt-1 text-xs leading-5 text-muted-foreground">Uma mensagem num grupo chega a pessoas que, de outra forma, nunca conheceriam a Scarlett.</p>
+                </div>
+              </li>
+            </ol>
+          </section>
+
+          <section>
+            <h2 className="border-b border-border pb-3 text-left text-xl font-extrabold">Perguntas frequentes</h2>
+            <Accordion type="single" collapsible>
+              <AccordionItem value="destination">
+                <AccordionTrigger className="font-bold hover:no-underline">Para onde vai o meu dinheiro?</AccordionTrigger>
+                <AccordionContent className="leading-6 text-muted-foreground">
+                  O teu donativo destina-se a apoiar a reabilitação da Scarlett, o tratamento das feridas, a terapia das cicatrizes e futuras operações reconstrutivas.
+                </AccordionContent>
+              </AccordionItem>
+              <AccordionItem value="security">
+                <AccordionTrigger className="font-bold hover:no-underline">É seguro doar?</AccordionTrigger>
+                <AccordionContent className="leading-6 text-muted-foreground">
+                  Sim. Os pagamentos por cartão são encriptados e processados com segurança pela Stripe, sem te enviarmos para outra página de pagamento.
+                </AccordionContent>
+              </AccordionItem>
+              <AccordionItem value="purchase">
+                <AccordionTrigger className="font-bold hover:no-underline">Isto é uma compra?</AccordionTrigger>
+                <AccordionContent className="leading-6 text-muted-foreground">
+                  Não. Este é um donativo voluntário e não dá acesso a nenhum produto digital.
+                </AccordionContent>
+              </AccordionItem>
+              <AccordionItem value="sharing">
+                <AccordionTrigger className="font-bold hover:no-underline">Agora não posso doar. Posso ajudar de outra forma?</AccordionTrigger>
+                <AccordionContent className="leading-6 text-muted-foreground">
+                  Sim. Partilhar esta página com amigos e familiares é outra forma importante de ajudar a história da Scarlett a chegar a mais pessoas.
+                </AccordionContent>
+              </AccordionItem>
+            </Accordion>
+          </section>
+        </div>
+
+        <section className="bg-cause-info px-5 py-12 text-center">
+          <Heart className="mx-auto size-7 fill-cause text-cause" aria-hidden="true" />
+          <h2 className="mx-auto mt-4 max-w-sm text-3xl font-extrabold leading-tight">
+            A tua bondade pode ajudar a Scarlett hoje.
+          </h2>
+          <a
+            href="#donation-card"
+            className="mt-6 inline-flex items-center justify-center gap-2 rounded-full bg-cause px-7 py-3.5 font-extrabold text-cause-foreground shadow-md transition hover:opacity-90"
+          >
+            <Heart className="size-5 fill-current" aria-hidden="true" />
+            Doar com carinho
+          </a>
+        </section>
       </main>
 
-      {!cartao ? (
-        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur md:hidden">
-          <button
-            type="button"
-            onClick={doar}
-            disabled={carregando}
-            className="w-full rounded-full bg-primary py-3.5 font-semibold text-primary-foreground disabled:opacity-60"
-          >
-            {carregando ? "Processing..." : `Continue to card · ${usd(valorUsd)}`}
-          </button>
+      <footer className="px-5 py-8 text-center">
+        <div className="mx-auto flex max-w-md items-center justify-center gap-2 text-xs font-bold">
+          <ShieldCheck className="size-4 text-cause" aria-hidden="true" />
+          Donativos voluntários para a recuperação da Scarlett
         </div>
-      ) : null}
-
-      <SiteFooter />
+        <p className="mx-auto mt-2 max-w-sm text-[11px] leading-5 text-muted-foreground">
+          Pagamentos seguros por cartão, processados pela Stripe em dólares americanos. Este donativo é independente de qualquer compra de produtos.
+        </p>
+        <div className="mt-5 flex items-center justify-center gap-4 text-muted-foreground" aria-hidden="true">
+          <Activity className="size-4" />
+          <Heart className="size-4 fill-cause text-cause" />
+          <Home className="size-4" />
+        </div>
+      </footer>
     </div>
   );
 }

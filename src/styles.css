@@ -29,6 +29,8 @@
   --color-gold-foreground: var(--gold-foreground);
   --color-cause: var(--cause);
   --color-cause-foreground: var(--cause-foreground);
+  --color-cause-soft: var(--cause-soft);
+  --color-cause-info: var(--cause-info);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
   --color-border: var(--border);
@@ -36,6 +38,7 @@
   --color-ring: var(--ring);
   --font-display: "Fraunces", Georgia, serif;
   --font-sans: "Karla", ui-sans-serif, system-ui, sans-serif;
+  --font-donation: "Nunito Sans", ui-sans-serif, system-ui, sans-serif;
   --shadow-soft: 0 1px 2px oklch(0.3 0.05 250 / 0.04), 0 12px 32px -12px oklch(0.3 0.05 250 / 0.18);
   --shadow-book: 0 24px 60px -24px oklch(0.28 0.06 250 / 0.45);
 }
@@ -58,8 +61,10 @@
   --accent-foreground: oklch(0.33 0.075 254);
   --gold: oklch(0.73 0.105 78);
   --gold-foreground: oklch(0.24 0.04 253);
-  --cause: oklch(0.55 0.19 27);
-  --cause-foreground: oklch(0.98 0.01 88);
+  --cause: oklch(0.59 0.235 12.5);
+  --cause-foreground: oklch(0.99 0.005 12.5);
+  --cause-soft: oklch(0.96 0.025 12.5);
+  --cause-info: oklch(0.965 0.025 240);
   --destructive: oklch(0.55 0.19 27);
   --destructive-foreground: oklch(0.98 0.01 88);
   --border: oklch(0.9 0.018 85);
@@ -139,6 +144,14 @@
     font-weight: 600;
     letter-spacing: -0.015em;
   }
+}
+
+.donation-page,
+.donation-page h1,
+.donation-page h2,
+.donation-page h3,
+.donation-page h4 {
+  font-family: var(--font-donation);
 }
 
 @utility surface-deep {

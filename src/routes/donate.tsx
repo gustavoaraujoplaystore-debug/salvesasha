@@ -438,7 +438,7 @@ function Doacao() {
             id="donation-card"
             ref={cartaoRef}
             aria-label="Progresso da campanha e donativo"
-            className="scroll-mt-20 rounded-2xl border border-border bg-card p-5 shadow-soft"
+            className="scroll-mt-20 rounded-2xl border border-cause/25 bg-card p-5 shadow-[var(--shadow-cause)] ring-4 ring-cause/5"
           >
             <div aria-label="Progresso da campanha">
               <p className="text-3xl font-extrabold leading-none tracking-tight">
@@ -587,11 +587,14 @@ function Doacao() {
                   </p>
                 ) : null}
 
+                <p className="mt-5 text-center text-xs font-bold text-cause">
+                  O teu donativo aproxima a Scarlett da recuperação.
+                </p>
                 <button
                   type="button"
                   onClick={doar}
                   disabled={carregando}
-                  className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-full bg-cause py-4 text-base font-extrabold text-cause-foreground shadow-md transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="animate-chamada-doacao mt-2.5 inline-flex w-full items-center justify-center gap-2 rounded-full bg-cause py-4 text-base font-extrabold text-cause-foreground shadow-[var(--shadow-cause)] transition hover:scale-[1.01] hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   <Heart className="size-5 fill-current" aria-hidden="true" />
                   {carregando ? "A processar..." : `Continuar para o cartão · ${usd(valorUsd)}`}

@@ -114,6 +114,8 @@ function Doacao() {
   const [galeriaRef, galeriaApi] = useEmblaCarousel({
     align: "start",
     containScroll: "trimSnaps",
+    duration: 22,
+    dragFree: false,
   });
 
   const mostrarLembrete = useCallback(() => {
@@ -316,7 +318,7 @@ function Doacao() {
               className="relative rounded-2xl bg-muted shadow-sm outline-offset-4"
             >
               <div ref={galeriaRef} className="cursor-grab overflow-hidden rounded-2xl active:cursor-grabbing">
-                <div className="flex touch-pan-y select-none">
+                <div className="flex touch-pan-y select-none [backface-visibility:hidden] [will-change:transform]">
                   {fotos.map((foto, indice) => (
                     <div
                       key={foto.imagem.url}
@@ -328,15 +330,10 @@ function Doacao() {
                     >
                       <img
                         src={foto.imagem.url}
-                        alt=""
-                        aria-hidden="true"
-                        draggable={false}
-                        className="absolute inset-0 h-full w-full scale-110 object-cover opacity-70 blur-2xl"
-                      />
-                      <img
-                        src={foto.imagem.url}
                         alt={foto.alt}
                         draggable={false}
+                        decoding="async"
+                        loading={indice < 2 ? "eager" : "lazy"}
                         className="absolute inset-0 h-full w-full object-contain"
                       />
                     </div>
@@ -377,7 +374,7 @@ function Doacao() {
                     fotoAtual === indice ? "border-cause" : "border-transparent opacity-75"
                   }`}
                 >
-                  <img src={foto.imagem.url} alt="" className="h-full w-full object-cover" />
+                  <img src={foto.imagem.url} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
                 </button>
               ))}
             </div>

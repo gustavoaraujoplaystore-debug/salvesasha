@@ -55,7 +55,7 @@ async function enviarMetaPurchase(pedido: PedidoTracking) {
   const ehDoacao = pedido.produto === "doacao";
   const moedaDoacao = ehDoacao && (pedido.itens ?? []).includes("eur") ? "EUR" : ehDoacao && (pedido.itens ?? []).includes("usd") ? "USD" : "BRL";
   const pixelId = ehDoacao
-    ? (process.env["META_PIXEL_ID_NEPAL"] ?? "3664555160372281")
+    ? (process.env["META_PIXEL_ID_NEPAL"] ?? "1196114416073991")
     : process.env["META_PIXEL_ID"];
   const token = ehDoacao
     ? process.env["META_CAPI_ACCESS_TOKEN_NEPAL"]

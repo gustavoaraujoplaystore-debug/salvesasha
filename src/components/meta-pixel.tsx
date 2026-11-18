@@ -11,7 +11,7 @@ declare global {
 }
 
 /** Pixel exclusivo da página de doação (/donate). */
-export const NEPAL_PIXEL_ID = "3664555160372281";
+export const PIXEL_DOACAO = "1196114416073991";
 
 let carregado = false;
 const pixelsIniciados = new Set<string>();
@@ -107,7 +107,7 @@ export function MetaPixel({ pixelId }: { pixelId?: string | null }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   // Na página de doação do Nepal, somente o pixel exclusivo dispara.
   const ehNepal = pathname.startsWith("/donate");
-  const pixelAtivo = ehNepal ? NEPAL_PIXEL_ID : pixelId;
+  const pixelAtivo = ehNepal ? PIXEL_DOACAO : pixelId;
 
   useEffect(() => {
     if (!pixelAtivo || typeof window === "undefined") return;

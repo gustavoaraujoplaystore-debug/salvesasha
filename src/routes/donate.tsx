@@ -64,7 +64,7 @@ export const Route = createFileRoute("/donate")({
 });
 
 const valoresUsd = [15, 25, 50, 100];
-const TAXA_CARTAO = 2;
+const TAXA_CARTAO = 5;
 // Números da campanha, atualizados à mão à medida que a meta avança.
 const ANGIARIADO = 1131;
 const META = 2200;
@@ -435,51 +435,41 @@ function Doacao() {
           </section>
 
           <section
-            aria-label="Progresso da campanha"
-            className="mb-4 rounded-2xl border border-border bg-card p-5 shadow-soft"
-          >
-            <p className="text-3xl font-extrabold leading-none tracking-tight">
-              {eurMeta(ANGIARIADO)}
-            </p>
-            <p className="mt-2 text-sm text-muted-foreground">
-              angariados de uma meta de {eurMeta(META)}
-            </p>
-            <div
-              role="progressbar"
-              aria-valuenow={PERCENTAGEM}
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-label={`Meta de ${eurMeta(META)}`}
-              className="mt-4 h-2 w-full overflow-hidden rounded-full bg-cause-info"
-            >
-              <div
-                className="h-full rounded-full bg-cause transition-all duration-700"
-                style={{ width: `${PERCENTAGEM}%` }}
-              />
-            </div>
-            <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-              <span>
-                <strong className="font-extrabold">{PESSOAS_DOARAM}</strong>{" "}
-                <span className="text-muted-foreground">pessoas já doaram</span>
-              </span>
-              <span aria-hidden="true" className="h-3.5 w-px bg-border" />
-              <span>
-                <strong className="font-extrabold">{eurMeta(FALTA)}</strong>{" "}
-                <span className="text-muted-foreground">ainda em falta</span>
-              </span>
-            </p>
-          </section>
-
-          <section
             id="donation-card"
             ref={cartaoRef}
+            aria-label="Progresso da campanha e donativo"
             className="scroll-mt-20 rounded-2xl border border-border bg-card p-5 shadow-soft"
           >
-            <div className="text-center">
-              <Heart className="mx-auto size-6 fill-cause text-cause" aria-hidden="true" />
-              <h2 className="mt-2 text-2xl font-extrabold">Ajuda a Scarlett hoje</h2>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Escolhe o valor do teu donativo voluntário.
+            <div aria-label="Progresso da campanha">
+              <p className="text-3xl font-extrabold leading-none tracking-tight">
+                {eurMeta(ANGIARIADO)}
+              </p>
+              <p className="mt-2 text-sm text-muted-foreground">
+                angariados de uma meta de {eurMeta(META)}
+              </p>
+              <div
+                role="progressbar"
+                aria-valuenow={PERCENTAGEM}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-label={`Meta de ${eurMeta(META)}`}
+                className="mt-4 h-2 w-full overflow-hidden rounded-full bg-cause-info"
+              >
+                <div
+                  className="h-full rounded-full bg-cause transition-all duration-700"
+                  style={{ width: `${PERCENTAGEM}%` }}
+                />
+              </div>
+              <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+                <span>
+                  <strong className="font-extrabold">{PESSOAS_DOARAM}</strong>{" "}
+                  <span className="text-muted-foreground">pessoas já doaram</span>
+                </span>
+                <span aria-hidden="true" className="h-3.5 w-px bg-border" />
+                <span>
+                  <strong className="font-extrabold">{eurMeta(FALTA)}</strong>{" "}
+                  <span className="text-muted-foreground">ainda em falta</span>
+                </span>
               </p>
             </div>
 

@@ -65,6 +65,12 @@ export const Route = createFileRoute("/donate")({
 
 const valoresUsd = [15, 25, 50, 100];
 const TAXA_CARTAO = 2;
+// Números da campanha, atualizados à mão à medida que a meta avança.
+const ANGIARIADO = 1131;
+const META = 2200;
+const PESSOAS_DOARAM = 21;
+const FALTA = META - ANGIARIADO;
+const PERCENTAGEM = Math.round((ANGIARIADO / META) * 100);
 const LINK_DOACAO = "https://www.21diascomdeus.life/donate";
 const CHAVE_LEMBRETE = "scarlett:lembrete-donativo-visto";
 const CHAVE_SAIDA_CHECKOUT = "scarlett:saida-checkout";
@@ -86,6 +92,11 @@ const fotos = [
 
 function usd(v: number) {
   return v.toLocaleString("pt-PT", { style: "currency", currency: "EUR" });
+}
+
+// Valores da meta sem cêntimos, com ponto a separar milhares: 1.131 €
+function eurMeta(v: number) {
+  return `${Math.round(v).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".")} €`;
 }
 
 function Doacao() {
@@ -420,6 +431,42 @@ function Doacao() {
             </p>
             <p className="mx-auto mt-3 max-w-sm text-sm leading-6 text-muted-foreground">
               As cicatrizes dela não crescem com ela. A primeira operação é gratuita. A recuperação, não.
+            </p>
+          </section>
+
+          <section
+            aria-label="Progresso da campanha"
+            className="mb-4 rounded-2xl border border-border bg-card p-5 shadow-soft"
+          >
+            <p className="text-3xl font-extrabold leading-none tracking-tight">
+              {eurMeta(ANGIARIADO)}
+            </p>
+            <p className="mt-2 text-sm text-muted-foreground">
+              angariados de uma meta de {eurMeta(META)}
+            </p>
+            <div
+              role="progressbar"
+              aria-valuenow={PERCENTAGEM}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-label={`Meta de ${eurMeta(META)}`}
+              className="mt-4 h-2 w-full overflow-hidden rounded-full bg-cause-info"
+            >
+              <div
+                className="h-full rounded-full bg-cause transition-all duration-700"
+                style={{ width: `${PERCENTAGEM}%` }}
+              />
+            </div>
+            <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+              <span>
+                <strong className="font-extrabold">{PESSOAS_DOARAM}</strong>{" "}
+                <span className="text-muted-foreground">pessoas já doaram</span>
+              </span>
+              <span aria-hidden="true" className="h-3.5 w-px bg-border" />
+              <span>
+                <strong className="font-extrabold">{eurMeta(FALTA)}</strong>{" "}
+                <span className="text-muted-foreground">ainda em falta</span>
+              </span>
             </p>
           </section>
 

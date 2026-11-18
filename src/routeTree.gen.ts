@@ -16,6 +16,7 @@ import { Route as CadastrarRouteImport } from './routes/cadastrar'
 import { Route as CheckoutRouteImport } from './routes/checkout'
 import { Route as DonateRouteImport } from './routes/donate'
 import { Route as EntrarRouteImport } from './routes/entrar'
+import { Route as NepalRouteImport } from './routes/nepal'
 import { Route as ObrigadoRouteImport } from './routes/obrigado'
 import { Route as PixRouteImport } from './routes/pix'
 import { Route as PrivacidadeRouteImport } from './routes/privacidade'
@@ -65,6 +66,11 @@ const DonateRoute = DonateRouteImport.update({
 const EntrarRoute = EntrarRouteImport.update({
   id: '/entrar',
   path: '/entrar',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NepalRoute = NepalRouteImport.update({
+  id: '/nepal',
+  path: '/nepal',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ObrigadoRoute = ObrigadoRouteImport.update({
@@ -158,6 +164,7 @@ export interface FileRoutesByFullPath {
   '/checkout': typeof CheckoutRoute
   '/donate': typeof DonateRoute
   '/entrar': typeof EntrarRoute
+  '/nepal': typeof NepalRoute
   '/obrigado': typeof ObrigadoRoute
   '/pix': typeof PixRoute
   '/privacidade': typeof PrivacidadeRoute
@@ -182,6 +189,7 @@ export interface FileRoutesByTo {
   '/checkout': typeof CheckoutRoute
   '/donate': typeof DonateRoute
   '/entrar': typeof EntrarRoute
+  '/nepal': typeof NepalRoute
   '/obrigado': typeof ObrigadoRoute
   '/pix': typeof PixRoute
   '/privacidade': typeof PrivacidadeRoute
@@ -207,6 +215,7 @@ export interface FileRoutesById {
   '/checkout': typeof CheckoutRoute
   '/donate': typeof DonateRoute
   '/entrar': typeof EntrarRoute
+  '/nepal': typeof NepalRoute
   '/obrigado': typeof ObrigadoRoute
   '/pix': typeof PixRoute
   '/privacidade': typeof PrivacidadeRoute
@@ -233,6 +242,7 @@ export interface FileRouteTypes {
     | '/checkout'
     | '/donate'
     | '/entrar'
+    | '/nepal'
     | '/obrigado'
     | '/pix'
     | '/privacidade'
@@ -257,6 +267,7 @@ export interface FileRouteTypes {
     | '/checkout'
     | '/donate'
     | '/entrar'
+    | '/nepal'
     | '/obrigado'
     | '/pix'
     | '/privacidade'
@@ -281,6 +292,7 @@ export interface FileRouteTypes {
     | '/checkout'
     | '/donate'
     | '/entrar'
+    | '/nepal'
     | '/obrigado'
     | '/pix'
     | '/privacidade'
@@ -307,6 +319,7 @@ export interface RootRouteChildren {
   CheckoutRoute: typeof CheckoutRoute
   DonateRoute: typeof DonateRoute
   EntrarRoute: typeof EntrarRoute
+  NepalRoute: typeof NepalRoute
   ObrigadoRoute: typeof ObrigadoRoute
   PixRoute: typeof PixRoute
   PrivacidadeRoute: typeof PrivacidadeRoute
@@ -369,6 +382,13 @@ declare module '@tanstack/react-router' {
       path: '/entrar'
       fullPath: '/entrar'
       preLoaderRoute: typeof EntrarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/nepal': {
+      id: '/nepal'
+      path: '/nepal'
+      fullPath: '/nepal'
+      preLoaderRoute: typeof NepalRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/obrigado': {
@@ -522,6 +542,7 @@ const rootRouteChildren: RootRouteChildren = {
   CheckoutRoute: CheckoutRoute,
   DonateRoute: DonateRoute,
   EntrarRoute: EntrarRoute,
+  NepalRoute: NepalRoute,
   ObrigadoRoute: ObrigadoRoute,
   PixRoute: PixRoute,
   PrivacidadeRoute: PrivacidadeRoute,

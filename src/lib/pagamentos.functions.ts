@@ -189,7 +189,7 @@ export const criarPagamentoCartao = createServerFn({ method: "POST" })
       description: itensUnicos(data.itens)
         .map((id) => CATALOGO[id].nome)
         .join(" + "),
-      automatic_payment_methods: { enabled: true, allow_redirects: "never" },
+      payment_method_types: ["card"],
       metadata: {
         pedido_id: pedidoId,
         produto: data.produto,
@@ -487,7 +487,7 @@ async function iniciarComplemento(
     ...(customerId ? { customer: customerId } : {}),
     receipt_email: origem.email,
     description: nome,
-    automatic_payment_methods: { enabled: true, allow_redirects: "never" },
+    payment_method_types: ["card"],
     metadata,
   });
   await supabaseAdmin
@@ -649,7 +649,7 @@ export const doarCartao = createServerFn({ method: "POST" })
       currency: "eur",
       ...(data.email ? { receipt_email: data.email.toLowerCase().trim() } : {}),
       description: "21 Dias com Deus",
-      automatic_payment_methods: { enabled: true, allow_redirects: "never" },
+      payment_method_types: ["card"],
       metadata: { pedido_id: pedidoId, produto: "doacao", contribuicao: String(data.valorCentavos) },
     });
 

@@ -73,6 +73,7 @@ function FormularioInterno({ totalCentavos, email, pedidoId, onPago, onVoltar, l
   const [erro, setErro] = useState<string | null>(null);
   const [pronto, setPronto] = useState(false);
   const [temCarteira, setTemCarteira] = useState(false);
+  const [metodo, setMetodo] = useState<"link" | "cartao">("link");
 
   useEffect(() => {
     setErro(null);
@@ -122,8 +123,8 @@ function FormularioInterno({ totalCentavos, email, pedidoId, onPago, onVoltar, l
             buttonTheme: { applePay: "black", googlePay: "black" },
             buttonType: { applePay: "buy", googlePay: "buy" },
             buttonHeight: 50,
-            paymentMethods: { applePay: "always", googlePay: "always", link: "auto" },
-            paymentMethodOrder: ["link", "applePay", "googlePay"],
+            paymentMethods: { applePay: "auto", googlePay: "auto", link: "never" },
+            paymentMethodOrder: ["applePay", "googlePay"],
             layout: { maxColumns: 2, maxRows: 2 },
           }}
           onReady={({ availablePaymentMethods }) =>
@@ -141,17 +142,66 @@ function FormularioInterno({ totalCentavos, email, pedidoId, onPago, onVoltar, l
         </div>
       </div>
 
-      <p className="text-center text-sm text-muted-foreground">
-        {en
-          ? "Pay by card or use Stripe Link for faster checkout."
-          : ptPT
-            ? "Paga com cartão ou usa o Stripe Link para um pagamento mais rápido."
-            : "Pague com cartão ou use o Stripe Link para finalizar mais rápido."}
-      </p>
+      <div>
+        <p className="mb-2.5 text-center text-sm font-semibold">
+          {en ? "How would you like to pay?" : ptPT ? "Como queres pagar?" : "Como você quer pagar?"}
+        </p>
+        <div
+          role="group"
+          aria-label={en ? "Payment method" : ptPT ? "Método de pagamento" : "Forma de pagamento"}
+          className="grid grid-cols-2 gap-2.5"
+        >
+          <button
+            type="button"
+            aria-pressed={metodo === "link"}
+            onClick={() => setMetodo("link")}
+            className={`rounded-xl border px-3 py-3 text-left transition ${
+              metodo === "link"
+                ? variant === "cause"
+                  ? "border-cause bg-cause-soft ring-1 ring-cause"
+                  : "border-primary bg-accent ring-1 ring-primary"
+                : "border-input bg-background hover:border-primary/40"
+            }`}
+          >
+            <span className="block text-base font-extrabold">Stripe Link</span>
+            <span className="mt-0.5 block text-xs text-muted-foreground">
+              {en ? "Fast checkout" : ptPT ? "Pagamento rápido" : "Pagamento rápido"}
+            </span>
+          </button>
+          <button
+            type="button"
+            aria-pressed={metodo === "cartao"}
+            onClick={() => setMetodo("cartao")}
+            className={`rounded-xl border px-3 py-3 text-left transition ${
+              metodo === "cartao"
+                ? variant === "cause"
+                  ? "border-cause bg-cause-soft ring-1 ring-cause"
+                  : "border-primary bg-accent ring-1 ring-primary"
+                : "border-input bg-background hover:border-primary/40"
+            }`}
+          >
+            <span className="block text-base font-extrabold">
+              {en ? "Card" : ptPT ? "Cartão" : "Cartão"}
+            </span>
+            <span className="mt-0.5 block text-xs text-muted-foreground">
+              {en ? "Enter card details" : ptPT ? "Introduzir os dados" : "Informar os dados"}
+            </span>
+          </button>
+        </div>
+      </div>
 
-      {!email ? (
-        <div aria-label={en ? "Link email" : "E-mail do Link"}>
-          <LinkAuthenticationElement />
+      {metodo === "link" ? (
+        <div className="rounded-xl border border-border bg-muted/30 p-3">
+          <p className="mb-3 text-xs leading-5 text-muted-foreground">
+            {en
+              ? "Enter your email to use your Link details or create a faster checkout for next time."
+              : ptPT
+                ? "Introduz o teu e-mail para usares os dados guardados no Link ou agilizares a próxima compra."
+                : "Informe seu e-mail para usar os dados salvos no Link ou agilizar sua próxima compra."}
+          </p>
+          <div aria-label={en ? "Link email" : "E-mail do Link"}>
+            <LinkAuthenticationElement options={{ defaultValues: { email: email ?? "" } }} />
+          </div>
         </div>
       ) : null}
 

@@ -19,3 +19,4 @@
 - [x] Exibir o botão real do Stripe Link antes do cartão nos checkouts principal e da Scarlett.
 - [x] Auditar todas as telas e fluxos de pagamento para manter Stripe Link disponível onde houver checkout.
 - [x] Mostrar botões oficiais de pagamento rápido empilhados, como na referência, somente na página da Scarlett.
+- [x] Usar autenticação Stripe Link no checkout incorporado da Scarlett, sem opção separada de cartão.

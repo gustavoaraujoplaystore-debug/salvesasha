@@ -482,7 +482,7 @@ function Doacao() {
                   <span className="font-semibold">O teu donativo</span>
                   <strong>{usd(cartao.totalCentavos / 100)}</strong>
                 </div>
-                <h3 className="mb-4 text-lg font-extrabold">Cartão ou Stripe Link</h3>
+                <h3 className="mb-4 text-lg font-extrabold">Pagamento com Link</h3>
                 <CartaoForm
                   clientSecret={cartao.clientSecret}
                   publishableKey={cartao.publishableKey}
@@ -490,7 +490,7 @@ function Doacao() {
                   totalCentavos={cartao.totalCentavos}
                   lang="pt-PT"
                   variant="cause"
-                  pagamentoRapidoDestacado
+                  somenteLink
                   valorFormatado={usd(cartao.totalCentavos / 100)}
                   onPago={(pedidoId) => {
                     pagamentoConcluidoRef.current = true;
@@ -601,11 +601,11 @@ function Doacao() {
                   className="animate-chamada-doacao mt-2.5 inline-flex w-full items-center justify-center gap-2 rounded-full bg-cause py-4 text-base font-extrabold text-cause-foreground shadow-[var(--shadow-cause)] transition hover:scale-[1.01] hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   <Heart className="size-5 fill-current" aria-hidden="true" />
-                  {carregando ? "A processar..." : `Continuar para o cartão · ${usd(valorUsd)}`}
+                  {carregando ? "A processar..." : `Continuar com Link · ${usd(valorUsd)}`}
                 </button>
                 <p className="mt-3 flex items-start justify-center gap-1.5 text-center text-[11px] leading-5 text-muted-foreground">
                   <LockKeyhole className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
-                  Pagamento seguro por cartão, em euros (EUR), processado pela Stripe sem saíres desta página.
+                  Pagamento seguro com Link, em euros (EUR), processado pela Stripe sem saíres desta página.
                 </p>
               </div>
             )}

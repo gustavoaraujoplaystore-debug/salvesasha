@@ -20,6 +20,7 @@ type Props = {
   valorFormatado?: string;
   variant?: "default" | "cause";
   pagamentoRapidoDestacado?: boolean;
+  somenteLink?: boolean;
   onPago: (pedidoId: string) => void;
   onVoltar: () => void;
 };
@@ -64,7 +65,7 @@ export function CartaoForm(props: Props) {
   );
 }
 
-function FormularioInterno({ totalCentavos, email, pedidoId, onPago, onVoltar, lang, valorFormatado, variant, pagamentoRapidoDestacado = false }: Props) {
+function FormularioInterno({ totalCentavos, email, pedidoId, onPago, onVoltar, lang, valorFormatado, variant, pagamentoRapidoDestacado = false, somenteLink = false }: Props) {
   const en = lang === "en";
   const ptPT = lang === "pt-PT";
   const valor = valorFormatado ?? brl(totalCentavos / 100);
@@ -124,6 +125,7 @@ function FormularioInterno({ totalCentavos, email, pedidoId, onPago, onVoltar, l
 
   return (
     <form onSubmit={confirmar} className="space-y-4">
+      {!somenteLink ? (
       <div className={temCarteira ? "space-y-3" : "hidden"}>
         <ExpressCheckoutElement
           options={{
@@ -158,8 +160,9 @@ function FormularioInterno({ totalCentavos, email, pedidoId, onPago, onVoltar, l
           <span className="h-px flex-1 bg-border" />
         </div>
       </div>
+      ) : null}
 
-      <div className={pagamentoRapidoDestacado && temLinkExpresso ? "hidden" : undefined}>
+      <div className={somenteLink || (pagamentoRapidoDestacado && temLinkExpresso) ? "hidden" : undefined}>
         <p className={pagamentoRapidoDestacado ? "sr-only" : "mb-2.5 text-center text-sm font-semibold"}>
           {en ? "How would you like to pay?" : ptPT ? "Como queres pagar?" : "Como você quer pagar?"}
         </p>
@@ -249,12 +252,18 @@ function FormularioInterno({ totalCentavos, email, pedidoId, onPago, onVoltar, l
         type="submit"
         disabled={!stripe || !pronto || carregando}
         className={`w-full rounded-full py-3.5 font-semibold transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60 ${
-          variant === "cause" ? "bg-cause text-cause-foreground" : "bg-primary text-primary-foreground"
+          somenteLink
+            ? "bg-link-payment text-link-payment-foreground"
+            : variant === "cause"
+              ? "bg-cause text-cause-foreground"
+              : "bg-primary text-primary-foreground"
         }`}
       >
         {carregando
           ? en ? "Processing..." : ptPT ? "A processar..." : "Processando..."
-          : en ? `Pay ${valor}` : `Pagar ${valor}`}
+          : somenteLink
+            ? en ? `Pay with Link · ${valor}` : `Pagar com Link · ${valor}`
+            : en ? `Pay ${valor}` : `Pagar ${valor}`}
       </button>
       <button
         type="button"

@@ -632,7 +632,7 @@ async function criarPedidoDoacao(data: z.infer<typeof doacaoInput>, metodo: "str
   return pedido.id;
 }
 
-/** Doação por cartão dentro do site (PaymentIntent, sem redirecionar). */
+/** Doação com autenticação Link dentro do site (PaymentIntent, sem redirecionar). */
 export const doarCartao = createServerFn({ method: "POST" })
   .inputValidator((input) => doacaoInput.parse(input))
   .handler(async ({ data }) => {

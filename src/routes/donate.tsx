@@ -490,6 +490,7 @@ function Doacao() {
                   totalCentavos={cartao.totalCentavos}
                   lang="pt-PT"
                   variant="cause"
+                  pagamentoRapidoDestacado
                   valorFormatado={usd(cartao.totalCentavos / 100)}
                   onPago={(pedidoId) => {
                     pagamentoConcluidoRef.current = true;

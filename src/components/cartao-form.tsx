@@ -19,6 +19,7 @@ type Props = {
   lang?: "pt" | "pt-PT" | "en";
   valorFormatado?: string;
   variant?: "default" | "cause";
+  pagamentoRapidoDestacado?: boolean;
   onPago: (pedidoId: string) => void;
   onVoltar: () => void;
 };
@@ -63,7 +64,7 @@ export function CartaoForm(props: Props) {
   );
 }
 
-function FormularioInterno({ totalCentavos, email, pedidoId, onPago, onVoltar, lang, valorFormatado, variant }: Props) {
+function FormularioInterno({ totalCentavos, email, pedidoId, onPago, onVoltar, lang, valorFormatado, variant, pagamentoRapidoDestacado = false }: Props) {
   const en = lang === "en";
   const ptPT = lang === "pt-PT";
   const valor = valorFormatado ?? brl(totalCentavos / 100);
@@ -123,9 +124,17 @@ function FormularioInterno({ totalCentavos, email, pedidoId, onPago, onVoltar, l
             buttonTheme: { applePay: "black", googlePay: "black" },
             buttonType: { applePay: "buy", googlePay: "buy" },
             buttonHeight: 50,
-            paymentMethods: { applePay: "auto", googlePay: "auto", link: "never" },
-            paymentMethodOrder: ["applePay", "googlePay"],
-            layout: { maxColumns: 2, maxRows: 2 },
+            paymentMethods: {
+              applePay: "auto",
+              googlePay: "auto",
+              link: pagamentoRapidoDestacado ? "auto" : "never",
+            },
+            paymentMethodOrder: pagamentoRapidoDestacado
+              ? ["applePay", "googlePay", "link"]
+              : ["applePay", "googlePay"],
+            layout: pagamentoRapidoDestacado
+              ? { maxColumns: 1, maxRows: 3, overflow: "auto" }
+              : { maxColumns: 2, maxRows: 2 },
           }}
           onReady={({ availablePaymentMethods }) =>
             setTemCarteira(
@@ -142,31 +151,39 @@ function FormularioInterno({ totalCentavos, email, pedidoId, onPago, onVoltar, l
         </div>
       </div>
 
-      <div>
-        <p className="mb-2.5 text-center text-sm font-semibold">
+      <div className={pagamentoRapidoDestacado && temCarteira ? "hidden" : undefined}>
+        <p className={pagamentoRapidoDestacado ? "sr-only" : "mb-2.5 text-center text-sm font-semibold"}>
           {en ? "How would you like to pay?" : ptPT ? "Como queres pagar?" : "Como você quer pagar?"}
         </p>
         <div
           role="group"
           aria-label={en ? "Payment method" : ptPT ? "Método de pagamento" : "Forma de pagamento"}
-          className="grid grid-cols-2 gap-2.5"
+          className={pagamentoRapidoDestacado ? "grid gap-2.5" : "grid grid-cols-2 gap-2.5"}
         >
           <button
             type="button"
             aria-pressed={metodo === "link"}
             onClick={() => setMetodo("link")}
             className={`rounded-xl border px-3 py-3 text-left transition ${
-              metodo === "link"
-                ? variant === "cause"
-                  ? "border-cause bg-cause-soft ring-1 ring-cause"
-                  : "border-primary bg-accent ring-1 ring-primary"
-                : "border-input bg-background hover:border-primary/40"
+              pagamentoRapidoDestacado
+                ? "border-link-payment bg-link-payment text-link-payment-foreground hover:opacity-90"
+                : metodo === "link"
+                  ? variant === "cause"
+                    ? "border-cause bg-cause-soft ring-1 ring-cause"
+                    : "border-primary bg-accent ring-1 ring-primary"
+                  : "border-input bg-background hover:border-primary/40"
             }`}
           >
-            <span className="block text-base font-extrabold">Stripe Link</span>
-            <span className="mt-0.5 block text-xs text-muted-foreground">
-              {en ? "Fast checkout" : ptPT ? "Pagamento rápido" : "Pagamento rápido"}
+            <span className={`block text-base font-extrabold ${pagamentoRapidoDestacado ? "text-center" : ""}`}>
+              {pagamentoRapidoDestacado
+                ? en ? "Pay with Link" : "Pagar com Link"
+                : "Stripe Link"}
             </span>
+            {!pagamentoRapidoDestacado ? (
+              <span className="mt-0.5 block text-xs text-muted-foreground">
+                {en ? "Fast checkout" : ptPT ? "Pagamento rápido" : "Pagamento rápido"}
+              </span>
+            ) : null}
           </button>
           <button
             type="button"
@@ -190,7 +207,7 @@ function FormularioInterno({ totalCentavos, email, pedidoId, onPago, onVoltar, l
         </div>
       </div>
 
-      {metodo === "link" ? (
+      {metodo === "link" && !(pagamentoRapidoDestacado && temCarteira) ? (
         <div className="rounded-xl border border-border bg-muted/30 p-3">
           <p className="mb-3 text-xs leading-5 text-muted-foreground">
             {en

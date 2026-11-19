@@ -482,7 +482,7 @@ function Doacao() {
                   <span className="font-semibold">O teu donativo</span>
                   <strong>{usd(cartao.totalCentavos / 100)}</strong>
                 </div>
-                <h3 className="mb-4 text-lg font-extrabold">Dados do cartão</h3>
+                <h3 className="mb-4 text-lg font-extrabold">Cartão ou Stripe Link</h3>
                 <CartaoForm
                   clientSecret={cartao.clientSecret}
                   publishableKey={cartao.publishableKey}

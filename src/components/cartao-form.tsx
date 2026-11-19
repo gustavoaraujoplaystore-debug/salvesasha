@@ -3,6 +3,7 @@ import { loadStripe } from "@stripe/stripe-js";
 import {
   Elements,
   ExpressCheckoutElement,
+  LinkAuthenticationElement,
   PaymentElement,
   useElements,
   useStripe,
@@ -122,6 +123,7 @@ function FormularioInterno({ totalCentavos, email, pedidoId, onPago, onVoltar, l
             buttonType: { applePay: "buy", googlePay: "buy" },
             buttonHeight: 50,
             paymentMethods: { applePay: "always", googlePay: "always", link: "auto" },
+            paymentMethodOrder: ["link", "applePay", "googlePay"],
             layout: { maxColumns: 2, maxRows: 2 },
           }}
           onReady={({ availablePaymentMethods }) =>
@@ -138,12 +140,33 @@ function FormularioInterno({ totalCentavos, email, pedidoId, onPago, onVoltar, l
           <span className="h-px flex-1 bg-border" />
         </div>
       </div>
+
+      <p className="text-center text-sm text-muted-foreground">
+        {en
+          ? "Pay by card or use Stripe Link for faster checkout."
+          : ptPT
+            ? "Paga com cartão ou usa o Stripe Link para um pagamento mais rápido."
+            : "Pague com cartão ou use o Stripe Link para finalizar mais rápido."}
+      </p>
+
+      {!email ? (
+        <div aria-label={en ? "Link email" : "E-mail do Link"}>
+          <LinkAuthenticationElement />
+        </div>
+      ) : null}
+
       <PaymentElement
         onReady={() => setPronto(true)}
         options={{
           layout: { type: "tabs", defaultCollapsed: false },
           fields: { billingDetails: { email: "never" } },
-          defaultValues: { billingDetails: { address: { country: en ? "US" : ptPT ? "PT" : "BR" } } },
+          wallets: { link: "auto" },
+          defaultValues: {
+            billingDetails: {
+              ...(email ? { email } : {}),
+              address: { country: en ? "US" : ptPT ? "PT" : "BR" },
+            },
+          },
         }}
       />
       {erro ? <p className="text-sm text-destructive">{erro}</p> : null}
@@ -156,7 +179,7 @@ function FormularioInterno({ totalCentavos, email, pedidoId, onPago, onVoltar, l
       >
         {carregando
           ? en ? "Processing..." : ptPT ? "A processar..." : "Processando..."
-          : en ? `Pay ${valor} by card` : `Pagar ${valor} com cartão`}
+          : en ? `Pay ${valor}` : `Pagar ${valor}`}
       </button>
       <button
         type="button"

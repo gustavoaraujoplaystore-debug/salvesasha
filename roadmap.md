@@ -14,3 +14,4 @@
 - [x] Alterar a taxa opcional do cartão para 4,99 €, conforme a escolha mais recente.
 - [x] Exibir o lembrete após 6 segundos sem checkout e, separadamente, ao abandonar o checkout sem pagar.
 - [x] Trocar o pixel Meta da página /donate pelo novo ID 1196114416073991, só nessa página, substituindo o anterior.
+- [x] Adicionar pagamento com Stripe Link ao checkout embutido e validar sem concluir cobrança.

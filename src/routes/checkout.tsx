@@ -251,7 +251,7 @@ function Checkout() {
             {/* Pix temporariamente desativado — para reativar, recolocar a opção "pix" aqui */}
             <div className="mt-4 grid grid-cols-1 gap-2">
               {([
-                { id: "cartao", titulo: "Cartão de crédito", sub: "Stripe — pagamento seguro" },
+                { id: "cartao", titulo: "Cartão ou Stripe Link", sub: "Pagamento rápido e seguro" },
               ] as const).map((m) => (
                 <button
                   key={m.id}
@@ -269,7 +269,7 @@ function Checkout() {
 
             {cartao ? (
               <div className="mt-6 border-t border-border pt-6">
-                <h3 className="mb-4 text-lg">Dados do cartão</h3>
+                <h3 className="mb-4 text-lg">Cartão ou Stripe Link</h3>
                 <CartaoForm
                   clientSecret={cartao.clientSecret}
                   publishableKey={cartao.publishableKey}

@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { PRECO_UPSELL_1, PRECO_UPSELL_2, brl, SiteFooter, SiteHeader } from "@/components/site-chrome";
-import { criarPagamentoCartao, criarPixMercadoPago } from "@/lib/pagamentos.functions";
+import { criarPagamentoCartao } from "@/lib/pagamentos.functions";
 import { CartaoForm } from "@/components/cartao-form";
 import { getFbCookies, trackPixelUnico } from "@/components/meta-pixel";
 import { lerUtms } from "@/lib/utm";
@@ -46,7 +46,6 @@ function Checkout() {
   const [contribuicao, setContribuicao] = useState(0);
   const [outro, setOutro] = useState("");
   const [usarOutro, setUsarOutro] = useState(false);
-  const [metodo, setMetodo] = useState<"cartao" | "pix">("cartao");
   const [carregando, setCarregando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const navigate = useNavigate();
@@ -57,7 +56,6 @@ function Checkout() {
     pedidoId: string;
     totalCentavos: number;
   } | null>(null);
-  const checkoutPix = useServerFn(criarPixMercadoPago);
 
   const donation = usarOutro ? Math.max(0, Number(outro.replace(",", ".")) || 0) : contribuicao;
   const utms = lerUtms();
@@ -118,30 +116,16 @@ function Checkout() {
       ...fb,
     };
     try {
-      if (metodo === "cartao") {
-        const intent = await criarCartao({ data: base });
-        if (intent.clientSecret) {
-          setCartao({
-            clientSecret: intent.clientSecret,
-            publishableKey: intent.publishableKey,
-            pedidoId: intent.pedidoId,
-            totalCentavos: intent.totalCentavos,
-          });
-        } else {
-          setErro("Não foi possível iniciar o pagamento.");
-        }
-      } else {
-        const pix = await checkoutPix({ data: base });
-        await navigate({
-          to: "/pix",
-          search: {
-            pedido: pix.pedidoId,
-            payment: pix.paymentId,
-            qr: pix.qrBase64 ?? "",
-            copia: pix.copiaCola ?? "",
-            total: pix.totalCentavos,
-          },
+      const intent = await criarCartao({ data: base });
+      if (intent.clientSecret) {
+        setCartao({
+          clientSecret: intent.clientSecret,
+          publishableKey: intent.publishableKey,
+          pedidoId: intent.pedidoId,
+          totalCentavos: intent.totalCentavos,
         });
+      } else {
+        setErro("Não foi possível iniciar o pagamento.");
       }
     } catch (e) {
       setErro((e as Error)?.message ?? "Erro ao iniciar pagamento.");
@@ -152,9 +136,7 @@ function Checkout() {
 
   const rotuloBotao = carregando
     ? "Processando..."
-    : metodo === "pix"
-      ? `Gerar Pix · ${brl(total)}`
-      : `Finalizar compra · ${brl(total)}`;
+    : `Finalizar compra · ${brl(total)}`;
 
   return (
     <div className="min-h-screen">
@@ -248,23 +230,11 @@ function Checkout() {
 
           <div className="card-soft mt-6 p-6">
             <h2 className="text-xl">Forma de pagamento</h2>
-            {/* Pix temporariamente desativado — para reativar, recolocar a opção "pix" aqui */}
-            <div className="mt-4 grid grid-cols-1 gap-2">
-              {([
-                { id: "cartao", titulo: "Cartão ou Stripe Link", sub: "Pagamento rápido e seguro" },
-              ] as const).map((m) => (
-                <button
-                  key={m.id}
-                  type="button"
-                  onClick={() => setMetodo(m.id)}
-                  className={`rounded-lg border px-4 py-3 text-left transition ${
-                    metodo === m.id ? "border-gold bg-accent" : "border-border"
-                  }`}
-                >
-                  <span className="block font-medium">{m.titulo}</span>
-                  <span className="block text-xs text-muted-foreground">{m.sub}</span>
-                </button>
-              ))}
+            <div className="mt-4 rounded-lg border border-gold bg-accent px-4 py-3">
+              <span className="block font-medium">Cartão ou Stripe Link</span>
+              <span className="block text-xs text-muted-foreground">
+                Pagamento rápido e seguro
+              </span>
             </div>
 
             {cartao ? (

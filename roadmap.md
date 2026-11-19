@@ -15,3 +15,4 @@
 - [x] Exibir o lembrete após 6 segundos sem checkout e, separadamente, ao abandonar o checkout sem pagar.
 - [x] Trocar o pixel Meta da página /donate pelo novo ID 1196114416073991, só nessa página, substituindo o anterior.
 - [x] Adicionar pagamento com Stripe Link ao checkout embutido e validar sem concluir cobrança.
+- [x] Remover o Pix do Mercado Pago de todo o site: checkout, complementos, página /pix e funções do servidor.

@@ -18,7 +18,6 @@ import { Route as DonateRouteImport } from './routes/donate'
 import { Route as EntrarRouteImport } from './routes/entrar'
 import { Route as NepalRouteImport } from './routes/nepal'
 import { Route as ObrigadoRouteImport } from './routes/obrigado'
-import { Route as PixRouteImport } from './routes/pix'
 import { Route as PrivacidadeRouteImport } from './routes/privacidade'
 import { Route as RedefinirSenhaRouteImport } from './routes/redefinir-senha'
 import { Route as ReembolsoRouteImport } from './routes/reembolso'
@@ -76,11 +75,6 @@ const NepalRoute = NepalRouteImport.update({
 const ObrigadoRoute = ObrigadoRouteImport.update({
   id: '/obrigado',
   path: '/obrigado',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const PixRoute = PixRouteImport.update({
-  id: '/pix',
-  path: '/pix',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PrivacidadeRoute = PrivacidadeRouteImport.update({
@@ -166,7 +160,6 @@ export interface FileRoutesByFullPath {
   '/entrar': typeof EntrarRoute
   '/nepal': typeof NepalRoute
   '/obrigado': typeof ObrigadoRoute
-  '/pix': typeof PixRoute
   '/privacidade': typeof PrivacidadeRoute
   '/redefinir-senha': typeof RedefinirSenhaRoute
   '/reembolso': typeof ReembolsoRoute
@@ -191,7 +184,6 @@ export interface FileRoutesByTo {
   '/entrar': typeof EntrarRoute
   '/nepal': typeof NepalRoute
   '/obrigado': typeof ObrigadoRoute
-  '/pix': typeof PixRoute
   '/privacidade': typeof PrivacidadeRoute
   '/redefinir-senha': typeof RedefinirSenhaRoute
   '/reembolso': typeof ReembolsoRoute
@@ -217,7 +209,6 @@ export interface FileRoutesById {
   '/entrar': typeof EntrarRoute
   '/nepal': typeof NepalRoute
   '/obrigado': typeof ObrigadoRoute
-  '/pix': typeof PixRoute
   '/privacidade': typeof PrivacidadeRoute
   '/redefinir-senha': typeof RedefinirSenhaRoute
   '/reembolso': typeof ReembolsoRoute
@@ -244,7 +235,6 @@ export interface FileRouteTypes {
     | '/entrar'
     | '/nepal'
     | '/obrigado'
-    | '/pix'
     | '/privacidade'
     | '/redefinir-senha'
     | '/reembolso'
@@ -269,7 +259,6 @@ export interface FileRouteTypes {
     | '/entrar'
     | '/nepal'
     | '/obrigado'
-    | '/pix'
     | '/privacidade'
     | '/redefinir-senha'
     | '/reembolso'
@@ -294,7 +283,6 @@ export interface FileRouteTypes {
     | '/entrar'
     | '/nepal'
     | '/obrigado'
-    | '/pix'
     | '/privacidade'
     | '/redefinir-senha'
     | '/reembolso'
@@ -321,7 +309,6 @@ export interface RootRouteChildren {
   EntrarRoute: typeof EntrarRoute
   NepalRoute: typeof NepalRoute
   ObrigadoRoute: typeof ObrigadoRoute
-  PixRoute: typeof PixRoute
   PrivacidadeRoute: typeof PrivacidadeRoute
   RedefinirSenhaRoute: typeof RedefinirSenhaRoute
   ReembolsoRoute: typeof ReembolsoRoute
@@ -396,13 +383,6 @@ declare module '@tanstack/react-router' {
       path: '/obrigado'
       fullPath: '/obrigado'
       preLoaderRoute: typeof ObrigadoRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/pix': {
-      id: '/pix'
-      path: '/pix'
-      fullPath: '/pix'
-      preLoaderRoute: typeof PixRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/privacidade': {
@@ -544,7 +524,6 @@ const rootRouteChildren: RootRouteChildren = {
   EntrarRoute: EntrarRoute,
   NepalRoute: NepalRoute,
   ObrigadoRoute: ObrigadoRoute,
-  PixRoute: PixRoute,
   PrivacidadeRoute: PrivacidadeRoute,
   RedefinirSenhaRoute: RedefinirSenhaRoute,
   ReembolsoRoute: ReembolsoRoute,

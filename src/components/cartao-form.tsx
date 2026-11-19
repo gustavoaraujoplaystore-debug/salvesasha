@@ -74,11 +74,17 @@ function FormularioInterno({ totalCentavos, email, pedidoId, onPago, onVoltar, l
   const [erro, setErro] = useState<string | null>(null);
   const [pronto, setPronto] = useState(false);
   const [temCarteira, setTemCarteira] = useState(false);
+  const [temLinkExpresso, setTemLinkExpresso] = useState(false);
   const [metodo, setMetodo] = useState<"link" | "cartao">("link");
 
   useEffect(() => {
     setErro(null);
   }, [pedidoId]);
+
+  function atualizarCarteiras(disponiveis: { link: boolean } | undefined) {
+    setTemCarteira(Boolean(disponiveis && Object.values(disponiveis).some(Boolean)));
+    setTemLinkExpresso(Boolean(disponiveis?.link));
+  }
 
   async function finalizar() {
     if (!stripe || !elements) return;
@@ -136,11 +142,13 @@ function FormularioInterno({ totalCentavos, email, pedidoId, onPago, onVoltar, l
               ? { maxColumns: 1, maxRows: 3, overflow: "auto" }
               : { maxColumns: 2, maxRows: 2 },
           }}
-          onReady={({ availablePaymentMethods }) =>
-            setTemCarteira(
-              Boolean(availablePaymentMethods && Object.keys(availablePaymentMethods).length > 0),
-            )
-          }
+          onReady={({ availablePaymentMethods }) => atualizarCarteiras(availablePaymentMethods)}
+          onAvailablePaymentMethodsChange={({ paymentMethods }) => {
+            setTemCarteira(Boolean(
+              paymentMethods && Object.values(paymentMethods).some((metodo) => metodo?.available),
+            ));
+            setTemLinkExpresso(Boolean(paymentMethods?.link?.available));
+          }}
           onConfirm={() => void finalizar()}
         />
 
@@ -151,7 +159,7 @@ function FormularioInterno({ totalCentavos, email, pedidoId, onPago, onVoltar, l
         </div>
       </div>
 
-      <div className={pagamentoRapidoDestacado && temCarteira ? "hidden" : undefined}>
+      <div className={pagamentoRapidoDestacado && temLinkExpresso ? "hidden" : undefined}>
         <p className={pagamentoRapidoDestacado ? "sr-only" : "mb-2.5 text-center text-sm font-semibold"}>
           {en ? "How would you like to pay?" : ptPT ? "Como queres pagar?" : "Como você quer pagar?"}
         </p>
@@ -207,7 +215,7 @@ function FormularioInterno({ totalCentavos, email, pedidoId, onPago, onVoltar, l
         </div>
       </div>
 
-      {metodo === "link" && !(pagamentoRapidoDestacado && temCarteira) ? (
+      {metodo === "link" && !(pagamentoRapidoDestacado && temLinkExpresso) ? (
         <div className="rounded-xl border border-border bg-muted/30 p-3">
           <p className="mb-3 text-xs leading-5 text-muted-foreground">
             {en

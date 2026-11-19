@@ -17,3 +17,4 @@
 - [x] Adicionar pagamento com Stripe Link ao checkout embutido e validar sem concluir cobrança.
 - [x] Remover o Pix do Mercado Pago de todo o site: checkout, complementos, página /pix e funções do servidor.
 - [x] Exibir o botão real do Stripe Link antes do cartão nos checkouts principal e da Scarlett.
+- [x] Auditar todas as telas e fluxos de pagamento para manter Stripe Link disponível onde houver checkout.

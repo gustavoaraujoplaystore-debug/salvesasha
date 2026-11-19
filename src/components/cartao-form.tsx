@@ -105,7 +105,7 @@ function FormularioInterno({ totalCentavos, email, pedidoId, onPago, onVoltar, l
         ? "Payment not confirmed. Please try again."
         : ptPT
           ? "Pagamento não confirmado. Tenta novamente."
-          : "Pagamento não confirmado. Tente novamente ou use Pix.",
+          : "Pagamento não confirmado. Tente novamente.",
     );
     setCarregando(false);
   }

@@ -57,7 +57,7 @@ const TAXA_CARTAO = 4.99;
 // A nova campanha começa com os números de angariação a zero.
 const ANGIARIADO = 300;
 const META = 2200;
-const PESSOAS_DOARAM = 0;
+const PESSOAS_DOARAM = 12;
 const FALTA = META - ANGIARIADO;
 const PERCENTAGEM = Math.round((ANGIARIADO / META) * 100);
 const LINK_DOACAO = "https://www.21diascomdeus.life/donate2";

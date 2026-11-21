@@ -647,7 +647,7 @@ export const doarCartao = createServerFn({ method: "POST" })
       ...(data.email ? { receipt_email: data.email.toLowerCase().trim() } : {}),
       description: NOME_PRODUTO_STRIPE,
       payment_method_types: ["card"],
-      metadata: { pedido_id: pedidoId, produto: "doacao", contribuicao: String(data.valorCentavos) },
+      metadata: { pedido_id: pedidoId, produto: NOME_PRODUTO_STRIPE, contribuicao: String(data.valorCentavos) },
     });
 
     const supabaseAdmin = await carregarSupabaseAdmin();

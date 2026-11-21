@@ -196,7 +196,7 @@ export const criarPagamentoCartao = createServerFn({ method: "POST" })
       payment_method_types: ["card"],
       metadata: {
         pedido_id: pedidoId,
-        produto: data.produto,
+        produto: NOME_PRODUTO_STRIPE,
         itens: itensUnicos(data.itens).join(","),
         upsell: data.upsell,
         contribuicao: String(data.contribuicao),
@@ -447,7 +447,7 @@ async function iniciarComplemento(
 
   const metadata = {
     pedido_id: pedido.id,
-    produto,
+    produto: NOME_PRODUTO_STRIPE,
     upsell: "none",
     contribuicao: produto === "doacao" ? String(valor) : "0",
   };

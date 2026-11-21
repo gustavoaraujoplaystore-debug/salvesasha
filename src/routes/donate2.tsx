@@ -1,6 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useServerFn } from "@tanstack/react-start";
+import useEmblaCarousel from "embla-carousel-react";
 import {
   Activity,
   Check,
@@ -9,6 +10,7 @@ import {
   Link2,
   LockKeyhole,
   MessageCircle,
+  MoveHorizontal,
   ShieldCheck,
 } from "lucide-react";
 import { doarCartao } from "@/lib/pagamentos.functions";
@@ -28,10 +30,13 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@/components/ui/dialog";
+import bettySorriso from "@/assets/betty-sorriso.jpg.asset.json";
+import bettyHospital from "@/assets/betty-hospital.jpg.asset.json";
+import bettyFamilia from "@/assets/betty-familia.jpg.asset.json";
 
-const titulo = "Campanha solidária — Faz a tua doação";
+const titulo = "Ajuda a Betty na luta contra o cancro";
 const descricao =
-  "Apoia esta campanha solidária com um donativo voluntário em euros, num pagamento seguro sem saíres desta página.";
+  "A Betty tem 3 anos e um neuroblastoma em fase 4. O teu donativo ajuda a família a levá-la ao tratamento em Barcelona.";
 
 export const Route = createFileRoute("/donate2")({
   head: () => ({
@@ -57,13 +62,19 @@ const FALTA = META - ANGIARIADO;
 const PERCENTAGEM = Math.round((ANGIARIADO / META) * 100);
 const LINK_DOACAO = "https://www.21diascomdeus.life/donate2";
 const CHAVES_LEMBRETE = {
-  inatividade: "campanha:lembrete-inatividade-visto",
-  abandono: "campanha:lembrete-abandono-visto",
+  inatividade: "betty:lembrete-inatividade-visto",
+  abandono: "betty:lembrete-abandono-visto",
 } as const;
-const CHAVE_SAIDA_CHECKOUT = "campanha:saida-checkout";
+const CHAVE_SAIDA_CHECKOUT = "betty:saida-checkout";
 const LINK_WHATSAPP = `https://wa.me/?text=${encodeURIComponent(
-  `Ajuda esta campanha solidária, se puderes: ${LINK_DOACAO}`,
+  `Vê a história da Betty e ajuda se puderes: ${LINK_DOACAO}`,
 )}`;
+
+const fotos = [
+  { imagem: bettySorriso, alt: "A Betty a sorrir para a câmara" },
+  { imagem: bettyHospital, alt: "A Betty a descansar na cama do hospital" },
+  { imagem: bettyFamilia, alt: "A Betty a descansar ao colo da mãe, junto da família" },
+];
 
 function eur(v: number) {
   return v.toLocaleString("pt-PT", { style: "currency", currency: "EUR" });
@@ -83,6 +94,9 @@ function Campanha() {
   const [erro, setErro] = useState<string | null>(null);
   const [copiado, setCopiado] = useState(false);
   const [erroCopia, setErroCopia] = useState(false);
+  const [fotoAtual, setFotoAtual] = useState(0);
+  const [fundoAnterior, setFundoAnterior] = useState(0);
+  const fotoAtualRef = useRef(0);
   const [lembreteAberto, setLembreteAberto] = useState(false);
   const navigate = useNavigate();
   const fnCartao = useServerFn(doarCartao);
@@ -95,6 +109,12 @@ function Campanha() {
   const cartaoRef = useRef<HTMLElement>(null);
   const lembretesMostradosRef = useRef({ inatividade: false, abandono: false });
   const pagamentoConcluidoRef = useRef(false);
+  const [galeriaRef, galeriaApi] = useEmblaCarousel({
+    align: "start",
+    containScroll: "trimSnaps",
+    duration: 22,
+    dragFree: false,
+  });
 
   const mostrarLembrete = useCallback((tipo: keyof typeof CHAVES_LEMBRETE) => {
     if (lembretesMostradosRef.current[tipo] || pagamentoConcluidoRef.current) return;
@@ -174,6 +194,24 @@ function Campanha() {
   }, [cartao, mostrarLembrete]);
 
   useEffect(() => {
+    if (!galeriaApi) return;
+    const atualizarFoto = () => {
+      const nova = galeriaApi.selectedScrollSnap();
+      if (nova === fotoAtualRef.current) return;
+      setFundoAnterior(fotoAtualRef.current);
+      fotoAtualRef.current = nova;
+      setFotoAtual(nova);
+    };
+    atualizarFoto();
+    galeriaApi.on("select", atualizarFoto);
+    galeriaApi.on("reInit", atualizarFoto);
+    return () => {
+      galeriaApi.off("select", atualizarFoto);
+      galeriaApi.off("reInit", atualizarFoto);
+    };
+  }, [galeriaApi]);
+
+  useEffect(() => {
     if (cartao) {
       cartaoRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
     }
@@ -182,6 +220,21 @@ function Campanha() {
   const valorEscolhido = usarOutro ? Math.max(0, Number(outro.replace(",", ".")) || 0) : valor;
   const valorTotal = valorEscolhido + (cobrirTaxas ? TAXA_CARTAO : 0);
   const valorCentavos = Math.round(valorTotal * 100);
+  const fotoSelecionada = fotos[fotoAtual] ?? fotos[0]!;
+
+  function escolherFoto(indice: number) {
+    galeriaApi?.scrollTo(indice);
+  }
+
+  function aoUsarTecladoNaGaleria(evento: KeyboardEvent<HTMLDivElement>) {
+    if (evento.key !== "ArrowLeft" && evento.key !== "ArrowRight") return;
+    evento.preventDefault();
+    if (evento.key === "ArrowRight") {
+      galeriaApi?.scrollNext();
+    } else {
+      galeriaApi?.scrollPrev();
+    }
+  }
 
   async function doar() {
     setErro(null);
@@ -191,7 +244,7 @@ function Campanha() {
     }
     setCarregando(true);
     const fb = getFbCookies();
-    trackPixelUnico("InitiateCheckout", `21-dias-com-deus:campanha:${valorTotal.toFixed(2)}`, {
+    trackPixelUnico("InitiateCheckout", `21-dias-com-deus:betty:${valorTotal.toFixed(2)}`, {
       currency: "EUR",
       value: Number(valorTotal.toFixed(2)),
       content_type: "product",
@@ -204,7 +257,7 @@ function Campanha() {
         data: {
           nome: nome.trim().length >= 2 ? nome.trim() : undefined,
           valorCentavos,
-          campanha: "campanha",
+          campanha: "betty",
           ...utms,
           ...fb,
         },
@@ -244,8 +297,8 @@ function Campanha() {
           <div className="flex min-w-0 items-center gap-2.5">
             <Heart className="size-5 shrink-0 fill-cause text-cause" aria-hidden="true" />
             <div className="min-w-0">
-              <p className="truncate text-sm font-extrabold">Campanha solidária</p>
-              <p className="truncate text-[11px] text-muted-foreground">Um gesto de cada vez</p>
+              <p className="truncate text-sm font-extrabold">Apoio à Betty</p>
+              <p className="truncate text-[11px] text-muted-foreground">Ajuda na luta contra o cancro</p>
             </div>
           </div>
           <a
@@ -260,13 +313,106 @@ function Campanha() {
 
       <main>
         <div className="mx-auto max-w-md px-4 pb-12 pt-5">
+          <section aria-label="Fotografias da Betty">
+            <div
+              role="region"
+              aria-roledescription="carrossel"
+              aria-label="Fotografias da Betty. Arrasta para os lados ou usa as setas do teclado para trocar."
+              tabIndex={0}
+              onKeyDown={aoUsarTecladoNaGaleria}
+              className="relative overflow-hidden rounded-2xl bg-muted shadow-sm outline-offset-4"
+            >
+              <img
+                key={`fundo-anterior-${fundoAnterior}`}
+                src={fotos[fundoAnterior]?.imagem.url ?? fotoSelecionada.imagem.url}
+                alt=""
+                aria-hidden="true"
+                draggable={false}
+                decoding="async"
+                className="pointer-events-none absolute inset-0 h-full w-full scale-150 object-cover opacity-55 blur-2xl"
+              />
+              <img
+                key={`fundo-atual-${fotoAtual}`}
+                src={fotoSelecionada.imagem.url}
+                alt=""
+                aria-hidden="true"
+                draggable={false}
+                decoding="async"
+                className="animate-foto-fundo pointer-events-none absolute inset-0 h-full w-full scale-150 object-cover blur-2xl"
+              />
+              <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-background/25" />
+              <div ref={galeriaRef} className="relative cursor-grab overflow-hidden rounded-2xl active:cursor-grabbing">
+                <div className="flex touch-pan-y select-none [backface-visibility:hidden] [will-change:transform]">
+                  {fotos.map((foto, indice) => (
+                    <div
+                      key={foto.imagem.url}
+                      role="group"
+                      aria-roledescription="fotografia"
+                      aria-label={`${indice + 1} de ${fotos.length}`}
+                      aria-hidden={fotoAtual !== indice}
+                      className="relative aspect-[0.95] min-w-0 flex-[0_0_100%] overflow-hidden"
+                    >
+                      <img
+                        src={foto.imagem.url}
+                        alt={foto.alt}
+                        draggable={false}
+                        decoding="async"
+                        loading={indice === 0 ? "eager" : "lazy"}
+                        className="absolute inset-0 h-full w-full object-contain"
+                      />
+                    </div>
+                  ))}
+                </div>
+              </div>
+              <p aria-live="polite" className="sr-only">
+                Fotografia {fotoAtual + 1} de {fotos.length}: {fotoSelecionada.alt}
+              </p>
+              <div className="absolute inset-x-0 bottom-3 z-10 flex justify-center gap-1.5">
+                {fotos.map((foto, indice) => (
+                  <button
+                    key={foto.imagem.url}
+                    type="button"
+                    aria-label={`Mostrar fotografia ${indice + 1}`}
+                    aria-pressed={fotoAtual === indice}
+                    onClick={() => escolherFoto(indice)}
+                    className={`h-1.5 rounded-full shadow-sm transition-all ${
+                      fotoAtual === indice ? "w-5 bg-card" : "w-1.5 bg-card/60"
+                    }`}
+                  />
+                ))}
+              </div>
+            </div>
+            <p className="mt-3 flex items-center justify-center gap-1.5 text-xs text-muted-foreground">
+              <MoveHorizontal className="size-4" aria-hidden="true" />
+              Arrasta a fotografia para o lado para veres mais
+            </p>
+            <div className="mt-2 flex gap-2 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              {fotos.map((foto, indice) => (
+                <button
+                  key={foto.imagem.url}
+                  type="button"
+                  aria-label={`Abrir fotografia ${indice + 1}`}
+                  aria-pressed={fotoAtual === indice}
+                  onClick={() => escolherFoto(indice)}
+                  className={`aspect-square w-20 shrink-0 overflow-hidden rounded-lg border-2 transition ${
+                    fotoAtual === indice ? "border-cause" : "border-transparent opacity-75"
+                  }`}
+                >
+                  <img src={foto.imagem.url} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
+                </button>
+              ))}
+            </div>
+          </section>
+
           <section className="px-1 pb-7 pt-6 text-center">
             <Heart className="mx-auto mb-5 size-10 fill-cause text-cause" aria-hidden="true" />
             <h1 className="text-balance text-3xl font-extrabold leading-[1.12] tracking-tight">
-              A tua ajuda pode fazer a diferença.
+              Ajuda a Betty na <span className="text-cause">luta contra o cancro.</span>
             </h1>
             <p className="mx-auto mt-4 max-w-sm text-sm leading-6 text-muted-foreground">
-              Escolhe um valor e faz o teu donativo voluntário com segurança.
+              A Betty tem 3 anos e um cancro em fase 4 que voltou pela segunda vez. No Reino Unido
+              já só há cuidados paliativos, mas em Barcelona há um tratamento que lhe pode dar uma
+              hipótese. Podes dar o valor de uma refeição fora este mês?
             </p>
           </section>
 
@@ -401,7 +547,7 @@ function Campanha() {
                   />
                   <span>
                     <strong>Adicionar {eur(TAXA_CARTAO)} para cobrir as taxas do cartão</strong>
-                    <span className="block text-muted-foreground">Assim todo o teu donativo chega a esta campanha.</span>
+                    <span className="block text-muted-foreground">Assim todo o teu donativo chega à Betty e à sua família.</span>
                   </span>
                 </label>
 
@@ -425,7 +571,7 @@ function Campanha() {
                 ) : null}
 
                 <p className="mt-5 text-center text-xs font-bold text-cause">
-                  Cada gesto de generosidade conta.
+                  O teu donativo ajuda a Betty a chegar ao tratamento em Barcelona.
                 </p>
                 <button
                   type="button"
@@ -470,6 +616,43 @@ function Campanha() {
             </div>
           </section>
 
+          <section className="py-10 text-center">
+            <h2 className="text-xl font-extrabold">Conhece a menina que podes ajudar</h2>
+            <p className="mt-3 text-sm leading-7 text-muted-foreground">
+              A Betty tem apenas 3 anos. Foi-lhe diagnosticado um neuroblastoma em fase 4 com
+              metástases, que voltou pela segunda vez. Apesar de tudo, continua a sorrir.
+            </p>
+            <p className="mt-3 text-sm leading-7 text-muted-foreground">
+              O teu donativo ajuda a família a levá-la ao tratamento em Barcelona que não está
+              disponível no Reino Unido.
+            </p>
+          </section>
+
+          <section className="pb-10 text-center">
+            <h2 className="text-xl font-extrabold">Porque é que a Betty precisa de ir a Barcelona</h2>
+            <p className="mt-3 text-sm leading-7 text-muted-foreground">
+              No Reino Unido, o neuroblastoma em fase 4 da Betty é considerado terminal e as
+              opções locais esgotaram-se. Para uma menina de 3 anos, isso é devastador.
+            </p>
+            <p className="mt-3 text-sm leading-7 text-muted-foreground">
+              Em Barcelona, um hospital oferece um tratamento que não existe no Reino Unido e que
+              tem como objetivo tratar este tipo de cancro. A equipa está pronta para a receber.
+              O único obstáculo é o custo.
+            </p>
+            <blockquote className="mt-7 rounded-2xl border-l-4 border-cause bg-cause-soft p-5 text-left text-sm font-semibold leading-6">
+              “Dá à Betty força para cada dia, conforto nos momentos difíceis e a hipótese de um
+              tratamento que a cure.”
+            </blockquote>
+          </section>
+
+          <section className="pb-10">
+            <h2 className="text-center text-xl font-extrabold">Como o teu donativo pode ajudar a Betty</h2>
+            <p className="mt-3 text-center text-sm leading-7 text-muted-foreground">
+              Cada contribuição ajuda a família a custear a possibilidade de tratamento em
+              Barcelona e a manter a Betty rodeada de cuidado, conforto e esperança.
+            </p>
+          </section>
+
           <section className="py-10">
             <h2 className="text-center text-xl font-extrabold">Ajudar leva um minuto</h2>
             <ol className="mt-5 space-y-5">
@@ -491,7 +674,7 @@ function Campanha() {
                 <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-cause-info text-xs font-extrabold">3</span>
                 <div>
                   <h3 className="text-sm font-extrabold">Partilha a ligação</h3>
-                  <p className="mt-1 text-xs leading-5 text-muted-foreground">Uma mensagem pode ajudar esta campanha a chegar a mais pessoas.</p>
+                  <p className="mt-1 text-xs leading-5 text-muted-foreground">Uma mensagem pode ajudar a história da Betty a chegar a mais pessoas.</p>
                 </div>
               </li>
             </ol>
@@ -503,7 +686,7 @@ function Campanha() {
               <AccordionItem value="destination">
                 <AccordionTrigger className="font-bold hover:no-underline">Para onde vai o meu dinheiro?</AccordionTrigger>
                 <AccordionContent className="leading-6 text-muted-foreground">
-                  O teu donativo destina-se exclusivamente a apoiar esta campanha solidária.
+                  O teu donativo destina-se a apoiar a possibilidade de tratamento da Betty em Barcelona e os cuidados de que ela precisa.
                 </AccordionContent>
               </AccordionItem>
               <AccordionItem value="security">
@@ -521,7 +704,7 @@ function Campanha() {
               <AccordionItem value="sharing">
                 <AccordionTrigger className="font-bold hover:no-underline">Agora não posso doar. Posso ajudar de outra forma?</AccordionTrigger>
                 <AccordionContent className="leading-6 text-muted-foreground">
-                  Sim. Partilhar esta página com amigos e familiares é outra forma importante de ajudar esta campanha a chegar a mais pessoas.
+                  Sim. Partilhar esta página com amigos e familiares é outra forma importante de ajudar a história da Betty a chegar a mais pessoas.
                 </AccordionContent>
               </AccordionItem>
             </Accordion>
@@ -531,7 +714,7 @@ function Campanha() {
         <section className="bg-cause-info px-5 py-12 text-center">
           <Heart className="mx-auto size-7 fill-cause text-cause" aria-hidden="true" />
           <h2 className="mx-auto mt-4 max-w-sm text-3xl font-extrabold leading-tight">
-            A tua bondade pode fazer a diferença hoje.
+            A tua bondade pode ajudar a Betty hoje.
           </h2>
           <a
             href="#donation-card"
@@ -554,7 +737,7 @@ function Campanha() {
           <DialogDescription className="mt-2 text-sm leading-6">
             <span className="block">Não podes dar muito? Não faz mal.</span>
             <strong className="mt-1 block font-semibold text-foreground">
-              Qualquer valor ajuda esta campanha.
+              Qualquer valor ajuda a Betty a aproximar-se do tratamento.
             </strong>
           </DialogDescription>
           <DialogClose asChild>
@@ -575,7 +758,7 @@ function Campanha() {
       <footer className="px-5 py-8 text-center">
         <div className="mx-auto flex max-w-md items-center justify-center gap-2 text-xs font-bold">
           <ShieldCheck className="size-4 text-cause" aria-hidden="true" />
-          Donativos voluntários para esta campanha solidária
+          Donativos voluntários para apoiar o tratamento da Betty
         </div>
         <p className="mx-auto mt-2 max-w-sm text-[11px] leading-5 text-muted-foreground">
           Pagamentos seguros, processados pela Stripe em euros. Este donativo é independente de qualquer compra de produtos.

@@ -23,3 +23,5 @@
 - [x] Criar a nova área `/donate2` com a mesma estrutura visual da página da Scarlett, sem fotografias nem história.
 - [x] Manter donativos em euros, taxa opcional de 4,99 €, lembretes e pagamento Stripe Link na nova área.
 - [x] Verificar `/donate2` no navegador e confirmar que não contém imagens ou referências à Scarlett.
+- [x] Usar em `/donate2` a história enviada na imagem de referência.
+- [x] Adicionar as três fotografias enviadas à galeria arrastável de `/donate2`.

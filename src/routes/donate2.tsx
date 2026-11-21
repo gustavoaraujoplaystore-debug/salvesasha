@@ -55,7 +55,7 @@ export const Route = createFileRoute("/donate2")({
 const valoresEuros = [15, 25, 50, 100];
 const TAXA_CARTAO = 4.99;
 // A nova campanha começa com os números de angariação a zero.
-const ANGIARIADO = 0;
+const ANGIARIADO = 300;
 const META = 2200;
 const PESSOAS_DOARAM = 0;
 const FALTA = META - ANGIARIADO;

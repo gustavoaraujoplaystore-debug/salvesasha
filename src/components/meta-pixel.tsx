@@ -10,7 +10,7 @@ declare global {
   }
 }
 
-/** Pixel exclusivo da página de doação (/donate). */
+/** Pixel exclusivo das páginas de donativo (/donate e /donate2). */
 export const PIXEL_DOACAO = "1196114416073991";
 
 let carregado = false;
@@ -105,9 +105,9 @@ export function trackPixelUnico(
 
 export function MetaPixel({ pixelId }: { pixelId?: string | null }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  // Na página de doação do Nepal, somente o pixel exclusivo dispara.
-  const ehNepal = pathname.startsWith("/donate");
-  const pixelAtivo = ehNepal ? PIXEL_DOACAO : pixelId;
+  // Nas páginas de donativo, somente o pixel exclusivo dispara.
+  const ehPaginaDoacao = pathname === "/donate" || pathname === "/donate2";
+  const pixelAtivo = ehPaginaDoacao ? PIXEL_DOACAO : pixelId;
 
   useEffect(() => {
     if (!pixelAtivo || typeof window === "undefined") return;

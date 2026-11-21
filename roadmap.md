@@ -20,3 +20,6 @@
 - [x] Auditar todas as telas e fluxos de pagamento para manter Stripe Link disponível onde houver checkout.
 - [x] Mostrar botões oficiais de pagamento rápido empilhados, como na referência, somente na página da Scarlett.
 - [x] Usar autenticação Stripe Link no checkout incorporado da Scarlett, sem opção separada de cartão.
+- [x] Criar a nova área `/donate2` com a mesma estrutura visual da página da Scarlett, sem fotografias nem história.
+- [x] Manter donativos em euros, taxa opcional de 4,99 €, lembretes e pagamento Stripe Link na nova área.
+- [x] Verificar `/donate2` no navegador e confirmar que não contém imagens ou referências à Scarlett.

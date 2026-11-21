@@ -8,6 +8,12 @@ const PRECO_BASE = 1990; // centavos
 const PRECO_UPSELL_1 = 1490;
 const PRECO_UPSELL_2 = 990;
 
+/**
+ * Nome que a Stripe mostra ao cliente (recibo, extrato e painel).
+ * Vale para todas as cobranças: checkout, complementos e doações.
+ */
+const NOME_PRODUTO_STRIPE = "21 Dias com Deus";
+
 const checkoutInput = z.object({
   email: z
     .string()
@@ -186,9 +192,7 @@ export const criarPagamentoCartao = createServerFn({ method: "POST" })
       customer: customer.id,
       setup_future_usage: "off_session",
       receipt_email: data.email.toLowerCase().trim(),
-      description: itensUnicos(data.itens)
-        .map((id) => CATALOGO[id].nome)
-        .join(" + "),
+      description: NOME_PRODUTO_STRIPE,
       payment_method_types: ["card"],
       metadata: {
         pedido_id: pedidoId,
@@ -240,7 +244,7 @@ export const criarCheckoutStripe = createServerFn({ method: "POST" })
       (id) => ({
         price_data: {
           currency: "brl",
-          product_data: { name: CATALOGO[id].nome },
+          product_data: { name: NOME_PRODUTO_STRIPE },
           unit_amount: CATALOGO[id].precoCentavos,
         },
         quantity: 1,
@@ -398,13 +402,6 @@ async function iniciarComplemento(
         : (valorCentavos ?? 0);
   if (valor < 100) throw new Error("Valor inválido.");
 
-  const nome =
-    produto === "oracao30"
-      ? "30 Dias de Oração"
-      : produto === "diario"
-        ? "Diário de Gratidão e Reflexão"
-        : "Contribuição voluntária";
-
   const { data: pedido, error: erroPedido } = await supabaseAdmin
     .from("pedidos")
     .insert({
@@ -465,7 +462,7 @@ async function iniciarComplemento(
         off_session: true,
         confirm: true,
         receipt_email: origem.email,
-        description: nome,
+        description: NOME_PRODUTO_STRIPE,
         metadata,
       });
       await supabaseAdmin
@@ -486,7 +483,7 @@ async function iniciarComplemento(
     currency: "brl",
     ...(customerId ? { customer: customerId } : {}),
     receipt_email: origem.email,
-    description: nome,
+    description: NOME_PRODUTO_STRIPE,
     payment_method_types: ["card"],
     metadata,
   });
@@ -648,7 +645,7 @@ export const doarCartao = createServerFn({ method: "POST" })
       amount: data.valorCentavos,
       currency: "eur",
       ...(data.email ? { receipt_email: data.email.toLowerCase().trim() } : {}),
-      description: "21 Dias com Deus",
+      description: NOME_PRODUTO_STRIPE,
       payment_method_types: ["card"],
       metadata: { pedido_id: pedidoId, produto: "doacao", contribuicao: String(data.valorCentavos) },
     });

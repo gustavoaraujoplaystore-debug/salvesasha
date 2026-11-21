@@ -13,10 +13,16 @@ export const getEventoCompra = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: pedido } = await supabaseAdmin
       .from("pedidos")
-      .select("id, event_id, status, total, produto, upsell, itens")
+      .select("id, event_id, status, total, produto, upsell, itens, pago_em")
       .eq("id", data.pedidoId)
       .maybeSingle();
     if (!pedido) return null;
+    // Só revela detalhes de pedidos pagos recentemente (janela do disparo do Purchase).
+    const recente =
+      !!pedido.pago_em && Date.now() - new Date(pedido.pago_em).getTime() < 2 * 60 * 60 * 1000;
+    if (pedido.status !== "paid" || !recente) {
+      return pedido.status === "paid" ? null : { eventId: "", status: pedido.status as string, valor: 0, moeda: "BRL", contentIds: [] as string[] };
+    }
     const itens = pedido.produto === "doacao" ? ["21-dias-com-deus"] : (pedido.itens ?? []).length > 0 ? (pedido.itens as string[]) : [pedido.produto];
     return {
       eventId: pedido.event_id as string,

@@ -9,6 +9,42 @@ export const Route = createFileRoute("/api/public/webhooks/mercadopago")({
           return new Response("Mercado Pago not configured", { status: 500 });
         }
 
+        // Verifica a assinatura oficial do Mercado Pago antes de qualquer consulta.
+        const webhookSecret = process.env["MERCADOPAGO_WEBHOOK_SECRET"];
+        if (!webhookSecret) {
+          return new Response("Webhook not configured", { status: 503 });
+        }
+        const url = new URL(request.url);
+        const assinatura = request.headers.get("x-signature") ?? "";
+        const requestId = request.headers.get("x-request-id") ?? "";
+        const partes = Object.fromEntries(
+          assinatura.split(",").map((p) => {
+            const [k, ...v] = p.trim().split("=");
+            return [k ?? "", v.join("=")];
+          }),
+        );
+        const ts = partes["ts"];
+        const v1 = partes["v1"];
+        const idQuery = (url.searchParams.get("data.id") ?? url.searchParams.get("id") ?? "").toLowerCase();
+        if (!ts || !v1 || !idQuery) {
+          return new Response("Invalid signature", { status: 401 });
+        }
+        const manifesto = `id:${idQuery};request-id:${requestId};ts:${ts};`;
+        const chave = await crypto.subtle.importKey(
+          "raw",
+          new TextEncoder().encode(webhookSecret),
+          { name: "HMAC", hash: "SHA-256" },
+          false,
+          ["sign"],
+        );
+        const mac = await crypto.subtle.sign("HMAC", chave, new TextEncoder().encode(manifesto));
+        const esperado = Array.from(new Uint8Array(mac))
+          .map((b) => b.toString(16).padStart(2, "0"))
+          .join("");
+        if (esperado !== v1.toLowerCase()) {
+          return new Response("Invalid signature", { status: 401 });
+        }
+
         let payload: unknown;
         try {
           payload = await request.json();
@@ -23,7 +59,7 @@ export const Route = createFileRoute("/api/public/webhooks/mercadopago")({
             ? String((payload as Record<string, unknown>)["id"])
             : null;
 
-        if (!paymentId) {
+        if (!paymentId || paymentId.toLowerCase() !== idQuery) {
           return new Response("Missing payment id", { status: 400 });
         }
 

@@ -564,15 +564,11 @@ export const contextoUpsell = createServerFn({ method: "POST" })
     const supabaseAdmin = await carregarSupabaseAdmin();
     const { data: pedido } = await supabaseAdmin
       .from("pedidos")
-      .select("id, status, email")
+      .select("id, status")
       .eq("id", data.pedidoId)
       .maybeSingle();
-    if (!pedido || pedido.status !== "paid") return { elegivel: false, produtos: [] as string[] };
-    const { data: acessos } = await supabaseAdmin
-      .from("acessos")
-      .select("produto")
-      .eq("email", pedido.email);
-    return { elegivel: true, produtos: (acessos ?? []).map((a) => a.produto) };
+    // Não revela os produtos do comprador: apenas se o pedido permite oferta de complemento.
+    return { elegivel: !!pedido && pedido.status === "paid", produtos: [] as string[] };
   });
 
 // ==================== Doações avulsas (página /doacao) ====================

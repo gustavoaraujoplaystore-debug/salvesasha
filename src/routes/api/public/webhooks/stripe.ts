@@ -95,6 +95,8 @@ async function criarAcessos(
   supabaseAdmin: SupabaseAdmin,
   pedido: { id: string; email: string; produto: string; upsell: string | null },
 ) {
+  // Doações nunca liberam produtos pagos.
+  if (pedido.produto === "doacao") return;
   const acessos: { email: string; produto: string; pedido_id: string }[] = [
     { email: pedido.email, produto: "21dias", pedido_id: pedido.id },
     { email: pedido.email, produto: "bonus7", pedido_id: pedido.id },

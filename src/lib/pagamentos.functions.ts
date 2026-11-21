@@ -364,6 +364,7 @@ async function iniciarComplemento(
   pedidoOrigemId: string,
   produto: ComplementoId,
   valorCentavos?: number,
+  permitirUmClique = false,
 ) {
   const Stripe = (await import("stripe")).default;
   const stripeSecret = process.env["STRIPE_SECRET_KEY"];
@@ -452,7 +453,7 @@ async function iniciarComplemento(
     contribuicao: produto === "doacao" ? String(valor) : "0",
   };
 
-  if (customerId && paymentMethodId) {
+  if (permitirUmClique && customerId && paymentMethodId) {
     try {
       const cobranca = await stripe.paymentIntents.create({
         amount: valor,
@@ -535,7 +536,7 @@ export const comprarComplementoLogado = createServerFn({ method: "POST" })
     const { data: pedidos } = await supabaseAdmin
       .from("pedidos")
       .select("id, metodo, pago_em")
-      .ilike("email", email.trim())
+      .ilike("email", email.trim().replace(/[\\%_]/g, (c) => `\\${c}`))
       .eq("status", "paid")
       .order("pago_em", { ascending: false })
       .limit(20);
@@ -543,7 +544,7 @@ export const comprarComplementoLogado = createServerFn({ method: "POST" })
     const pedido = (pedidos ?? []).find((p) => p.metodo === "stripe") ?? (pedidos ?? [])[0];
     if (!pedido) throw new Error("Não encontramos uma compra confirmada nesta conta.");
 
-    return iniciarComplemento(pedido.id, data.produto, data.valorCentavos);
+    return iniciarComplemento(pedido.id, data.produto, data.valorCentavos, true);
   });
 
 /** Produtos já liberados para a conta logada. */

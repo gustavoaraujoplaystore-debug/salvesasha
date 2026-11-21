@@ -38,6 +38,16 @@ export const Route = createFileRoute("/api/public/webhooks/mercadopago")({
 
         if (payment.status === "approved") {
           const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+          // Só aceita se o pagamento confirmado bate com o pedido (método e valor exatos).
+          const { data: alvo } = await supabaseAdmin
+            .from("pedidos")
+            .select("metodo, total")
+            .eq("id", pedidoId)
+            .maybeSingle();
+          const pagoCentavos = Math.round(Number(payment.transaction_amount ?? 0) * 100);
+          if (!alvo || alvo.metodo !== "mercadopago" || alvo.total !== pagoCentavos || payment.currency_id !== "BRL") {
+            return new Response("ok", { status: 200 });
+          }
           const { data: pedido, error } = await supabaseAdmin
             .from("pedidos")
             .update({
@@ -73,6 +83,8 @@ async function criarAcessos(
   supabaseAdmin: SupabaseAdmin,
   pedido: { id: string; email: string; produto: string; upsell: string | null },
 ) {
+  // Doações nunca liberam produtos pagos.
+  if (pedido.produto === "doacao") return;
   const acessos: { email: string; produto: string; pedido_id: string }[] = [
     { email: pedido.email, produto: "21dias", pedido_id: pedido.id },
     { email: pedido.email, produto: "bonus7", pedido_id: pedido.id },

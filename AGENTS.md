@@ -8,3 +8,6 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
+
+## Payment retries
+- Reuse the original order and Stripe PaymentIntent for retries; only off-session-authorized cards may be charged directly, while all other customers use expiring signed links, preventing duplicate or unauthorized charges.

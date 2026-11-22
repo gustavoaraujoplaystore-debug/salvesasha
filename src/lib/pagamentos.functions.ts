@@ -143,7 +143,7 @@ async function criarAcessosAposPagamento(
   }
 }
 
-async function marcarPedidoPago(
+export async function marcarPedidoPago(
   pedidoId: string,
   payload: { gateway_id?: string; gateway_session_id?: string; gateway_link?: string },
 ) {

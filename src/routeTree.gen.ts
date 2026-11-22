@@ -22,11 +22,13 @@ import { Route as ObrigadoRouteImport } from './routes/obrigado'
 import { Route as PrivacidadeRouteImport } from './routes/privacidade'
 import { Route as RedefinirSenhaRouteImport } from './routes/redefinir-senha'
 import { Route as ReembolsoRouteImport } from './routes/reembolso'
+import { Route as RetentarRouteImport } from './routes/retentar'
 import { Route as TermosRouteImport } from './routes/termos'
 import { Route as TransparenciaRouteImport } from './routes/transparencia'
 import { Route as Upsell1RouteImport } from './routes/upsell-1'
 import { Route as Upsell2RouteImport } from './routes/upsell-2'
 import { Route as AuthenticatedAppRouteImport } from './routes/_authenticated/app'
+import { Route as AuthenticatedAdminCobrancasRouteImport } from './routes/_authenticated/admin.cobrancas'
 import { Route as AuthenticatedAppIndexRouteImport } from './routes/_authenticated/app.index'
 import { Route as AuthenticatedAppCaixinhaRouteImport } from './routes/_authenticated/app.caixinha'
 import { Route as AuthenticatedAppDiarioRouteImport } from './routes/_authenticated/app.diario'
@@ -98,6 +100,11 @@ const ReembolsoRoute = ReembolsoRouteImport.update({
   path: '/reembolso',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RetentarRoute = RetentarRouteImport.update({
+  id: '/retentar',
+  path: '/retentar',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TermosRoute = TermosRouteImport.update({
   id: '/termos',
   path: '/termos',
@@ -123,6 +130,12 @@ const AuthenticatedAppRoute = AuthenticatedAppRouteImport.update({
   path: '/app',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedAdminCobrancasRoute =
+  AuthenticatedAdminCobrancasRouteImport.update({
+    id: '/admin/cobrancas',
+    path: '/admin/cobrancas',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedAppIndexRoute = AuthenticatedAppIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -170,11 +183,13 @@ export interface FileRoutesByFullPath {
   '/privacidade': typeof PrivacidadeRoute
   '/redefinir-senha': typeof RedefinirSenhaRoute
   '/reembolso': typeof ReembolsoRoute
+  '/retentar': typeof RetentarRoute
   '/termos': typeof TermosRoute
   '/transparencia': typeof TransparenciaRoute
   '/upsell-1': typeof Upsell1Route
   '/upsell-2': typeof Upsell2Route
   '/app': typeof AuthenticatedAppRouteWithChildren
+  '/admin/cobrancas': typeof AuthenticatedAdminCobrancasRoute
   '/app/caixinha': typeof AuthenticatedAppCaixinhaRoute
   '/app/diario': typeof AuthenticatedAppDiarioRoute
   '/app/': typeof AuthenticatedAppIndexRoute
@@ -195,10 +210,12 @@ export interface FileRoutesByTo {
   '/privacidade': typeof PrivacidadeRoute
   '/redefinir-senha': typeof RedefinirSenhaRoute
   '/reembolso': typeof ReembolsoRoute
+  '/retentar': typeof RetentarRoute
   '/termos': typeof TermosRoute
   '/transparencia': typeof TransparenciaRoute
   '/upsell-1': typeof Upsell1Route
   '/upsell-2': typeof Upsell2Route
+  '/admin/cobrancas': typeof AuthenticatedAdminCobrancasRoute
   '/app/caixinha': typeof AuthenticatedAppCaixinhaRoute
   '/app/diario': typeof AuthenticatedAppDiarioRoute
   '/app': typeof AuthenticatedAppIndexRoute
@@ -221,11 +238,13 @@ export interface FileRoutesById {
   '/privacidade': typeof PrivacidadeRoute
   '/redefinir-senha': typeof RedefinirSenhaRoute
   '/reembolso': typeof ReembolsoRoute
+  '/retentar': typeof RetentarRoute
   '/termos': typeof TermosRoute
   '/transparencia': typeof TransparenciaRoute
   '/upsell-1': typeof Upsell1Route
   '/upsell-2': typeof Upsell2Route
   '/_authenticated/app': typeof AuthenticatedAppRouteWithChildren
+  '/_authenticated/admin/cobrancas': typeof AuthenticatedAdminCobrancasRoute
   '/_authenticated/app/caixinha': typeof AuthenticatedAppCaixinhaRoute
   '/_authenticated/app/diario': typeof AuthenticatedAppDiarioRoute
   '/_authenticated/app/': typeof AuthenticatedAppIndexRoute
@@ -248,11 +267,13 @@ export interface FileRouteTypes {
     | '/privacidade'
     | '/redefinir-senha'
     | '/reembolso'
+    | '/retentar'
     | '/termos'
     | '/transparencia'
     | '/upsell-1'
     | '/upsell-2'
     | '/app'
+    | '/admin/cobrancas'
     | '/app/caixinha'
     | '/app/diario'
     | '/app/'
@@ -273,10 +294,12 @@ export interface FileRouteTypes {
     | '/privacidade'
     | '/redefinir-senha'
     | '/reembolso'
+    | '/retentar'
     | '/termos'
     | '/transparencia'
     | '/upsell-1'
     | '/upsell-2'
+    | '/admin/cobrancas'
     | '/app/caixinha'
     | '/app/diario'
     | '/app'
@@ -298,11 +321,13 @@ export interface FileRouteTypes {
     | '/privacidade'
     | '/redefinir-senha'
     | '/reembolso'
+    | '/retentar'
     | '/termos'
     | '/transparencia'
     | '/upsell-1'
     | '/upsell-2'
     | '/_authenticated/app'
+    | '/_authenticated/admin/cobrancas'
     | '/_authenticated/app/caixinha'
     | '/_authenticated/app/diario'
     | '/_authenticated/app/'
@@ -325,6 +350,7 @@ export interface RootRouteChildren {
   PrivacidadeRoute: typeof PrivacidadeRoute
   RedefinirSenhaRoute: typeof RedefinirSenhaRoute
   ReembolsoRoute: typeof ReembolsoRoute
+  RetentarRoute: typeof RetentarRoute
   TermosRoute: typeof TermosRoute
   TransparenciaRoute: typeof TransparenciaRoute
   Upsell1Route: typeof Upsell1Route
@@ -426,6 +452,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ReembolsoRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/retentar': {
+      id: '/retentar'
+      path: '/retentar'
+      fullPath: '/retentar'
+      preLoaderRoute: typeof RetentarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/termos': {
       id: '/termos'
       path: '/termos'
@@ -459,6 +492,13 @@ declare module '@tanstack/react-router' {
       path: '/app'
       fullPath: '/app'
       preLoaderRoute: typeof AuthenticatedAppRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/admin/cobrancas': {
+      id: '/_authenticated/admin/cobrancas'
+      path: '/admin/cobrancas'
+      fullPath: '/admin/cobrancas'
+      preLoaderRoute: typeof AuthenticatedAdminCobrancasRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/app/': {
@@ -525,10 +565,12 @@ const AuthenticatedAppRouteWithChildren =
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAppRoute: typeof AuthenticatedAppRouteWithChildren
+  AuthenticatedAdminCobrancasRoute: typeof AuthenticatedAdminCobrancasRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAppRoute: AuthenticatedAppRouteWithChildren,
+  AuthenticatedAdminCobrancasRoute: AuthenticatedAdminCobrancasRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =
@@ -548,6 +590,7 @@ const rootRouteChildren: RootRouteChildren = {
   PrivacidadeRoute: PrivacidadeRoute,
   RedefinirSenhaRoute: RedefinirSenhaRoute,
   ReembolsoRoute: ReembolsoRoute,
+  RetentarRoute: RetentarRoute,
   TermosRoute: TermosRoute,
   TransparenciaRoute: TransparenciaRoute,
   Upsell1Route: Upsell1Route,

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { euroCentavosParaRealCentavos, eurosNaMoedaCampanha, formatarCentavosCampanha } from "./moedas";
+import { euroCentavosParaRealCentavos, eurosNaMoedaCampanha, formatarCentavosCampanha, interpretarValorMonetario } from "./moedas";
 
 test("29,99 euros são cobrados como 179,94 reais", () => {
   assert.equal(euroCentavosParaRealCentavos(2999), 17994);
@@ -14,4 +14,12 @@ test("Portugal mantém os valores em euros", () => {
 test("Brasil apresenta e cobra o equivalente em reais", () => {
   assert.equal(eurosNaMoedaCampanha(25, "BRL"), 150);
   assert.equal(formatarCentavosCampanha(17994, "BRL").replace(/\u00a0/g, " "), "R$ 179,94");
+});
+
+test("valor personalizado aceita separador decimal e de milhar", () => {
+  assert.equal(interpretarValorMonetario("29,99"), 29.99);
+  assert.equal(interpretarValorMonetario("1.234,56"), 1234.56);
+  assert.equal(interpretarValorMonetario("1,234.56"), 1234.56);
+  assert.equal(interpretarValorMonetario("1.234"), 1234);
+  assert.ok(Number.isNaN(interpretarValorMonetario("12,34,56")));
 });

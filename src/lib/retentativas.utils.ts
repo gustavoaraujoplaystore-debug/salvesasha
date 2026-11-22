@@ -1,3 +1,5 @@
+import { euroCentavosParaRealCentavos, type MoedaCampanha } from "./moedas";
+
 type Identificavel = string | { id?: unknown } | null | undefined;
 
 function idDe(valor: Identificavel | unknown) {
@@ -21,4 +23,37 @@ export function dadosCartaoReutilizavel(intent: {
   const paymentMethodId = idDe(intent.payment_method) ?? idDe(intent.last_payment_error?.payment_method);
   if (!customerId || !paymentMethodId) return null;
   return { customerId, paymentMethodId };
+}
+
+type PedidoValores = {
+  produto: string;
+  total: number;
+  itens: string[] | null;
+  raw_payload: { moeda_cobranca?: string } | null;
+};
+
+/** Mantém a moeda real da cobrança; só converte pedidos antigos criados em BRL. */
+export function valoresRetentativa(pedido: PedidoValores): {
+  moedaApresentada: MoedaCampanha;
+  moedaCobranca: MoedaCampanha;
+  valorApresentadoCentavos: number;
+  totalCobrancaCentavos: number;
+} {
+  const moedaRegistada = pedido.raw_payload?.moeda_cobranca;
+  if (moedaRegistada === "EUR" || moedaRegistada === "BRL") {
+    return {
+      moedaApresentada: moedaRegistada,
+      moedaCobranca: moedaRegistada,
+      valorApresentadoCentavos: pedido.total,
+      totalCobrancaCentavos: pedido.total,
+    };
+  }
+  // Pedidos antigos guardavam EUR no pedido, embora a cobrança fosse sempre em BRL.
+  const emEuros = pedido.produto === "doacao" && (pedido.itens ?? []).includes("eur");
+  return {
+    moedaApresentada: emEuros ? "EUR" : "BRL",
+    moedaCobranca: "BRL",
+    valorApresentadoCentavos: pedido.total,
+    totalCobrancaCentavos: emEuros ? euroCentavosParaRealCentavos(pedido.total) : pedido.total,
+  };
 }

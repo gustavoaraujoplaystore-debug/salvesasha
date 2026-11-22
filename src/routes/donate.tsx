@@ -17,7 +17,7 @@ import {
 import { detectarMoedaCampanha, doarCartao } from "@/lib/pagamentos.functions";
 import { CartaoForm } from "@/components/cartao-form";
 import { DoacaoAgradecimento } from "@/components/doacao-agradecimento";
-import { eurosNaMoedaCampanha, formatarCentavosCampanha, formatarMoedaCampanha, type MoedaCampanha } from "@/lib/moedas";
+import { eurosNaMoedaCampanha, formatarCentavosCampanha, formatarMoedaCampanha, interpretarValorMonetario, type MoedaCampanha } from "@/lib/moedas";
 import { dispararPurchase } from "@/lib/purchase-track";
 import { getFbCookies, trackPixelUnico } from "@/components/meta-pixel";
 import { lerUtms } from "@/lib/utm";
@@ -131,6 +131,8 @@ function Doacao() {
     moeda: MoedaCampanha;
   } | null>(null);
   const cartaoRef = useRef<HTMLElement>(null);
+  const chaveDoacaoRef = useRef<string | null>(null);
+  const chaveExtraRef = useRef<string | null>(null);
   const lembretesMostradosRef = useRef({ inatividade: false, abandono: false });
   const pagamentoConcluidoRef = useRef(false);
   const [galeriaRef, galeriaApi] = useEmblaCarousel({
@@ -261,8 +263,9 @@ function Doacao() {
   }, [cartao]);
 
   const formatar = (quantia: number) => formatarMoedaCampanha(quantia, moeda);
+  const valorPersonalizado = interpretarValorMonetario(outro);
   const valorEscolhido = usarOutro
-    ? Math.max(0, Number(outro.replace(",", ".")) || 0)
+    ? Number.isFinite(valorPersonalizado) ? Math.max(0, valorPersonalizado) : 0
     : eurosNaMoedaCampanha(valor, moeda);
   const valorTotal = valorEscolhido + (cobrirTaxas ? eurosNaMoedaCampanha(TAXA_CARTAO, moeda) : 0);
   const valorCentavos = Math.round(valorTotal * 100);
@@ -288,10 +291,16 @@ function Doacao() {
       setExtraUsado(true);
       setDoacaoConcluida(false);
     }
-    if (!extra && valorEscolhido < 1) {
-      setErro("Escolhe o valor do teu donativo.");
+    if (!extra && ((usarOutro && !Number.isFinite(valorPersonalizado)) || valorCentavos < 100)) {
+      setErro("Escolhe um valor válido de, pelo menos, 1,00 € ou R$ 1,00.");
       return;
     }
+    if (!extra && valorCentavos > 1000000) {
+      setErro("O valor máximo por donativo é 10.000,00 € ou R$ 10.000,00.");
+      return;
+    }
+    const chaveRef = extra ? chaveExtraRef : chaveDoacaoRef;
+    if (!chaveRef.current) chaveRef.current = crypto.randomUUID();
     setCarregando(true);
     window.__lovableEvents?.track?.("project.checkout_started", { page: "donate", items: 1 });
     const fb = getFbCookies();
@@ -302,6 +311,7 @@ function Doacao() {
         valorCentavos: extra ? Math.round(eurosNaMoedaCampanha(VALOR_EXTRA, moeda) * 100) : valorCentavos,
         campanha: "nepal",
         mensal: extra ? false : mensal,
+        ...(chaveRef.current ? { chaveIdempotencia: chaveRef.current } : {}),
         moedaFallback: moeda,
         ...utms,
         ...fb,
@@ -323,6 +333,7 @@ function Doacao() {
           totalCentavos: intent.totalCentavos,
           moeda: intent.moeda,
         });
+        chaveRef.current = null;
       } else {
         setErro("Não foi possível iniciar o pagamento. Tenta novamente.");
       }
@@ -537,7 +548,7 @@ function Doacao() {
                     Pagamento processado em {cartao.moeda === "BRL" ? "reais" : "euros"}.
                   </p>
                 </div>
-                <h3 className="mb-4 text-lg font-extrabold">Pagamento com Link</h3>
+                <h3 className="mb-4 text-lg font-extrabold">Pagamento seguro</h3>
                 <CartaoForm
                   clientSecret={cartao.clientSecret}
                   publishableKey={cartao.publishableKey}
@@ -670,13 +681,13 @@ function Doacao() {
                   className="animate-chamada-doacao mt-2.5 inline-flex w-full items-center justify-center gap-2 rounded-full bg-cause py-4 text-base font-extrabold text-cause-foreground shadow-[var(--shadow-cause)] transition hover:scale-[1.01] hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   <Heart className="size-5 fill-current" aria-hidden="true" />
-                  {!moedaPronta ? "A preparar..." : carregando ? "A processar..." : `Continuar com Link · ${formatar(valorTotal)}${mensal ? "/mês" : ""}`}
+                  {!moedaPronta ? "A preparar..." : carregando ? "A processar..." : `Continuar · ${formatar(valorTotal)}${mensal ? "/mês" : ""}`}
                 </button>
                 <p className="mt-3 flex items-start justify-center gap-1.5 text-center text-[11px] leading-5 text-muted-foreground">
                   <LockKeyhole className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
                   {moeda === "BRL"
-                    ? "Pagamento seguro com Link em reais (1 € = R$ 6,00), sem saíres desta página."
-                    : "Pagamento seguro com Link em euros, sem saíres desta página."}
+                    ? "Pagamento seguro com Link ou cartão em reais (1 € = R$ 6,00), sem saíres desta página."
+                    : "Pagamento seguro com Link ou cartão em euros, sem saíres desta página."}
                 </p>
               </div>
             )}

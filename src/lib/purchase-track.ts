@@ -1,5 +1,6 @@
 import { trackPixel } from "@/components/meta-pixel";
 import { getEventoCompra } from "@/lib/tracking.functions";
+import { sincronizarPedidoStripe } from "@/lib/pagamentos.functions";
 
 const jaDisparados = {
   chave: (pedidoId: string) => `purchase:${pedidoId}`,
@@ -28,6 +29,11 @@ const jaDisparados = {
 export async function dispararPurchase(pedidoId: string, tentativas = 10) {
   if (!pedidoId || jaDisparados.has(pedidoId)) return;
   for (let i = 0; i < tentativas; i++) {
+    try {
+      await sincronizarPedidoStripe({ data: { pedidoId } });
+    } catch {
+      // O webhook continua sendo o caminho principal; a consulta abaixo tenta ler o estado já guardado.
+    }
     let evento: Awaited<ReturnType<typeof getEventoCompra>> = null;
     try {
       evento = await getEventoCompra({ data: { pedidoId } });

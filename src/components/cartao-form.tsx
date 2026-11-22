@@ -9,6 +9,7 @@ import {
   useStripe,
 } from "@stripe/react-stripe-js";
 import { brl } from "@/components/site-chrome";
+import { registarEmailPagamento, sincronizarPedidoStripe } from "@/lib/pagamentos.functions";
 
 type Props = {
   clientSecret: string;
@@ -78,10 +79,32 @@ function FormularioInterno({ totalCentavos, email, pedidoId, onPago, onVoltar, l
   const [temCarteira, setTemCarteira] = useState(false);
   const [temLinkExpresso, setTemLinkExpresso] = useState(false);
   const [metodo, setMetodo] = useState<"link" | "cartao">("link");
+  const [emailLink, setEmailLink] = useState(email ?? "");
+  const [processando, setProcessando] = useState(false);
 
   useEffect(() => {
     setErro(null);
+    setProcessando(false);
   }, [pedidoId]);
+
+  useEffect(() => {
+    if (!processando) return;
+    let ativo = true;
+    const verificar = async () => {
+      try {
+        const resultado = await sincronizarPedidoStripe({ data: { pedidoId } });
+        if (ativo && resultado.status === "paid") onPago(pedidoId);
+      } catch {
+        // Uma nova verificação acontece enquanto o pagamento estiver em processamento.
+      }
+    };
+    void verificar();
+    const intervalo = window.setInterval(() => void verificar(), 4000);
+    return () => {
+      ativo = false;
+      window.clearInterval(intervalo);
+    };
+  }, [processando, pedidoId, onPago]);
 
   function atualizarCarteiras(disponiveis: { link: boolean } | undefined) {
     setTemCarteira(Boolean(disponiveis && Object.values(disponiveis).some(Boolean)));
@@ -94,11 +117,19 @@ function FormularioInterno({ totalCentavos, email, pedidoId, onPago, onVoltar, l
     setCarregando(true);
     const pagina = window.location.pathname.replace(/^\//, "") || "home";
     window.__lovableEvents?.track?.("project.payment_attempted", { page: pagina });
+    const emailConfirmacao = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(emailLink.trim()) ? emailLink.trim().toLowerCase() : null;
+    if (emailConfirmacao) {
+      try {
+        await registarEmailPagamento({ data: { pedidoId, email: emailConfirmacao } });
+      } catch {
+        // O recibo ainda é solicitado na confirmação, mesmo se a sincronização do e-mail falhar.
+      }
+    }
     const { error, paymentIntent } = await stripe.confirmPayment({
       elements,
       redirect: "if_required",
       confirmParams: {
-        ...(email ? { receipt_email: email } : {}),
+        ...(emailConfirmacao ? { receipt_email: emailConfirmacao } : {}),
         return_url: `${window.location.origin}/obrigado?pedido=${pedidoId}`,
       },
     });
@@ -108,9 +139,15 @@ function FormularioInterno({ totalCentavos, email, pedidoId, onPago, onVoltar, l
       setCarregando(false);
       return;
     }
-    if (paymentIntent && (paymentIntent.status === "succeeded" || paymentIntent.status === "processing")) {
+    if (paymentIntent?.status === "succeeded") {
       window.__lovableEvents?.track?.("project.payment_succeeded", { page: pagina });
       onPago(pedidoId);
+      return;
+    }
+    if (paymentIntent?.status === "processing") {
+      window.__lovableEvents?.track?.("project.payment_processing", { page: pagina });
+      setProcessando(true);
+      setCarregando(false);
       return;
     }
     window.__lovableEvents?.track?.("project.payment_failed", { page: pagina, reason: paymentIntent?.status ?? "not_confirmed" });
@@ -238,7 +275,10 @@ function FormularioInterno({ totalCentavos, email, pedidoId, onPago, onVoltar, l
                 : "Informe seu e-mail para usar os dados salvos no Link ou agilizar sua próxima compra."}
           </p>
           <div aria-label={en ? "Link email" : "E-mail do Link"}>
-            <LinkAuthenticationElement options={{ defaultValues: { email: email ?? "" } }} />
+            <LinkAuthenticationElement
+              options={{ defaultValues: { email: email ?? "" } }}
+              onChange={(evento) => setEmailLink(evento.value.email)}
+            />
           </div>
         </div>
       ) : null}
@@ -258,9 +298,14 @@ function FormularioInterno({ totalCentavos, email, pedidoId, onPago, onVoltar, l
         }}
       />
       {erro ? <p className="text-sm text-destructive">{erro}</p> : null}
+      {processando ? (
+        <p role="status" className="rounded-xl border border-input bg-muted/30 p-3 text-center text-sm text-muted-foreground">
+          {en ? "Your payment is being processed. Please don't try again." : ptPT ? "O pagamento está a ser processado. Não tentes novamente." : "Seu pagamento está sendo processado. Não tente novamente."}
+        </p>
+      ) : null}
       <button
         type="submit"
-        disabled={!stripe || !pronto || carregando}
+        disabled={!stripe || !pronto || carregando || processando}
         className={`w-full rounded-full py-3.5 font-semibold transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60 ${
           somenteLink
             ? "bg-link-payment text-link-payment-foreground"
@@ -271,14 +316,17 @@ function FormularioInterno({ totalCentavos, email, pedidoId, onPago, onVoltar, l
       >
         {carregando
           ? en ? "Processing..." : ptPT ? "A processar..." : "Processando..."
-          : somenteLink
-            ? en ? `Pay with Link · ${valor}` : `Pagar com Link · ${valor}`
-            : en ? `Pay ${valor}` : `Pagar ${valor}`}
+          : processando
+            ? en ? "Awaiting confirmation..." : ptPT ? "A aguardar confirmação..." : "Aguardando confirmação..."
+            : somenteLink
+              ? en ? `Pay · ${valor}` : `Pagar · ${valor}`
+              : en ? `Pay ${valor}` : `Pagar ${valor}`}
       </button>
       <button
         type="button"
         onClick={onVoltar}
-        className="w-full text-center text-sm text-muted-foreground underline"
+        disabled={processando}
+        className="w-full text-center text-sm text-muted-foreground underline disabled:cursor-not-allowed disabled:opacity-50"
       >
         {en ? "Go back and edit details" : "Voltar e alterar os dados"}
       </button>

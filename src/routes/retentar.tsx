@@ -3,9 +3,10 @@ import { useEffect, useState } from "react";
 import { z } from "zod";
 import { CheckCircle2, LockKeyhole } from "lucide-react";
 import { CartaoForm } from "@/components/cartao-form";
-import { brl, SiteFooter, SiteHeader } from "@/components/site-chrome";
+import { SiteFooter, SiteHeader } from "@/components/site-chrome";
 import { obterRetentativa, prepararRetentativa } from "@/lib/retentativas.functions";
 import { dispararPurchase } from "@/lib/purchase-track";
+import { formatarCentavosCampanha } from "@/lib/moedas";
 
 const titulo = "Concluir pagamento — 21 Dias com Deus";
 
@@ -29,6 +30,7 @@ type Resumo = {
   pedidoId: string;
   produto: string;
   moedaApresentada: "EUR" | "BRL";
+  moedaCobranca: "EUR" | "BRL";
   valorApresentadoCentavos: number;
   totalCobrancaCentavos: number;
 };
@@ -62,6 +64,7 @@ function RetentarPagamento() {
             pedidoId: resultado.pedidoId,
             produto: resultado.produto,
             moedaApresentada: resultado.moedaApresentada,
+            moedaCobranca: resultado.moedaCobranca,
             valorApresentadoCentavos: resultado.valorApresentadoCentavos,
             totalCobrancaCentavos: resultado.totalCobrancaCentavos,
           });
@@ -86,6 +89,7 @@ function RetentarPagamento() {
           pedidoId: resultado.pedidoId,
           produto: resultado.produto,
           moedaApresentada: resultado.moedaApresentada,
+          moedaCobranca: resultado.moedaCobranca,
           valorApresentadoCentavos: resultado.valorApresentadoCentavos,
           totalCobrancaCentavos: resultado.totalCobrancaCentavos,
         });
@@ -122,9 +126,9 @@ function RetentarPagamento() {
                 <div className="mt-6 rounded-xl bg-accent/60 p-4">
                   <div className="flex items-center justify-between gap-4">
                     <span className="text-sm font-semibold">Total da cobrança</span>
-                    <strong className="text-xl">{brl(resumo.totalCobrancaCentavos / 100)}</strong>
+                    <strong className="text-xl">{formatarCentavosCampanha(resumo.totalCobrancaCentavos, resumo.moedaCobranca)}</strong>
                   </div>
-                  {resumo.moedaApresentada === "EUR" ? (
+                  {resumo.moedaApresentada !== resumo.moedaCobranca ? (
                     <p className="mt-1 text-right text-xs text-muted-foreground">
                       Valor original: {eur(resumo.valorApresentadoCentavos)} · conversão 1 € = R$ 6,00
                     </p>
@@ -144,7 +148,7 @@ function RetentarPagamento() {
                     lang={cartao.produto === "doacao" ? "pt-PT" : "pt"}
                     variant={cartao.produto === "doacao" ? "cause" : "default"}
                     somenteLink={cartao.produto === "doacao"}
-                    valorFormatado={brl(cartao.totalCobrancaCentavos / 100)}
+                    valorFormatado={formatarCentavosCampanha(cartao.totalCobrancaCentavos, cartao.moedaCobranca)}
                     onPago={(pedidoId) => {
                       setPago(true);
                       void dispararPurchase(pedidoId);

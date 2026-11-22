@@ -1,6 +1,5 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
-import { euroCentavosParaRealCentavos } from "./moedas";
-import { dadosCartaoReutilizavel } from "./retentativas.utils";
+import { dadosCartaoReutilizavel, valoresRetentativa } from "./retentativas.utils";
 
 const NOME_PRODUTO_STRIPE = "21 Dias com Deus";
 const SETE_DIAS_MS = 7 * 24 * 60 * 60 * 1000;
@@ -40,21 +39,7 @@ async function buscarPedido(pedidoId: string) {
 }
 
 function valoresPedido(pedido: PedidoRetentativa) {
-  const moedaRegistada = pedido.raw_payload?.moeda_cobranca;
-  if (moedaRegistada === "EUR" || moedaRegistada === "BRL") {
-    return {
-      moedaApresentada: moedaRegistada,
-      valorApresentadoCentavos: pedido.total,
-      totalCobrancaCentavos: pedido.total,
-    };
-  }
-  // Pedidos antigos guardavam EUR no pedido, embora a cobrança fosse sempre em BRL.
-  const emEuros = pedido.produto === "doacao" && (pedido.itens ?? []).includes("eur");
-  return {
-    moedaApresentada: (emEuros ? "EUR" : "BRL") as "EUR" | "BRL",
-    valorApresentadoCentavos: pedido.total,
-    totalCobrancaCentavos: emEuros ? euroCentavosParaRealCentavos(pedido.total) : pedido.total,
-  };
+  return valoresRetentativa(pedido);
 }
 
 function emailRecibo(pedido: PedidoRetentativa) {
@@ -196,7 +181,8 @@ async function prepararIntent(pedido: PedidoRetentativa) {
     pedido_id: pedido.id,
     produto: NOME_PRODUTO_STRIPE,
     moeda_apresentada: valores.moedaApresentada,
-    cobranca_brl: String(valores.totalCobrancaCentavos),
+    moeda_cobranca: valores.moedaCobranca,
+    valor_cobranca: String(valores.totalCobrancaCentavos),
     retentativa: "true",
   };
   const recibo = emailRecibo(pedido);
@@ -206,7 +192,7 @@ async function prepararIntent(pedido: PedidoRetentativa) {
       intent.id,
       {
         amount: valores.totalCobrancaCentavos,
-        currency: "brl",
+        currency: valores.moedaCobranca.toLowerCase(),
         description: NOME_PRODUTO_STRIPE,
         metadata,
         ...(recibo ? { receipt_email: recibo } : {}),
@@ -217,7 +203,7 @@ async function prepararIntent(pedido: PedidoRetentativa) {
     intent = await stripe.paymentIntents.create(
       {
         amount: valores.totalCobrancaCentavos,
-        currency: "brl",
+        currency: valores.moedaCobranca.toLowerCase(),
         description: NOME_PRODUTO_STRIPE,
         payment_method_types: ["card"],
         metadata,
@@ -225,7 +211,7 @@ async function prepararIntent(pedido: PedidoRetentativa) {
       },
       { idempotencyKey: `retentativa-nova:${pedido.id}:${intent?.id ?? "inicial"}` },
     );
-  } else if (intent.status !== "requires_action" || intent.currency !== "brl" || intent.amount !== valores.totalCobrancaCentavos) {
+  } else if (intent.status !== "requires_action" || intent.currency !== valores.moedaCobranca.toLowerCase() || intent.amount !== valores.totalCobrancaCentavos) {
     throw new Error("O estado atual deste pagamento não permite uma nova tentativa.");
   }
 

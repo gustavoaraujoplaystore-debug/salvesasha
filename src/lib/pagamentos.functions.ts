@@ -154,8 +154,8 @@ export async function marcarPedidoPago(
     .update({
       status: "paid",
       provider_payment_id: payload.gateway_id ?? null,
-      gateway_session_id: payload.gateway_session_id ?? null,
-      gateway_link: payload.gateway_link ?? null,
+      ...(payload.gateway_session_id !== undefined ? { gateway_session_id: payload.gateway_session_id } : {}),
+      ...(payload.gateway_link !== undefined ? { gateway_link: payload.gateway_link } : {}),
       pago_em: new Date().toISOString(),
     })
     .eq("id", pedidoId)
@@ -230,6 +230,13 @@ export const consultarStatusPedido = createServerFn({ method: "POST" })
       .select("id, status, email")
       .eq("id", data.pedidoId)
       .maybeSingle();
+    if (pedido?.status === "pending") {
+      try {
+        return { status: await sincronizarPedidoStripePorId(data.pedidoId) };
+      } catch {
+        return { status: pedido.status };
+      }
+    }
     return { status: pedido?.status ?? "unknown" };
   });
 
@@ -587,6 +594,8 @@ const doacaoInput = z.object({
   moedaFallback: z.enum(["EUR", "BRL"]).default("EUR"),
   /** Donativo mensal: cria uma assinatura Stripe com o mesmo valor todos os meses. */
   mensal: z.boolean().default(false),
+  /** A mesma tentativa pode ser repetida sem criar outro pedido ou outra cobrança. */
+  chaveIdempotencia: z.string().uuid().optional(),
   utm_source: z.string().max(120).optional(),
   utm_medium: z.string().max(120).optional(),
   utm_campaign: z.string().max(120).optional(),
@@ -613,6 +622,28 @@ async function criarPedidoDoacao(
   moeda: MoedaCampanha,
 ) {
   const supabaseAdmin = await carregarSupabaseAdmin();
+  const chave = data.chaveIdempotencia ?? null;
+
+  async function buscarExistente() {
+    if (!chave) return null;
+    const { data: existente, error } = await supabaseAdmin
+      .from("pedidos")
+      .select("id, total, status, raw_payload")
+      .eq("idempotency_key", chave)
+      .maybeSingle();
+    if (error) throw new Error("Não foi possível verificar a tentativa anterior.");
+    if (!existente) return null;
+    const payload = existente.raw_payload as { moeda_cobranca?: string; mensal?: boolean } | null;
+    if (existente.total !== data.valorCentavos || payload?.moeda_cobranca !== moeda || payload?.mensal !== data.mensal) {
+      throw new Error("Os dados mudaram. Volta ao início para criar uma nova tentativa.");
+    }
+    if (existente.status === "paid") throw new Error("Este donativo já foi confirmado.");
+    return existente.id;
+  }
+
+  const existente = await buscarExistente();
+  if (existente) return existente;
+
   const navegador = await dadosDoNavegador();
   const { data: pedido, error } = await supabaseAdmin
     .from("pedidos")
@@ -625,6 +656,7 @@ async function criarPedidoDoacao(
       // A moeda e o total guardados são exatamente os apresentados e cobrados.
       itens: [moeda.toLowerCase()],
       raw_payload: { moeda_cobranca: moeda, mensal: data.mensal },
+      idempotency_key: chave,
       upsell: null,
       preco_principal: 0,
       contribuicao: data.valorCentavos,
@@ -641,6 +673,10 @@ async function criarPedidoDoacao(
     })
     .select("id")
     .single();
+  if (error?.code === "23505") {
+    const repetido = await buscarExistente();
+    if (repetido) return repetido;
+  }
   if (error || !pedido) throw new Error(`Erro ao registrar a doação: ${error?.message ?? "desconhecido"}`);
   const { rastrearPedidoCriado } = await import("./tracking.server");
   await rastrearPedidoCriado(pedido.id);
@@ -660,20 +696,27 @@ export const doarCartao = createServerFn({ method: "POST" })
 
     const moeda = resolverMoedaCampanha(data.moedaFallback);
     const pedidoId = await criarPedidoDoacao(data, "stripe", moeda);
+    const chaveOperacao = data.chaveIdempotencia ?? pedidoId;
 
     if (data.mensal) {
       const PRODUTO_MENSAL = "prod_21dias_mensal";
       try {
         await stripe.products.retrieve(PRODUTO_MENSAL);
       } catch {
-        await stripe.products.create({ id: PRODUTO_MENSAL, name: `${NOME_PRODUTO_STRIPE} (mensal)` });
+        await stripe.products.create(
+          { id: PRODUTO_MENSAL, name: `${NOME_PRODUTO_STRIPE} (mensal)` },
+          { idempotencyKey: "produto-mensal-21dias-v1" },
+        );
       }
       const email = data.email?.toLowerCase().trim();
-      const customer = await stripe.customers.create({
-        ...(email ? { email } : {}),
-        ...(data.nome ? { name: data.nome } : {}),
-        metadata: { pedido_id: pedidoId },
-      });
+      const customer = await stripe.customers.create(
+        {
+          ...(email ? { email } : {}),
+          ...(data.nome ? { name: data.nome } : {}),
+          metadata: { pedido_id: pedidoId },
+        },
+        { idempotencyKey: `doacao-cliente:${chaveOperacao}` },
+      );
       const assinatura = await stripe.subscriptions.create({
         customer: customer.id,
         items: [
@@ -691,7 +734,7 @@ export const doarCartao = createServerFn({ method: "POST" })
         payment_settings: { save_default_payment_method: "on_subscription", payment_method_types: ["card"] },
         metadata: { pedido_id: pedidoId, produto: NOME_PRODUTO_STRIPE, mensal: "1" },
         expand: ["latest_invoice.confirmation_secret"],
-      });
+      }, { idempotencyKey: `doacao-assinatura:${chaveOperacao}` });
       const fatura = assinatura.latest_invoice as Stripe.Invoice | null;
       const clientSecret = fatura?.confirmation_secret?.client_secret ?? null;
       if (!clientSecret) throw new Error("Não foi possível preparar o donativo mensal.");
@@ -717,7 +760,7 @@ export const doarCartao = createServerFn({ method: "POST" })
         moeda_apresentada: moeda,
         valor_cobranca: String(data.valorCentavos),
       },
-    });
+    }, { idempotencyKey: `doacao-pagamento:${chaveOperacao}` });
 
     const supabaseAdmin = await carregarSupabaseAdmin();
     await supabaseAdmin
@@ -732,4 +775,120 @@ export const doarCartao = createServerFn({ method: "POST" })
       totalCentavos: data.valorCentavos,
       moeda,
     };
+  });
+
+type PedidoSincronizacao = {
+  id: string;
+  email: string;
+  status: string;
+  produto: string;
+  metodo: string | null;
+  provider_payment_id: string | null;
+  gateway_session_id: string | null;
+  raw_payload: unknown;
+  itens: string[] | null;
+};
+
+async function atualizarDadosReaisDoacao(
+  supabaseAdmin: Awaited<ReturnType<typeof carregarSupabaseAdmin>>,
+  pedido: PedidoSincronizacao,
+  moeda: string,
+  emailRecibo?: string | null,
+) {
+  if (pedido.produto !== "doacao") return;
+  const moedaReal = moeda.toUpperCase();
+  if (moedaReal !== "EUR" && moedaReal !== "BRL") return;
+  const anterior = (pedido.raw_payload ?? {}) as Record<string, unknown>;
+  const email = emailRecibo && pedido.email.endsWith("@doacao.sem-email") ? emailRecibo.toLowerCase().trim() : undefined;
+  await supabaseAdmin
+    .from("pedidos")
+    .update({
+      itens: [moedaReal.toLowerCase()],
+      raw_payload: { ...anterior, moeda_cobranca: moedaReal },
+      ...(email ? { email } : {}),
+    })
+    .eq("id", pedido.id);
+}
+
+/** Confere a fonte de verdade na Stripe e recupera uma confirmação perdida. */
+export async function sincronizarPedidoStripePorId(pedidoId: string): Promise<"paid" | "processing" | "pending"> {
+  const supabaseAdmin = await carregarSupabaseAdmin();
+  const { data: pedido } = await supabaseAdmin
+    .from("pedidos")
+    .select("id, email, status, produto, metodo, provider_payment_id, gateway_session_id, raw_payload, itens")
+    .eq("id", pedidoId)
+    .maybeSingle();
+  if (!pedido) return "pending";
+  if (pedido.status === "paid") return "paid";
+  if (pedido.metodo !== "stripe") return "pending";
+
+  const referencia = pedido.provider_payment_id ?? pedido.gateway_session_id;
+  if (!referencia) return "pending";
+  const Stripe = (await import("stripe")).default;
+  const secret = process.env["STRIPE_SECRET_KEY"];
+  if (!secret) throw new Error("Stripe não configurado.");
+  const stripe = new Stripe(secret, { apiVersion: "2026-07-29.dahlia" });
+  const dados = pedido as PedidoSincronizacao;
+
+  if (referencia.startsWith("pi_")) {
+    const intent = await stripe.paymentIntents.retrieve(referencia);
+    await atualizarDadosReaisDoacao(supabaseAdmin, dados, intent.currency, intent.receipt_email);
+    if (intent.status === "succeeded") {
+      await marcarPedidoPago(pedido.id, { gateway_id: intent.id, gateway_session_id: intent.id });
+      return "paid";
+    }
+    if (intent.status === "processing" || intent.status === "requires_capture") return "processing";
+    return "pending";
+  }
+
+  if (referencia.startsWith("sub_")) {
+    const assinatura = await stripe.subscriptions.retrieve(referencia, { expand: ["latest_invoice"] });
+    const fatura = typeof assinatura.latest_invoice === "object" ? assinatura.latest_invoice : null;
+    if (fatura?.status === "paid") {
+      await atualizarDadosReaisDoacao(supabaseAdmin, dados, fatura.currency, fatura.customer_email);
+      await marcarPedidoPago(pedido.id, { gateway_id: assinatura.id, gateway_session_id: assinatura.id });
+      return "paid";
+    }
+    return "pending";
+  }
+  return "pending";
+}
+
+export const sincronizarPedidoStripe = createServerFn({ method: "POST" })
+  .inputValidator((input) => z.object({ pedidoId: z.string().uuid() }).parse(input))
+  .handler(async ({ data }) => ({ status: await sincronizarPedidoStripePorId(data.pedidoId) }));
+
+/** Guarda o e-mail do Link apenas num pedido anónimo ainda pendente. */
+export const registarEmailPagamento = createServerFn({ method: "POST" })
+  .inputValidator((input) => z.object({
+    pedidoId: z.string().uuid(),
+    email: z.string().transform((v) => v.trim().toLowerCase()).refine((v) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)),
+  }).parse(input))
+  .handler(async ({ data }) => {
+    const supabaseAdmin = await carregarSupabaseAdmin();
+    const { data: pedido } = await supabaseAdmin
+      .from("pedidos")
+      .select("id, email, status, produto, provider_payment_id")
+      .eq("id", data.pedidoId)
+      .maybeSingle();
+    if (!pedido || pedido.produto !== "doacao" || pedido.status !== "pending") return { ok: false };
+    if (!pedido.email.endsWith("@doacao.sem-email") && pedido.email !== data.email) return { ok: false };
+    await supabaseAdmin.from("pedidos").update({ email: data.email }).eq("id", pedido.id).eq("status", "pending");
+
+    const referencia = pedido.provider_payment_id;
+    if (referencia) {
+      const Stripe = (await import("stripe")).default;
+      const secret = process.env["STRIPE_SECRET_KEY"];
+      if (!secret) throw new Error("Stripe não configurado.");
+      const stripe = new Stripe(secret, { apiVersion: "2026-07-29.dahlia" });
+      if (referencia.startsWith("pi_")) {
+        await stripe.paymentIntents.update(referencia, { receipt_email: data.email });
+      } else if (referencia.startsWith("sub_")) {
+        const assinatura = await stripe.subscriptions.retrieve(referencia);
+        if (typeof assinatura.customer === "string") {
+          await stripe.customers.update(assinatura.customer, { email: data.email });
+        }
+      }
+    }
+    return { ok: true };
   });

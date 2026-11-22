@@ -1,7 +1,7 @@
-// Avisos no Telegram do administrador para cada transação pendente e aprovada.
+// Avisos no Telegram do administrador para cada mudança de transação.
 const GATEWAY_URL = "https://connector-gateway.lovable.dev/telegram";
 
-type Tipo = "pendente" | "aprovada";
+type Tipo = "pendente" | "aprovada" | "falhou";
 
 function cabecalhos(lovableKey: string, telegramKey: string) {
   return {
@@ -42,7 +42,7 @@ export async function notificarTransacao(pedidoId: string, tipo: Tipo) {
     const valor = new Intl.NumberFormat(moeda === "EUR" ? "pt-PT" : "pt-BR", { style: "currency", currency: moeda }).format(p.total / 100);
     const email = p.email.endsWith("@doacao.sem-email") ? "sem e-mail" : p.email;
     const linhas = [
-      tipo === "aprovada" ? "✅ <b>Transação APROVADA</b>" : "⏳ <b>Transação pendente</b>",
+      tipo === "aprovada" ? "✅ <b>Transação APROVADA</b>" : tipo === "falhou" ? "❌ <b>Transação RECUSADA</b>" : "⏳ <b>Transação pendente</b>",
       `💰 ${escapar(valor)}`,
       `📦 ${escapar(p.produto)}${p.itens?.length ? ` (${escapar(p.itens.join(", "))})` : ""}`,
       `👤 ${escapar(p.nome ?? "-")} · ${escapar(email)}`,

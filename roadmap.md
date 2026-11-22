@@ -38,9 +38,10 @@
 
 - [x] Donativo mensal (Betty e Scarlett)
 - [x] Oferta extra de 15 € para medicamentos após a compra (Betty e Scarlett)
-- [ ] Ligar e proteger os avisos automáticos da Stripe ao vivo.
-- [ ] Sincronizar pagamentos aprovados, mensalidades, renovações e falhas.
-- [ ] Corrigir moeda e conversão nas ligações de nova tentativa.
-- [ ] Impair pedidos e assinaturas duplicados por cliques ou repetições.
-- [ ] Corrigir e-mail, estado em processamento e valores personalizados.
-- [ ] Testar os fluxos sem concluir uma cobrança real em euros.
+- [x] Ligar e proteger os avisos automáticos da Stripe ao vivo.
+- [x] Sincronizar pagamentos aprovados, mensalidades, renovações e falhas.
+- [x] Corrigir moeda e conversão nas ligações de nova tentativa.
+- [x] Impedir pedidos e assinaturas duplicados por cliques ou repetições.
+- [x] Corrigir e-mail, estado em processamento e valores personalizados.
+- [x] Testar os fluxos sem concluir uma cobrança real em euros.
+- [ ] Testar uma aprovação real em EUR; depende de uma cobrança com cartão real.

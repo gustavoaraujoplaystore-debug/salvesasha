@@ -1,9 +1,10 @@
 import { createServerFn } from "@tanstack/react-start";
+import { getRequestHeader } from "@tanstack/react-start/server";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
 import type Stripe from "stripe";
 import { CATALOGO, liberadosPor, precoCentavos, type ProdutoId } from "@/content/produtos";
-import { euroCentavosParaRealCentavos } from "@/lib/moedas";
+import type { MoedaCampanha } from "@/lib/moedas";
 
 const PRECO_BASE = 1990; // centavos
 const PRECO_UPSELL_1 = 1490;
@@ -583,6 +584,7 @@ const doacaoInput = z.object({
   nome: z.string().min(2).max(120).optional(),
   valorCentavos: z.number().int().min(100).max(1000000),
   campanha: z.string().max(120).default("nepal"),
+  moedaFallback: z.enum(["EUR", "BRL"]).default("EUR"),
   utm_source: z.string().max(120).optional(),
   utm_medium: z.string().max(120).optional(),
   utm_campaign: z.string().max(120).optional(),
@@ -592,7 +594,22 @@ const doacaoInput = z.object({
   fbc: z.string().max(400).optional(),
 });
 
-async function criarPedidoDoacao(data: z.infer<typeof doacaoInput>, metodo: "stripe" | "mercadopago") {
+function resolverMoedaCampanha(fallback: MoedaCampanha): MoedaCampanha {
+  const pais = getRequestHeader("cf-ipcountry")?.toUpperCase();
+  if (pais === "BR") return "BRL";
+  if (pais === "PT") return "EUR";
+  return fallback;
+}
+
+export const detectarMoedaCampanha = createServerFn({ method: "GET" })
+  .inputValidator((input) => z.object({ fallback: z.enum(["EUR", "BRL"]).default("EUR") }).parse(input))
+  .handler(async ({ data }) => ({ moeda: resolverMoedaCampanha(data.fallback) }));
+
+async function criarPedidoDoacao(
+  data: z.infer<typeof doacaoInput>,
+  metodo: "stripe" | "mercadopago",
+  moeda: MoedaCampanha,
+) {
   const supabaseAdmin = await carregarSupabaseAdmin();
   const navegador = await dadosDoNavegador();
   const { data: pedido, error } = await supabaseAdmin
@@ -603,8 +620,9 @@ async function criarPedidoDoacao(data: z.infer<typeof doacaoInput>, metodo: "str
       status: "pending",
       metodo,
       produto: "doacao",
-      // Guarda o valor apresentado em EUR; a cobrança Stripe é convertida para BRL.
-      itens: ["eur"],
+      // A moeda e o total guardados são exatamente os apresentados e cobrados.
+      itens: [moeda.toLowerCase()],
+      raw_payload: { moeda_cobranca: moeda },
       upsell: null,
       preco_principal: 0,
       contribuicao: data.valorCentavos,
@@ -638,12 +656,12 @@ export const doarCartao = createServerFn({ method: "POST" })
     if (!publishableKey) throw new Error("Chave publicável da Stripe não configurada.");
     const stripe = new Stripe(stripeSecret, { apiVersion: "2026-07-29.dahlia" });
 
-    const pedidoId = await criarPedidoDoacao(data, "stripe");
-    const totalBrlCentavos = euroCentavosParaRealCentavos(data.valorCentavos);
+    const moeda = resolverMoedaCampanha(data.moedaFallback);
+    const pedidoId = await criarPedidoDoacao(data, "stripe", moeda);
     const intent = await stripe.paymentIntents.create({
-      // Cartões brasileiros podem recusar EUR; o valor em euros é convertido para BRL.
-      amount: totalBrlCentavos,
-      currency: "brl",
+      // Portugal paga em EUR; no Brasil a página apresenta e cobra o equivalente em BRL.
+      amount: data.valorCentavos,
+      currency: moeda.toLowerCase(),
       ...(data.email ? { receipt_email: data.email.toLowerCase().trim() } : {}),
       description: NOME_PRODUTO_STRIPE,
       payment_method_types: ["card"],
@@ -651,8 +669,8 @@ export const doarCartao = createServerFn({ method: "POST" })
         pedido_id: pedidoId,
         produto: NOME_PRODUTO_STRIPE,
         contribuicao: String(data.valorCentavos),
-        moeda_apresentada: "EUR",
-        cobranca_brl: String(totalBrlCentavos),
+        moeda_apresentada: moeda,
+        valor_cobranca: String(data.valorCentavos),
       },
     });
 
@@ -662,5 +680,11 @@ export const doarCartao = createServerFn({ method: "POST" })
       .update({ gateway_session_id: intent.id, provider_payment_id: intent.id })
       .eq("id", pedidoId);
 
-    return { clientSecret: intent.client_secret, publishableKey, pedidoId, totalCentavos: data.valorCentavos };
+    return {
+      clientSecret: intent.client_secret,
+      publishableKey,
+      pedidoId,
+      totalCentavos: data.valorCentavos,
+      moeda,
+    };
   });

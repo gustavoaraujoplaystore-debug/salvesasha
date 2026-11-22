@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import useEmblaCarousel from "embla-carousel-react";
@@ -14,10 +14,11 @@ import {
   MoveHorizontal,
   ShieldCheck,
 } from "lucide-react";
-import { doarCartao } from "@/lib/pagamentos.functions";
+import { detectarMoedaCampanha, doarCartao } from "@/lib/pagamentos.functions";
 import { CartaoForm } from "@/components/cartao-form";
-import { brl } from "@/components/site-chrome";
-import { euroCentavosParaRealCentavos } from "@/lib/moedas";
+import { DoacaoAgradecimento } from "@/components/doacao-agradecimento";
+import { eurosNaMoedaCampanha, formatarCentavosCampanha, formatarMoedaCampanha, type MoedaCampanha } from "@/lib/moedas";
+import { dispararPurchase } from "@/lib/purchase-track";
 import { getFbCookies, trackPixelUnico } from "@/components/meta-pixel";
 import { lerUtms } from "@/lib/utm";
 import {
@@ -95,10 +96,6 @@ const fotos = [
   { imagem: yuriiResting, alt: "A Scarlett a descansar ao colo de um cuidador" },
 ];
 
-function usd(v: number) {
-  return v.toLocaleString("pt-PT", { style: "currency", currency: "EUR" });
-}
-
 // Valores da meta sem cêntimos, com ponto a separar milhares: 1.131 €
 function eurMeta(v: number) {
   return `${Math.round(v).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".")} €`;
@@ -118,13 +115,17 @@ function Doacao() {
   const [copiado, setCopiado] = useState(false);
   const [erroCopia, setErroCopia] = useState(false);
   const [lembreteAberto, setLembreteAberto] = useState(false);
-  const navigate = useNavigate();
+  const [moeda, setMoeda] = useState<MoedaCampanha>("EUR");
+  const [moedaPronta, setMoedaPronta] = useState(false);
+  const [doacaoConcluida, setDoacaoConcluida] = useState(false);
+  const fnMoeda = useServerFn(detectarMoedaCampanha);
   const fnCartao = useServerFn(doarCartao);
   const [cartao, setCartao] = useState<{
     clientSecret: string;
     publishableKey: string;
     pedidoId: string;
     totalCentavos: number;
+    moeda: MoedaCampanha;
   } | null>(null);
   const cartaoRef = useRef<HTMLElement>(null);
   const lembretesMostradosRef = useRef({ inatividade: false, abandono: false });
@@ -135,6 +136,25 @@ function Doacao() {
     duration: 22,
     dragFree: false,
   });
+
+  useEffect(() => {
+    let ativo = true;
+    const idiomas = navigator.languages?.length ? navigator.languages : [navigator.language];
+    const fallback: MoedaCampanha = idiomas.some((idioma) => idioma.toLowerCase().startsWith("pt-br")) ? "BRL" : "EUR";
+    fnMoeda({ data: { fallback } })
+      .then((resultado) => {
+        if (ativo) setMoeda(resultado.moeda);
+      })
+      .catch(() => {
+        if (ativo) setMoeda(fallback);
+      })
+      .finally(() => {
+        if (ativo) setMoedaPronta(true);
+      });
+    return () => {
+      ativo = false;
+    };
+  }, [fnMoeda]);
 
   const mostrarLembrete = useCallback((tipo: keyof typeof CHAVES_LEMBRETE) => {
     if (lembretesMostradosRef.current[tipo] || pagamentoConcluidoRef.current) return;
@@ -237,9 +257,12 @@ function Doacao() {
     }
   }, [cartao]);
 
-  const valorEscolhido = usarOutro ? Math.max(0, Number(outro.replace(",", ".")) || 0) : valor;
-  const valorUsd = valorEscolhido + (cobrirTaxas ? TAXA_CARTAO : 0);
-  const valorCentavosUsd = Math.round(valorUsd * 100);
+  const formatar = (quantia: number) => formatarMoedaCampanha(quantia, moeda);
+  const valorEscolhido = usarOutro
+    ? Math.max(0, Number(outro.replace(",", ".")) || 0)
+    : eurosNaMoedaCampanha(valor, moeda);
+  const valorTotal = valorEscolhido + (cobrirTaxas ? eurosNaMoedaCampanha(TAXA_CARTAO, moeda) : 0);
+  const valorCentavos = Math.round(valorTotal * 100);
   const fotoSelecionada = fotos[fotoAtual] ?? fotos[0]!;
 
   function escolherFoto(indice: number) {
@@ -265,29 +288,32 @@ function Doacao() {
     setCarregando(true);
     window.__lovableEvents?.track?.("project.checkout_started", { page: "donate", items: 1 });
     const fb = getFbCookies();
-    trackPixelUnico("InitiateCheckout", `21-dias-com-deus:${valorUsd.toFixed(2)}`, {
-      currency: "EUR",
-      value: Number(valorUsd.toFixed(2)),
-      content_type: "product",
-      content_ids: ["21-dias-com-deus"],
-      content_name: "21 Dias com Deus",
-    });
     const utms = lerUtms();
     try {
       const dados = {
         nome: nome.trim().length >= 2 ? nome.trim() : undefined,
-        valorCentavos: valorCentavosUsd,
+        valorCentavos,
         campanha: "nepal",
+        moedaFallback: moeda,
         ...utms,
         ...fb,
       };
       const intent = await fnCartao({ data: dados });
       if (intent.clientSecret) {
+        setMoeda(intent.moeda);
+        trackPixelUnico("InitiateCheckout", `21-dias-com-deus:${intent.pedidoId}`, {
+          currency: intent.moeda,
+          value: Number((intent.totalCentavos / 100).toFixed(2)),
+          content_type: "product",
+          content_ids: ["21-dias-com-deus"],
+          content_name: "21 Dias com Deus",
+        });
         setCartao({
           clientSecret: intent.clientSecret,
           publishableKey: intent.publishableKey,
           pedidoId: intent.pedidoId,
           totalCentavos: intent.totalCentavos,
+          moeda: intent.moeda,
         });
       } else {
         setErro("Não foi possível iniciar o pagamento. Tenta novamente.");
@@ -479,15 +505,26 @@ function Doacao() {
               </p>
             </div>
 
-            {cartao ? (
+            {doacaoConcluida && cartao ? (
+              <DoacaoAgradecimento
+                campanha="a Scarlett"
+                valorFormatado={formatarCentavosCampanha(cartao.totalCentavos, cartao.moeda)}
+                linkWhatsApp={LINK_WHATSAPP}
+                onVoltar={() => {
+                  setDoacaoConcluida(false);
+                  setCartao(null);
+                  window.scrollTo({ top: 0, behavior: "smooth" });
+                }}
+              />
+            ) : cartao ? (
               <div className="mt-6 border-t border-border pt-5">
                 <div className="mb-5 rounded-xl bg-cause-soft px-4 py-3 text-sm">
                   <div className="flex items-center justify-between">
                     <span className="font-semibold">O teu donativo</span>
-                    <strong>{usd(cartao.totalCentavos / 100)}</strong>
+                    <strong>{formatarCentavosCampanha(cartao.totalCentavos, cartao.moeda)}</strong>
                   </div>
                   <p className="mt-1 text-right text-xs text-muted-foreground">
-                    Cobrança em reais: {brl(euroCentavosParaRealCentavos(cartao.totalCentavos) / 100)}
+                    Pagamento processado em {cartao.moeda === "BRL" ? "reais" : "euros"}.
                   </p>
                 </div>
                 <h3 className="mb-4 text-lg font-extrabold">Pagamento com Link</h3>
@@ -499,10 +536,11 @@ function Doacao() {
                   lang="pt-PT"
                   variant="cause"
                   somenteLink
-                  valorFormatado={usd(cartao.totalCentavos / 100)}
+                  valorFormatado={formatarCentavosCampanha(cartao.totalCentavos, cartao.moeda)}
                   onPago={(pedidoId) => {
                     pagamentoConcluidoRef.current = true;
-                    void navigate({ to: "/obrigado", search: { pedido: pedidoId } });
+                    void dispararPurchase(pedidoId);
+                    setDoacaoConcluida(true);
                   }}
                   onVoltar={() => {
                     setCartao(null);
@@ -530,7 +568,7 @@ function Doacao() {
                           : "border-input bg-card hover:border-cause/50"
                       }`}
                     >
-                      {usd(v)}
+                      {formatar(eurosNaMoedaCampanha(v, moeda))}
                     </button>
                   ))}
                 </div>
@@ -551,17 +589,17 @@ function Doacao() {
                 </button>
                 {usarOutro ? (
                   <label className="mt-3 block text-left text-xs font-bold">
-                    Valor em euros
+                    Valor em {moeda === "BRL" ? "reais" : "euros"}
                     <span className="relative mt-1.5 block">
-                      <span className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground">€</span>
+                      <span className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground">{moeda === "BRL" ? "R$" : "€"}</span>
                       <input
                         inputMode="decimal"
                         autoFocus
                         value={outro}
                         onChange={(e) => setOutro(e.target.value)}
                         placeholder="0,00"
-                        aria-label="Valor personalizado do donativo em euros"
-                        className="w-full rounded-xl border border-input bg-card py-3 pl-8 pr-4"
+                        aria-label={`Valor personalizado do donativo em ${moeda === "BRL" ? "reais" : "euros"}`}
+                        className={`w-full rounded-xl border border-input bg-card py-3 pr-4 ${moeda === "BRL" ? "pl-12" : "pl-8"}`}
                       />
                     </span>
                   </label>
@@ -575,7 +613,7 @@ function Doacao() {
                     className="mt-0.5 size-4 shrink-0 accent-[var(--cause)]"
                   />
                   <span>
-                    <strong>Adicionar {usd(TAXA_CARTAO)} para cobrir as taxas do cartão</strong>
+                    <strong>Adicionar {formatar(eurosNaMoedaCampanha(TAXA_CARTAO, moeda))} para cobrir as taxas do cartão</strong>
                     <span className="block text-muted-foreground">Assim todo o teu donativo chega à Scarlett.</span>
                   </span>
                 </label>
@@ -605,15 +643,17 @@ function Doacao() {
                 <button
                   type="button"
                   onClick={doar}
-                  disabled={carregando}
+                  disabled={carregando || !moedaPronta}
                   className="animate-chamada-doacao mt-2.5 inline-flex w-full items-center justify-center gap-2 rounded-full bg-cause py-4 text-base font-extrabold text-cause-foreground shadow-[var(--shadow-cause)] transition hover:scale-[1.01] hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   <Heart className="size-5 fill-current" aria-hidden="true" />
-                  {carregando ? "A processar..." : `Continuar com Link · ${usd(valorUsd)}`}
+                  {!moedaPronta ? "A preparar..." : carregando ? "A processar..." : `Continuar com Link · ${formatar(valorTotal)}`}
                 </button>
                 <p className="mt-3 flex items-start justify-center gap-1.5 text-center text-[11px] leading-5 text-muted-foreground">
                   <LockKeyhole className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
-                  Pagamento seguro com Link. Euros convertidos para reais (1 € = R$ 6,00), sem saíres desta página.
+                  {moeda === "BRL"
+                    ? "Pagamento seguro com Link em reais (1 € = R$ 6,00), sem saíres desta página."
+                    : "Pagamento seguro com Link em euros, sem saíres desta página."}
                 </p>
               </div>
             )}

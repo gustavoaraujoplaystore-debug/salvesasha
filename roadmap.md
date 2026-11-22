@@ -31,3 +31,5 @@
 - [x] Gerar ligação segura para o cliente confirmar a nova tentativa nos demais casos.
 - [x] Testar segurança, deduplicação e abertura da nova tentativa sem concluir cobrança real.
 - [ ] Conceder acesso administrativo à conta do utilizador; aguardando o e-mail da conta.
+- [x] Mostrar agradecimento na própria página após o donativo, sem redirecionar ao site principal.
+- [x] Apresentar e cobrar EUR em Portugal e BRL no Brasil, preservando a conversão e o rastreamento.

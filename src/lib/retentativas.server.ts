@@ -5,7 +5,7 @@ import { dadosCartaoReutilizavel } from "./retentativas.utils";
 const NOME_PRODUTO_STRIPE = "21 Dias com Deus";
 const SETE_DIAS_MS = 7 * 24 * 60 * 60 * 1000;
 const COLUNAS_PEDIDO =
-  "id, email, nome, status, metodo, produto, total, itens, provider_payment_id, gateway_session_id, created_at";
+  "id, email, nome, status, metodo, produto, total, itens, raw_payload, provider_payment_id, gateway_session_id, created_at";
 
 type PedidoRetentativa = {
   id: string;
@@ -16,6 +16,7 @@ type PedidoRetentativa = {
   produto: string;
   total: number;
   itens: string[] | null;
+  raw_payload: { moeda_cobranca?: string } | null;
   provider_payment_id: string | null;
   gateway_session_id: string | null;
   created_at: string;
@@ -39,6 +40,15 @@ async function buscarPedido(pedidoId: string) {
 }
 
 function valoresPedido(pedido: PedidoRetentativa) {
+  const moedaRegistada = pedido.raw_payload?.moeda_cobranca;
+  if (moedaRegistada === "EUR" || moedaRegistada === "BRL") {
+    return {
+      moedaApresentada: moedaRegistada,
+      valorApresentadoCentavos: pedido.total,
+      totalCobrancaCentavos: pedido.total,
+    };
+  }
+  // Pedidos antigos guardavam EUR no pedido, embora a cobrança fosse sempre em BRL.
   const emEuros = pedido.produto === "doacao" && (pedido.itens ?? []).includes("eur");
   return {
     moedaApresentada: (emEuros ? "EUR" : "BRL") as "EUR" | "BRL",

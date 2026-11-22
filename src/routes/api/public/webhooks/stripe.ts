@@ -85,6 +85,37 @@ export const Route = createFileRoute("/api/public/webhooks/stripe")({
           }
         }
 
+        // Donativo mensal: a primeira fatura paga confirma o pedido; as seguintes só avisam.
+        if (event.type === "invoice.paid") {
+          const fatura = event.data.object as Stripe.Invoice;
+          const subRef = fatura.parent?.subscription_details?.subscription;
+          const subId = typeof subRef === "string" ? subRef : subRef?.id;
+          if (subId) {
+            const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+            const { data: pedido } = await supabaseAdmin
+              .from("pedidos")
+              .update({ status: "paid", pago_em: new Date().toISOString() })
+              .eq("gateway_session_id", subId)
+              .eq("status", "pending")
+              .select("id")
+              .maybeSingle();
+            if (pedido) {
+              const { rastrearVendaAprovada } = await import("@/lib/tracking.server");
+              await rastrearVendaAprovada(pedido.id);
+            } else if (fatura.billing_reason === "subscription_cycle") {
+              const { data: original } = await supabaseAdmin
+                .from("pedidos")
+                .select("id")
+                .eq("gateway_session_id", subId)
+                .maybeSingle();
+              if (original) {
+                const { notificarTransacao } = await import("@/lib/notificacoes.server");
+                await notificarTransacao(original.id, "aprovada");
+              }
+            }
+          }
+        }
+
         return new Response("ok", { status: 200 });
       },
     },

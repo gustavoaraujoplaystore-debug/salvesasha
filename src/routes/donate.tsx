@@ -67,6 +67,7 @@ export const Route = createFileRoute("/donate")({
 });
 
 const valoresUsd = [15, 25, 50, 100];
+const VALOR_EXTRA = 15; // oferta pós-compra para medicamentos, em euros
 const TAXA_CARTAO = 4.99;
 // Números da campanha, atualizados à mão à medida que a meta avança.
 const ANGIARIADO = 1131;
@@ -107,6 +108,8 @@ function Doacao() {
   const [outro, setOutro] = useState("");
   const [usarOutro, setUsarOutro] = useState(false);
   const [cobrirTaxas, setCobrirTaxas] = useState(true);
+  const [mensal, setMensal] = useState(false);
+  const [extraUsado, setExtraUsado] = useState(false);
   const [carregando, setCarregando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [fotoAtual, setFotoAtual] = useState(0);
@@ -279,9 +282,13 @@ function Doacao() {
     }
   }
 
-  async function doar() {
+  async function doar(extra = false) {
     setErro(null);
-    if (valorEscolhido < 1) {
+    if (extra) {
+      setExtraUsado(true);
+      setDoacaoConcluida(false);
+    }
+    if (!extra && valorEscolhido < 1) {
       setErro("Escolhe o valor do teu donativo.");
       return;
     }
@@ -292,8 +299,9 @@ function Doacao() {
     try {
       const dados = {
         nome: nome.trim().length >= 2 ? nome.trim() : undefined,
-        valorCentavos,
+        valorCentavos: extra ? Math.round(eurosNaMoedaCampanha(VALOR_EXTRA, moeda) * 100) : valorCentavos,
         campanha: "nepal",
+        mensal: extra ? false : mensal,
         moedaFallback: moeda,
         ...utms,
         ...fb,
@@ -507,6 +515,8 @@ function Doacao() {
 
             {doacaoConcluida && cartao ? (
               <DoacaoAgradecimento
+                valorExtraFormatado={extraUsado ? undefined : formatar(eurosNaMoedaCampanha(VALOR_EXTRA, moeda))}
+                onExtra={() => void doar(true)}
                 campanha="a Scarlett"
                 valorFormatado={formatarCentavosCampanha(cartao.totalCentavos, cartao.moeda)}
                 linkWhatsApp={LINK_WHATSAPP}
@@ -550,6 +560,19 @@ function Doacao() {
               </div>
             ) : (
               <div className="mt-6">
+                <div role="group" aria-label="Frequência do donativo" className="mb-4 grid grid-cols-2 gap-1 rounded-full border border-input bg-card p-1 text-sm font-extrabold">
+                  {[false, true].map((m) => (
+                    <button
+                      key={String(m)}
+                      type="button"
+                      aria-pressed={mensal === m}
+                      onClick={() => setMensal(m)}
+                      className={`rounded-full py-2.5 transition ${mensal === m ? "bg-cause text-cause-foreground" : "text-muted-foreground hover:text-foreground"}`}
+                    >
+                      {m ? "Mensal" : "Uma vez"}
+                    </button>
+                  ))}
+                </div>
                 <p className="mb-2.5 text-left text-xs font-extrabold">Escolhe um valor</p>
                 <div className="grid grid-cols-2 gap-2.5">
                   {valoresUsd.map((v) => (
@@ -642,12 +665,12 @@ function Doacao() {
                 </p>
                 <button
                   type="button"
-                  onClick={doar}
+                  onClick={() => void doar()}
                   disabled={carregando || !moedaPronta}
                   className="animate-chamada-doacao mt-2.5 inline-flex w-full items-center justify-center gap-2 rounded-full bg-cause py-4 text-base font-extrabold text-cause-foreground shadow-[var(--shadow-cause)] transition hover:scale-[1.01] hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   <Heart className="size-5 fill-current" aria-hidden="true" />
-                  {!moedaPronta ? "A preparar..." : carregando ? "A processar..." : `Continuar com Link · ${formatar(valorTotal)}`}
+                  {!moedaPronta ? "A preparar..." : carregando ? "A processar..." : `Continuar com Link · ${formatar(valorTotal)}${mensal ? "/mês" : ""}`}
                 </button>
                 <p className="mt-3 flex items-start justify-center gap-1.5 text-center text-[11px] leading-5 text-muted-foreground">
                   <LockKeyhole className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />

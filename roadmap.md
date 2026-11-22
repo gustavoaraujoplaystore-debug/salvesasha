@@ -35,3 +35,6 @@
 - [x] Apresentar e cobrar EUR em Portugal e BRL no Brasil, preservando a conversão e o rastreamento.
 - [x] Ativar Apple Pay no checkout da Betty, mantendo Stripe Link.
 - [x] Ativar Google Pay no checkout da Betty, mantendo Stripe Link.
+
+- [x] Donativo mensal (Betty e Scarlett)
+- [x] Oferta extra de 15 € para medicamentos após a compra (Betty e Scarlett)

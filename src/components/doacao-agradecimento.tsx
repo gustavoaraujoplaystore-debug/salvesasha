@@ -1,11 +1,15 @@
-import { Check, Heart, MessageCircle } from "lucide-react";
+import { Check, Heart, MessageCircle, Pill } from "lucide-react";
 
 export function DoacaoAgradecimento({
   campanha,
   valorFormatado,
   linkWhatsApp,
   onVoltar,
+  valorExtraFormatado,
+  onExtra,
 }: {
+  valorExtraFormatado?: string | undefined;
+  onExtra?: () => void;
   campanha: string;
   valorFormatado: string;
   linkWhatsApp: string;
@@ -28,6 +32,27 @@ export function DoacaoAgradecimento({
         <Heart className="size-4 fill-current" aria-hidden="true" />
         A tua ajuda faz a diferença.
       </div>
+      {valorExtraFormatado && onExtra ? (
+        <div className="relative mt-6 overflow-hidden rounded-2xl border-2 border-dashed border-cause/40 bg-card p-5 text-left shadow-[var(--shadow-cause)]">
+          <span className="absolute right-3 top-3 rounded-full bg-cause px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider text-cause-foreground">Oferta única</span>
+          <div className="flex size-11 items-center justify-center rounded-full bg-cause-soft text-cause">
+            <Pill className="size-5" aria-hidden="true" />
+          </div>
+          <h4 className="mt-3 font-serif text-xl font-bold leading-snug text-foreground">Queres ir um pouco mais longe?</h4>
+          <p className="mt-2 text-sm leading-6 text-muted-foreground">
+            Com mais <strong className="text-foreground">{valorExtraFormatado}</strong> ajudas a comprar medicamentos essenciais para os próximos dias de tratamento. Um pequeno gesto que alivia a dor e traz esperança.
+          </p>
+          <button
+            type="button"
+            onClick={onExtra}
+            className="animate-chamada-doacao mt-4 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-cause px-5 py-3 text-sm font-extrabold text-cause-foreground transition hover:opacity-95"
+          >
+            <Heart className="size-4 fill-current" aria-hidden="true" />
+            Sim, quero ajudar com {valorExtraFormatado}
+          </button>
+          <p className="mt-2 text-center text-[11px] text-muted-foreground">Pagamento único e seguro. Podes ignorar esta oferta.</p>
+        </div>
+      ) : null}
       <a
         href={linkWhatsApp}
         target="_blank"

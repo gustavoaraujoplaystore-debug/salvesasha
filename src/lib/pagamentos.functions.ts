@@ -585,6 +585,8 @@ const doacaoInput = z.object({
   valorCentavos: z.number().int().min(100).max(1000000),
   campanha: z.string().max(120).default("nepal"),
   moedaFallback: z.enum(["EUR", "BRL"]).default("EUR"),
+  /** Donativo mensal: cria uma assinatura Stripe com o mesmo valor todos os meses. */
+  mensal: z.boolean().default(false),
   utm_source: z.string().max(120).optional(),
   utm_medium: z.string().max(120).optional(),
   utm_campaign: z.string().max(120).optional(),
@@ -622,7 +624,7 @@ async function criarPedidoDoacao(
       produto: "doacao",
       // A moeda e o total guardados são exatamente os apresentados e cobrados.
       itens: [moeda.toLowerCase()],
-      raw_payload: { moeda_cobranca: moeda },
+      raw_payload: { moeda_cobranca: moeda, mensal: data.mensal },
       upsell: null,
       preco_principal: 0,
       contribuicao: data.valorCentavos,
@@ -658,6 +660,49 @@ export const doarCartao = createServerFn({ method: "POST" })
 
     const moeda = resolverMoedaCampanha(data.moedaFallback);
     const pedidoId = await criarPedidoDoacao(data, "stripe", moeda);
+
+    if (data.mensal) {
+      const PRODUTO_MENSAL = "prod_21dias_mensal";
+      try {
+        await stripe.products.retrieve(PRODUTO_MENSAL);
+      } catch {
+        await stripe.products.create({ id: PRODUTO_MENSAL, name: `${NOME_PRODUTO_STRIPE} (mensal)` });
+      }
+      const email = data.email?.toLowerCase().trim();
+      const customer = await stripe.customers.create({
+        ...(email ? { email } : {}),
+        ...(data.nome ? { name: data.nome } : {}),
+        metadata: { pedido_id: pedidoId },
+      });
+      const assinatura = await stripe.subscriptions.create({
+        customer: customer.id,
+        items: [
+          {
+            price_data: {
+              currency: moeda.toLowerCase(),
+              product: PRODUTO_MENSAL,
+              unit_amount: data.valorCentavos,
+              recurring: { interval: "month" },
+            },
+          },
+        ],
+        description: NOME_PRODUTO_STRIPE,
+        payment_behavior: "default_incomplete",
+        payment_settings: { save_default_payment_method: "on_subscription", payment_method_types: ["card"] },
+        metadata: { pedido_id: pedidoId, produto: NOME_PRODUTO_STRIPE, mensal: "1" },
+        expand: ["latest_invoice.confirmation_secret"],
+      });
+      const fatura = assinatura.latest_invoice as Stripe.Invoice | null;
+      const clientSecret = fatura?.confirmation_secret?.client_secret ?? null;
+      if (!clientSecret) throw new Error("Não foi possível preparar o donativo mensal.");
+      const supabaseAdmin = await carregarSupabaseAdmin();
+      await supabaseAdmin
+        .from("pedidos")
+        .update({ gateway_session_id: assinatura.id, provider_payment_id: assinatura.id })
+        .eq("id", pedidoId);
+      return { clientSecret, publishableKey, pedidoId, totalCentavos: data.valorCentavos, moeda };
+    }
+
     const intent = await stripe.paymentIntents.create({
       // Portugal paga em EUR; no Brasil a página apresenta e cobra o equivalente em BRL.
       amount: data.valorCentavos,

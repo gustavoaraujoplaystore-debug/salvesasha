@@ -3,6 +3,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
 import type Stripe from "stripe";
 import { CATALOGO, liberadosPor, precoCentavos, type ProdutoId } from "@/content/produtos";
+import { euroCentavosParaRealCentavos } from "@/lib/moedas";
 
 const PRECO_BASE = 1990; // centavos
 const PRECO_UPSELL_1 = 1490;
@@ -602,7 +603,7 @@ async function criarPedidoDoacao(data: z.infer<typeof doacaoInput>, metodo: "str
       status: "pending",
       metodo,
       produto: "doacao",
-      // Marca doações da página /donate, cobradas em EUR.
+      // Guarda o valor apresentado em EUR; a cobrança Stripe é convertida para BRL.
       itens: ["eur"],
       upsell: null,
       preco_principal: 0,
@@ -638,13 +639,21 @@ export const doarCartao = createServerFn({ method: "POST" })
     const stripe = new Stripe(stripeSecret, { apiVersion: "2026-07-29.dahlia" });
 
     const pedidoId = await criarPedidoDoacao(data, "stripe");
+    const totalBrlCentavos = euroCentavosParaRealCentavos(data.valorCentavos);
     const intent = await stripe.paymentIntents.create({
-      amount: data.valorCentavos,
-      currency: "eur",
+      // Cartões brasileiros podem recusar EUR; o valor em euros é convertido para BRL.
+      amount: totalBrlCentavos,
+      currency: "brl",
       ...(data.email ? { receipt_email: data.email.toLowerCase().trim() } : {}),
       description: NOME_PRODUTO_STRIPE,
       payment_method_types: ["card"],
-      metadata: { pedido_id: pedidoId, produto: NOME_PRODUTO_STRIPE, contribuicao: String(data.valorCentavos) },
+      metadata: {
+        pedido_id: pedidoId,
+        produto: NOME_PRODUTO_STRIPE,
+        contribuicao: String(data.valorCentavos),
+        moeda_apresentada: "EUR",
+        cobranca_brl: String(totalBrlCentavos),
+      },
     });
 
     const supabaseAdmin = await carregarSupabaseAdmin();

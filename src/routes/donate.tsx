@@ -16,6 +16,8 @@ import {
 } from "lucide-react";
 import { doarCartao } from "@/lib/pagamentos.functions";
 import { CartaoForm } from "@/components/cartao-form";
+import { brl } from "@/components/site-chrome";
+import { euroCentavosParaRealCentavos } from "@/lib/moedas";
 import { getFbCookies, trackPixelUnico } from "@/components/meta-pixel";
 import { lerUtms } from "@/lib/utm";
 import {
@@ -479,9 +481,14 @@ function Doacao() {
 
             {cartao ? (
               <div className="mt-6 border-t border-border pt-5">
-                <div className="mb-5 flex items-center justify-between rounded-xl bg-cause-soft px-4 py-3 text-sm">
-                  <span className="font-semibold">O teu donativo</span>
-                  <strong>{usd(cartao.totalCentavos / 100)}</strong>
+                <div className="mb-5 rounded-xl bg-cause-soft px-4 py-3 text-sm">
+                  <div className="flex items-center justify-between">
+                    <span className="font-semibold">O teu donativo</span>
+                    <strong>{usd(cartao.totalCentavos / 100)}</strong>
+                  </div>
+                  <p className="mt-1 text-right text-xs text-muted-foreground">
+                    Cobrança em reais: {brl(euroCentavosParaRealCentavos(cartao.totalCentavos) / 100)}
+                  </p>
                 </div>
                 <h3 className="mb-4 text-lg font-extrabold">Pagamento com Link</h3>
                 <CartaoForm
@@ -606,7 +613,7 @@ function Doacao() {
                 </button>
                 <p className="mt-3 flex items-start justify-center gap-1.5 text-center text-[11px] leading-5 text-muted-foreground">
                   <LockKeyhole className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
-                  Pagamento seguro com Link, em euros (EUR), processado pela Stripe sem saíres desta página.
+                  Pagamento seguro com Link. Euros convertidos para reais (1 € = R$ 6,00), sem saíres desta página.
                 </p>
               </div>
             )}

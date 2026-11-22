@@ -4,6 +4,8 @@
  * o que faz o Meta deduplicar as duas ocorrências da mesma venda.
  */
 
+import { EUR_PARA_BRL } from "./moedas";
+
 type PedidoTracking = {
   id: string;
   event_id: string;
@@ -108,13 +110,13 @@ async function enviarMetaPurchase(pedido: PedidoTracking) {
 async function enviarUtmify(pedidoOriginal: PedidoTracking, status: "waiting_payment" | "paid") {
   const token = process.env["UTMIFY_API_TOKEN"];
   if (!token) return false;
-  // Doações (/donate) são cobradas em USD; a Utmify trabalha em BRL (taxa fixa de exibição 5,5).
+  // As campanhas apresentam EUR/USD; a Utmify recebe o equivalente em BRL.
   const pedido: PedidoTracking =
     pedidoOriginal.produto === "doacao" && ((pedidoOriginal.itens ?? []).includes("usd") || (pedidoOriginal.itens ?? []).includes("eur"))
       ? {
           ...pedidoOriginal,
-          total: Math.round(pedidoOriginal.total * ((pedidoOriginal.itens ?? []).includes("eur") ? 6 : 5.5)),
-          contribuicao: Math.round((pedidoOriginal.contribuicao ?? 0) * ((pedidoOriginal.itens ?? []).includes("eur") ? 6 : 5.5)),
+          total: Math.round(pedidoOriginal.total * ((pedidoOriginal.itens ?? []).includes("eur") ? EUR_PARA_BRL : 5.5)),
+          contribuicao: Math.round((pedidoOriginal.contribuicao ?? 0) * ((pedidoOriginal.itens ?? []).includes("eur") ? EUR_PARA_BRL : 5.5)),
         }
       : pedidoOriginal;
 

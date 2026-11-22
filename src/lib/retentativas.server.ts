@@ -278,9 +278,17 @@ export async function tentarNovamenteComCartao(pedidoId: string) {
     );
 
     if (confirmado.status === "succeeded") {
-      const { marcarPedidoPago } = await import("./pagamentos.functions");
-      await marcarPedidoPago(pedido.id, { gateway_id: confirmado.id, gateway_session_id: confirmado.id });
-      return { status: "pago" as const, pedidoId: pedido.id };
+      try {
+        const { marcarPedidoPago } = await import("./pagamentos.functions");
+        await marcarPedidoPago(pedido.id, { gateway_id: confirmado.id, gateway_session_id: confirmado.id });
+        return { status: "pago" as const, pedidoId: pedido.id };
+      } catch {
+        return {
+          status: "processando" as const,
+          pedidoId: pedido.id,
+          motivo: "A Stripe aprovou o pagamento; aguarda a sincronização antes de qualquer nova tentativa.",
+        };
+      }
     }
     if (confirmado.status === "processing") return { status: "processando" as const, pedidoId: pedido.id };
     return {

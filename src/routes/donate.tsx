@@ -261,6 +261,7 @@ function Doacao() {
       return;
     }
     setCarregando(true);
+    window.__lovableEvents?.track?.("project.checkout_started", { page: "donate", items: 1 });
     const fb = getFbCookies();
     trackPixelUnico("InitiateCheckout", `21-dias-com-deus:${valorUsd.toFixed(2)}`, {
       currency: "EUR",

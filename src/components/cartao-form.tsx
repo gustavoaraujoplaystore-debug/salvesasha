@@ -91,6 +91,8 @@ function FormularioInterno({ totalCentavos, email, pedidoId, onPago, onVoltar, l
     if (!stripe || !elements) return;
     setErro(null);
     setCarregando(true);
+    const pagina = window.location.pathname.replace(/^\//, "") || "home";
+    window.__lovableEvents?.track?.("project.payment_attempted", { page: pagina });
     const { error, paymentIntent } = await stripe.confirmPayment({
       elements,
       redirect: "if_required",
@@ -100,14 +102,17 @@ function FormularioInterno({ totalCentavos, email, pedidoId, onPago, onVoltar, l
       },
     });
     if (error) {
+      window.__lovableEvents?.track?.("project.payment_failed", { page: pagina, reason: error.code ?? error.type ?? "unknown" });
       setErro(error.message ?? (en ? "We couldn't complete the payment." : "Não foi possível concluir o pagamento."));
       setCarregando(false);
       return;
     }
     if (paymentIntent && (paymentIntent.status === "succeeded" || paymentIntent.status === "processing")) {
+      window.__lovableEvents?.track?.("project.payment_succeeded", { page: pagina });
       onPago(pedidoId);
       return;
     }
+    window.__lovableEvents?.track?.("project.payment_failed", { page: pagina, reason: paymentIntent?.status ?? "not_confirmed" });
     setErro(
       en
         ? "Payment not confirmed. Please try again."

@@ -243,6 +243,7 @@ function Campanha() {
       return;
     }
     setCarregando(true);
+    window.__lovableEvents?.track?.("project.checkout_started", { page: "donate2", items: 1 });
     const fb = getFbCookies();
     trackPixelUnico("InitiateCheckout", `21-dias-com-deus:betty:${valorTotal.toFixed(2)}`, {
       currency: "EUR",

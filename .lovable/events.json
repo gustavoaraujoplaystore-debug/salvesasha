@@ -1,0 +1,113 @@
+{
+  "schema_version": 1,
+  "events": {
+    "project.checkout_started": {
+      "event_schema_version": 1,
+      "description": "A visitor clicked to continue to payment on a checkout or donation page.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "page",
+          "items"
+        ],
+        "properties": {
+          "page": {
+            "type": "string"
+          },
+          "items": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "project.payment_attempted": {
+      "event_schema_version": 1,
+      "description": "A visitor submitted card/Link payment details.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "page"
+        ],
+        "properties": {
+          "page": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "project.payment_failed": {
+      "event_schema_version": 1,
+      "description": "A submitted payment was declined or not confirmed.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "page",
+          "reason"
+        ],
+        "properties": {
+          "page": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "project.payment_succeeded": {
+      "event_schema_version": 1,
+      "description": "A payment was confirmed by Stripe in the browser.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "page"
+        ],
+        "properties": {
+          "page": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "project.product_added": {
+      "event_schema_version": 1,
+      "description": "A product was added to the cart on the checkout showcase.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "product"
+        ],
+        "properties": {
+          "product": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

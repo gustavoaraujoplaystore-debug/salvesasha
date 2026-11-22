@@ -82,6 +82,7 @@ function Checkout() {
         content_type: "product",
         content_ids: [id],
       });
+      window.__lovableEvents?.track?.("project.product_added", { product: id });
       return [...atual, id];
     });
   }
@@ -98,6 +99,7 @@ function Checkout() {
       return;
     }
     setCarregando(true);
+    window.__lovableEvents?.track?.("project.checkout_started", { page: "checkout", items: itens.length });
     const fb = getFbCookies();
     trackPixelUnico("InitiateCheckout", `${itens.join("+")}:${upsell}:${total.toFixed(2)}`, {
       currency: "BRL",

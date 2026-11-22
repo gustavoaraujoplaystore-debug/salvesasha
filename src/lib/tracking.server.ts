@@ -202,6 +202,7 @@ async function enviarUtmify(pedidoOriginal: PedidoTracking, status: "waiting_pay
 
 /** Envia o pedido recém-criado (aguardando pagamento) para a Utmify. */
 export async function rastrearPedidoCriado(pedidoId: string) {
+  await (await import("./notificacoes.server")).notificarTransacao(pedidoId, "pendente");
   try {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data } = await supabaseAdmin.from("pedidos").select(COLUNAS).eq("id", pedidoId).maybeSingle();
@@ -214,6 +215,7 @@ export async function rastrearPedidoCriado(pedidoId: string) {
 
 /** Envia a venda confirmada para Meta CAPI e Utmify (idempotente). */
 export async function rastrearVendaAprovada(pedidoId: string) {
+  await (await import("./notificacoes.server")).notificarTransacao(pedidoId, "aprovada");
   try {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data } = await supabaseAdmin.from("pedidos").select(COLUNAS).eq("id", pedidoId).maybeSingle();

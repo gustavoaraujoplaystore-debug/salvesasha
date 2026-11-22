@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 import { Check, Copy, RefreshCw, RotateCcw, ShieldCheck } from "lucide-react";
-import { brl } from "@/components/site-chrome";
+import { formatarCentavosCampanha } from "@/lib/moedas";
 import {
   gerarLinkCobranca,
   listarCobrancasComErro,
@@ -26,10 +26,6 @@ export const Route = createFileRoute("/_authenticated/admin/cobrancas")({
 });
 
 type Cobranca = Awaited<ReturnType<typeof listarCobrancasComErro>>[number];
-
-function eur(centavos: number) {
-  return (centavos / 100).toLocaleString("pt-PT", { style: "currency", currency: "EUR" });
-}
 
 function AdminCobrancas() {
   const [cobrancas, setCobrancas] = useState<Cobranca[]>([]);
@@ -76,7 +72,7 @@ function AdminCobrancas() {
 
   async function tentar(cobranca: Cobranca) {
     const confirmado = window.confirm(
-      `Confirmar uma nova tentativa de ${brl(cobranca.totalCobrancaCentavos / 100)} no cartão previamente autorizado?`,
+      `Confirmar uma nova tentativa de ${formatarCentavosCampanha(cobranca.totalCobrancaCentavos, cobranca.moedaCobranca)} no cartão previamente autorizado?`,
     );
     if (!confirmado) return;
     setOcupado(cobranca.pedidoId);
@@ -152,9 +148,11 @@ function AdminCobrancas() {
                 </p>
               </div>
               <div className="text-right">
-                <strong className="text-lg">{brl(cobranca.totalCobrancaCentavos / 100)}</strong>
-                {cobranca.moedaApresentada === "EUR" ? (
-                  <p className="text-xs text-muted-foreground">Original: {eur(cobranca.valorApresentadoCentavos)}</p>
+                <strong className="text-lg">{formatarCentavosCampanha(cobranca.totalCobrancaCentavos, cobranca.moedaCobranca)}</strong>
+                {cobranca.moedaApresentada !== cobranca.moedaCobranca ? (
+                  <p className="text-xs text-muted-foreground">
+                    Original: {formatarCentavosCampanha(cobranca.valorApresentadoCentavos, cobranca.moedaApresentada)}
+                  </p>
                 ) : null}
               </div>
             </div>

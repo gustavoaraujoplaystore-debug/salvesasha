@@ -27,6 +27,8 @@ const checkoutInput = z.object({
   itens: z.array(z.enum(["21dias", "caixinha"])).min(1).max(2).default(["21dias"]),
   contribuicao: z.number().int().min(0).max(100000).default(0),
   upsell: z.enum(["none", "oracao30", "diario"]).default("none"),
+  /** Repetir a mesma tentativa não pode criar outro pedido ou outra cobrança. */
+  chaveIdempotencia: z.string().uuid().optional(),
   utm_source: z.string().max(120).optional(),
   utm_medium: z.string().max(120).optional(),
   utm_campaign: z.string().max(120).optional(),
@@ -70,6 +72,34 @@ async function criarPedidoInicial(data: z.infer<typeof checkoutInput>, metodo: "
   const supabaseAdmin = await carregarSupabaseAdmin();
   const itens = itensUnicos(data.itens);
   const total = totalPedido(data);
+  const chave = data.chaveIdempotencia ?? null;
+
+  async function buscarExistente() {
+    if (!chave) return null;
+    const { data: existente, error } = await supabaseAdmin
+      .from("pedidos")
+      .select("id, email, total, itens, upsell, status")
+      .eq("idempotency_key", chave)
+      .maybeSingle();
+    if (error) throw new Error("Não foi possível verificar a tentativa anterior.");
+    if (!existente) return null;
+    const mesmosItens = JSON.stringify(existente.itens ?? []) === JSON.stringify(itens);
+    const mesmoUpsell = (existente.upsell ?? "none") === data.upsell;
+    if (
+      existente.email !== data.email ||
+      existente.total !== total ||
+      !mesmosItens ||
+      !mesmoUpsell
+    ) {
+      throw new Error("Os dados mudaram. Volta ao início para criar uma nova tentativa.");
+    }
+    if (existente.status === "paid") throw new Error("Este pedido já foi confirmado.");
+    return existente.id;
+  }
+
+  const existente = await buscarExistente();
+  if (existente) return existente;
+
   const navegador = await dadosDoNavegador();
   const { data: pedido, error } = await supabaseAdmin
     .from("pedidos")
@@ -81,6 +111,7 @@ async function criarPedidoInicial(data: z.infer<typeof checkoutInput>, metodo: "
       // Produto principal do pedido (compatibilidade com o histórico).
       produto: itens.includes("21dias") ? "21dias" : (itens[0] ?? data.produto),
       itens,
+      idempotency_key: chave,
       upsell: data.upsell === "none" ? null : data.upsell,
       preco_principal: precoCentavos(itens),
       contribuicao: data.contribuicao,
@@ -97,6 +128,10 @@ async function criarPedidoInicial(data: z.infer<typeof checkoutInput>, metodo: "
     })
     .select("id")
     .single();
+  if (error?.code === "23505") {
+    const repetido = await buscarExistente();
+    if (repetido) return repetido;
+  }
   if (error || !pedido) throw new Error(`Erro ao criar pedido: ${error?.message ?? "desconhecido"}`);
   const { rastrearPedidoCriado } = await import("./tracking.server");
   await rastrearPedidoCriado(pedido.id);
@@ -183,9 +218,11 @@ export const criarPagamentoCartao = createServerFn({ method: "POST" })
 
     const pedidoId = await criarPedidoInicial(data, "stripe");
     const total = totalPedido(data);
+    const chaveOperacao = data.chaveIdempotencia ?? pedidoId;
 
     const customer = await stripe.customers.create(
       data.nome ? { email: data.email.toLowerCase().trim(), name: data.nome } : { email: data.email.toLowerCase().trim() },
+      { idempotencyKey: `checkout-cliente:${chaveOperacao}` },
     );
 
     const intent = await stripe.paymentIntents.create({
@@ -203,7 +240,7 @@ export const criarPagamentoCartao = createServerFn({ method: "POST" })
         upsell: data.upsell,
         contribuicao: String(data.contribuicao),
       },
-    });
+    }, { idempotencyKey: `checkout-pagamento:${chaveOperacao}` });
 
 
     const supabaseAdmin = await carregarSupabaseAdmin();
@@ -305,7 +342,7 @@ export const criarCheckoutStripe = createServerFn({ method: "POST" })
       success_url: `${origin}/obrigado?pedido=${pedidoId}`,
       cancel_url: `${origin}/checkout?cancelado=1`,
       metadata: { pedido_id: pedidoId },
-    });
+    }, { idempotencyKey: `checkout-hospedado:${data.chaveIdempotencia ?? pedidoId}` });
 
     const supabaseAdmin = await carregarSupabaseAdmin();
     await supabaseAdmin
@@ -374,6 +411,7 @@ async function iniciarComplemento(
   produto: ComplementoId,
   valorCentavos?: number,
   permitirUmClique = false,
+  chaveIdempotencia?: string,
 ) {
   const Stripe = (await import("stripe")).default;
   const stripeSecret = process.env["STRIPE_SECRET_KEY"];
@@ -393,12 +431,14 @@ async function iniciarComplemento(
   if (!origem || origem.status !== "paid") {
     throw new Error("Pedido original não encontrado ou ainda não confirmado.");
   }
+  const origemPedido = origem;
+  const chavePublicavel = publishableKey;
 
   if (produto !== "doacao") {
     const { data: jaTem } = await supabaseAdmin
       .from("acessos")
       .select("id")
-      .eq("email", origem.email)
+      .eq("email", origemPedido.email)
       .eq("produto", produto)
       .maybeSingle();
     if (jaTem) return { status: "ja_possui" as const };
@@ -411,48 +451,69 @@ async function iniciarComplemento(
         ? PRECO_UPSELL_2
         : (valorCentavos ?? 0);
   if (valor < 100) throw new Error("Valor inválido.");
+  const chave = chaveIdempotencia ?? null;
 
-  const { data: pedido, error: erroPedido } = await supabaseAdmin
-    .from("pedidos")
-    .insert({
-      email: origem.email,
-      nome: origem.nome,
-      status: "pending",
-      metodo: "stripe",
-      produto,
-      upsell: null,
-      preco_principal: produto === "doacao" ? 0 : valor,
-      contribuicao: produto === "doacao" ? valor : 0,
-      total: valor,
-      utm_source: origem.utm_source,
-      utm_medium: origem.utm_medium,
-      utm_campaign: origem.utm_campaign,
-      utm_content: origem.utm_content,
-      utm_term: origem.utm_term,
-      fbp: origem.fbp,
-      fbc: origem.fbc,
-      client_ip: origem.client_ip,
-      client_user_agent: origem.client_user_agent,
-    })
-    .select("id")
-    .single();
-  if (erroPedido || !pedido) throw new Error("Não foi possível iniciar a compra do complemento.");
-  const { rastrearPedidoCriado } = await import("./tracking.server");
-  await rastrearPedidoCriado(pedido.id);
+  type PedidoComplemento = {
+    id: string;
+    status: string;
+    total: number;
+    provider_payment_id: string | null;
+    gateway_session_id: string | null;
+  };
 
-  // Tenta cobrar no mesmo cartão usado na compra original (1 clique).
-  let customerId: string | null = null;
-  let paymentMethodId: string | null = null;
-  if (origem.provider_payment_id?.startsWith("pi_")) {
-    try {
-      const anterior = await stripe.paymentIntents.retrieve(origem.provider_payment_id);
-      customerId = typeof anterior.customer === "string" ? anterior.customer : null;
-      paymentMethodId =
-        typeof anterior.payment_method === "string" ? anterior.payment_method : null;
-    } catch {
-      customerId = null;
-      paymentMethodId = null;
+  async function buscarExistente(): Promise<PedidoComplemento | null> {
+    if (!chave) return null;
+    const { data: existente, error } = await supabaseAdmin
+      .from("pedidos")
+      .select("id, email, produto, total, status, provider_payment_id, gateway_session_id")
+      .eq("idempotency_key", chave)
+      .maybeSingle();
+    if (error) throw new Error("Não foi possível verificar a tentativa anterior.");
+    if (!existente) return null;
+    if (existente.email !== origemPedido.email || existente.produto !== produto || existente.total !== valor) {
+      throw new Error("Os dados mudaram. Volta ao início para criar uma nova tentativa.");
     }
+    return existente;
+  }
+
+  let pedido = await buscarExistente();
+  if (pedido?.status === "paid") {
+    return { status: "pago" as const, pedidoId: pedido.id, totalCentavos: pedido.total };
+  }
+
+  if (!pedido) {
+    const { data: criado, error: erroPedido } = await supabaseAdmin
+      .from("pedidos")
+      .insert({
+        email: origemPedido.email,
+        nome: origemPedido.nome,
+        status: "pending",
+        metodo: "stripe",
+        produto,
+        idempotency_key: chave,
+        upsell: null,
+        preco_principal: produto === "doacao" ? 0 : valor,
+        contribuicao: produto === "doacao" ? valor : 0,
+        total: valor,
+        utm_source: origemPedido.utm_source,
+        utm_medium: origemPedido.utm_medium,
+        utm_campaign: origemPedido.utm_campaign,
+        utm_content: origemPedido.utm_content,
+        utm_term: origemPedido.utm_term,
+        fbp: origemPedido.fbp,
+        fbc: origemPedido.fbc,
+        client_ip: origemPedido.client_ip,
+        client_user_agent: origemPedido.client_user_agent,
+      })
+      .select("id, status, total, provider_payment_id, gateway_session_id")
+      .single();
+    if (erroPedido?.code === "23505") pedido = await buscarExistente();
+    else if (!erroPedido && criado) {
+      pedido = criado;
+      const { rastrearPedidoCriado } = await import("./tracking.server");
+      await rastrearPedidoCriado(criado.id);
+    }
+    if (!pedido) throw new Error("Não foi possível iniciar a compra do complemento.");
   }
 
   const metadata = {
@@ -461,6 +522,54 @@ async function iniciarComplemento(
     upsell: "none",
     contribuicao: produto === "doacao" ? String(valor) : "0",
   };
+  const chaveOperacao = chave ?? pedido.id;
+
+  async function guardarIntent(intent: Stripe.PaymentIntent) {
+    await supabaseAdmin
+      .from("pedidos")
+      .update({ provider_payment_id: intent.id, gateway_session_id: intent.id })
+      .eq("id", pedido!.id);
+  }
+
+  async function respostaIntent(intent: Stripe.PaymentIntent) {
+    await guardarIntent(intent);
+    if (intent.status === "succeeded") {
+      await marcarPedidoPago(pedido!.id, { gateway_id: intent.id, gateway_session_id: intent.id });
+      return { status: "pago" as const, pedidoId: pedido!.id, totalCentavos: valor };
+    }
+    if (intent.status === "processing" || intent.status === "requires_capture") {
+      return { status: "processando" as const, pedidoId: pedido!.id, totalCentavos: valor };
+    }
+    if (!intent.client_secret) throw new Error("Não foi possível abrir o pagamento do complemento.");
+    return {
+      status: "cartao" as const,
+      clientSecret: intent.client_secret,
+      publishableKey: chavePublicavel,
+      pedidoId: pedido!.id,
+      totalCentavos: valor,
+      email: origemPedido.email,
+    };
+  }
+
+  // Se a tentativa anterior já criou a cobrança, reutiliza exatamente a mesma.
+  if (pedido.provider_payment_id?.startsWith("pi_")) {
+    const existente = await stripe.paymentIntents.retrieve(pedido.provider_payment_id);
+    if (existente.status !== "canceled") return respostaIntent(existente);
+  }
+
+  // Tenta cobrar no mesmo cartão usado na compra original (1 clique).
+  let customerId: string | null = null;
+  let paymentMethodId: string | null = null;
+  if (origemPedido.provider_payment_id?.startsWith("pi_")) {
+    try {
+      const anterior = await stripe.paymentIntents.retrieve(origemPedido.provider_payment_id);
+      customerId = typeof anterior.customer === "string" ? anterior.customer : null;
+      paymentMethodId = typeof anterior.payment_method === "string" ? anterior.payment_method : null;
+    } catch {
+      customerId = null;
+      paymentMethodId = null;
+    }
+  }
 
   if (permitirUmClique && customerId && paymentMethodId) {
     try {
@@ -471,20 +580,16 @@ async function iniciarComplemento(
         payment_method: paymentMethodId,
         off_session: true,
         confirm: true,
-        receipt_email: origem.email,
+        receipt_email: origemPedido.email,
         description: NOME_PRODUTO_STRIPE,
         metadata,
-      });
-      await supabaseAdmin
-        .from("pedidos")
-        .update({ provider_payment_id: cobranca.id, gateway_session_id: cobranca.id })
-        .eq("id", pedido.id);
-      if (cobranca.status === "succeeded") {
-        await marcarPedidoPago(pedido.id, { gateway_id: cobranca.id });
-        return { status: "pago" as const, pedidoId: pedido.id, totalCentavos: valor };
-      }
-    } catch {
-      // cai para o formulário de cartão abaixo
+      }, { idempotencyKey: `complemento-automatico:${chaveOperacao}` });
+      return await respostaIntent(cobranca);
+    } catch (erro) {
+      // Falhas de rede são repetidas com a mesma chave; nunca abrem outra cobrança às cegas.
+      if (!(erro instanceof Stripe.errors.StripeCardError)) throw erro;
+      const intentErro = (erro as { payment_intent?: Stripe.PaymentIntent }).payment_intent;
+      if (intentErro) return respostaIntent(intentErro);
     }
   }
 
@@ -492,24 +597,12 @@ async function iniciarComplemento(
     amount: valor,
     currency: "brl",
     ...(customerId ? { customer: customerId } : {}),
-    receipt_email: origem.email,
+    receipt_email: origemPedido.email,
     description: NOME_PRODUTO_STRIPE,
     payment_method_types: ["card"],
     metadata,
-  });
-  await supabaseAdmin
-    .from("pedidos")
-    .update({ provider_payment_id: intent.id, gateway_session_id: intent.id })
-    .eq("id", pedido.id);
-
-  return {
-    status: "cartao" as const,
-    clientSecret: intent.client_secret,
-    publishableKey,
-    pedidoId: pedido.id,
-    totalCentavos: valor,
-    email: origem.email,
-  };
+  }, { idempotencyKey: `complemento-formulario:${chaveOperacao}` });
+  return respostaIntent(intent);
 }
 
 /** Upsell pós-compra: cobra com 1 clique no cartão salvo ou devolve um novo formulário. */
@@ -520,11 +613,12 @@ export const comprarUpsell = createServerFn({ method: "POST" })
         pedidoOrigem: z.string().uuid(),
         produto: z.enum(["oracao30", "diario", "doacao"]),
         valorCentavos: z.number().int().min(100).max(500000).optional(),
+        chaveIdempotencia: z.string().uuid().optional(),
       })
       .parse(input),
   )
   .handler(async ({ data }) =>
-    iniciarComplemento(data.pedidoOrigem, data.produto, data.valorCentavos),
+    iniciarComplemento(data.pedidoOrigem, data.produto, data.valorCentavos, false, data.chaveIdempotencia),
   );
 
 /** Mesma compra de complemento, para quem já está logado (usa o último pedido pago). */
@@ -535,6 +629,7 @@ export const comprarComplementoLogado = createServerFn({ method: "POST" })
       .object({
         produto: z.enum(["oracao30", "diario", "doacao"]),
         valorCentavos: z.number().int().min(100).max(500000).optional(),
+        chaveIdempotencia: z.string().uuid().optional(),
       })
       .parse(input),
   )
@@ -553,7 +648,7 @@ export const comprarComplementoLogado = createServerFn({ method: "POST" })
     const pedido = (pedidos ?? []).find((p) => p.metodo === "stripe") ?? (pedidos ?? [])[0];
     if (!pedido) throw new Error("Não encontramos uma compra confirmada nesta conta.");
 
-    return iniciarComplemento(pedido.id, data.produto, data.valorCentavos, true);
+    return iniciarComplemento(pedido.id, data.produto, data.valorCentavos, true, data.chaveIdempotencia);
   });
 
 /** Produtos já liberados para a conta logada. */

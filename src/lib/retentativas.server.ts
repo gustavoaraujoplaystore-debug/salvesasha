@@ -62,6 +62,11 @@ export async function listarCobrancasPendentes() {
     ((pedidos ?? []) as unknown as PedidoRetentativa[]).map(async (pedido) => {
       try {
         const intent = await stripe.paymentIntents.retrieve(pedido.provider_payment_id!);
+        if (intent.status === "succeeded") {
+          const { sincronizarPedidoStripePorId } = await import("./pagamentos.functions");
+          await sincronizarPedidoStripePorId(pedido.id);
+          return null;
+        }
         if (!intent.last_payment_error && !["requires_payment_method", "requires_action"].includes(intent.status)) return null;
         const valores = valoresPedido(pedido);
         return {

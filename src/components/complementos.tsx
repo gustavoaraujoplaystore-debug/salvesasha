@@ -4,6 +4,7 @@ import { PRECO_UPSELL_1, PRECO_UPSELL_2, brl } from "@/components/site-chrome";
 import { CartaoForm } from "@/components/cartao-form";
 import { trackPixelUnico } from "@/components/meta-pixel";
 import { dispararPurchase } from "@/lib/purchase-track";
+import { manterChaveDaTentativa } from "@/lib/tentativa-pagamento";
 import {
   comprarComplementoLogado,
   comprarUpsell,
@@ -78,6 +79,7 @@ export function Complementos({
   const [elegivel, setElegivel] = useState(false);
   const [logado, setLogado] = useState(false);
   const [carregando, setCarregando] = useState<string | null>(null);
+  const tentativaRef = useRef<{ assinatura: string; chave: string } | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [cartao, setCartao] = useState<Cartao | null>(null);
   const painelRef = useRef<HTMLDivElement | null>(null);
@@ -124,13 +126,16 @@ export function Complementos({
       content_ids: [produto],
     });
     try {
+      const assinatura = `${produto}:${valorCentavos ?? 0}`;
+      tentativaRef.current = manterChaveDaTentativa(tentativaRef.current, assinatura, crypto.randomUUID());
+      const chaveIdempotencia = tentativaRef.current.chave;
       const resposta =
         pedido && elegivel
           ? await comprarUpsell({
-              data: { pedidoOrigem: pedido, produto, ...(valorCentavos ? { valorCentavos } : {}) },
+              data: { pedidoOrigem: pedido, produto, chaveIdempotencia, ...(valorCentavos ? { valorCentavos } : {}) },
             })
           : await comprarComplementoLogado({
-              data: { produto, ...(valorCentavos ? { valorCentavos } : {}) },
+              data: { produto, chaveIdempotencia, ...(valorCentavos ? { valorCentavos } : {}) },
             });
 
       if (resposta.status === "ja_possui") {
@@ -141,6 +146,11 @@ export function Complementos({
         void dispararPurchase(resposta.pedidoId);
         setPago((a) => [...a, produto]);
         if (produto !== "doacao") setProdutos((a) => Array.from(new Set([...a, produto])));
+        return;
+      }
+      if (resposta.status === "processando") {
+        setErro("O pagamento está em processamento. Aguarde a confirmação antes de tentar novamente.");
+        void dispararPurchase(resposta.pedidoId);
         return;
       }
       setCartao({

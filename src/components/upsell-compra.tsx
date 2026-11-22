@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { brl } from "@/components/site-chrome";
 import { CartaoForm } from "@/components/cartao-form";
@@ -28,6 +28,7 @@ export function UpsellCompra({ produto, precoCentavos, rotuloComprar, pedido, pr
   const [elegivel, setElegivel] = useState<boolean | null>(pedido ? null : false);
   const [jaPossui, setJaPossui] = useState(false);
   const [carregando, setCarregando] = useState(false);
+  const tentativaRef = useRef<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [cartao, setCartao] = useState<Cartao | null>(null);
 
@@ -55,7 +56,10 @@ export function UpsellCompra({ produto, precoCentavos, rotuloComprar, pedido, pr
       content_ids: [produto],
     });
     try {
-      const r = await comprarUpsell({ data: { pedidoOrigem: pedido, produto } });
+      tentativaRef.current ??= crypto.randomUUID();
+      const r = await comprarUpsell({
+        data: { pedidoOrigem: pedido, produto, chaveIdempotencia: tentativaRef.current },
+      });
       if (r.status === "ja_possui") {
         setJaPossui(true);
         return;
@@ -63,6 +67,11 @@ export function UpsellCompra({ produto, precoCentavos, rotuloComprar, pedido, pr
       if (r.status === "pago") {
         void dispararPurchase(r.pedidoId);
         seguir();
+        return;
+      }
+      if (r.status === "processando") {
+        setErro("O pagamento está em processamento. Aguarde a confirmação antes de tentar novamente.");
+        void dispararPurchase(r.pedidoId);
         return;
       }
       setCartao({

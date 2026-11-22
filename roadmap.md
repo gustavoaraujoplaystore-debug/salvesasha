@@ -46,3 +46,4 @@
 - [x] Corrigir e-mail, estado em processamento e valores personalizados.
 - [x] Testar os fluxos sem concluir uma cobrança real em euros.
 - [ ] Testar uma aprovação real em EUR; depende de uma cobrança com cartão real.
+- [x] Rever todos os fluxos para garantir moeda correta, confirmação e ausência de duplicação.

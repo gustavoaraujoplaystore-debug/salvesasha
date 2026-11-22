@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate, useSearch } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { PRECO_UPSELL_1, PRECO_UPSELL_2, brl, SiteFooter, SiteHeader } from "@/components/site-chrome";
@@ -7,6 +7,8 @@ import { criarPagamentoCartao } from "@/lib/pagamentos.functions";
 import { CartaoForm } from "@/components/cartao-form";
 import { getFbCookies, trackPixelUnico } from "@/components/meta-pixel";
 import { lerUtms } from "@/lib/utm";
+import { interpretarValorMonetario } from "@/lib/moedas";
+import { manterChaveDaTentativa } from "@/lib/tentativa-pagamento";
 import { PRODUTOS_VITRINE, CATALOGO, type ProdutoId } from "@/content/produtos";
 import imgCaixinhaAsset from "@/assets/produto-caixinha.png.asset.json";
 import img21dias from "@/assets/produto-21dias.jpg";
@@ -50,6 +52,7 @@ function Checkout() {
   const [erro, setErro] = useState<string | null>(null);
   const navigate = useNavigate();
   const criarCartao = useServerFn(criarPagamentoCartao);
+  const tentativaRef = useRef<{ assinatura: string; chave: string } | null>(null);
   const [cartao, setCartao] = useState<{
     clientSecret: string;
     publishableKey: string;
@@ -57,7 +60,10 @@ function Checkout() {
     totalCentavos: number;
   } | null>(null);
 
-  const donation = usarOutro ? Math.max(0, Number(outro.replace(",", ".")) || 0) : contribuicao;
+  const donationInformada = usarOutro ? interpretarValorMonetario(outro) : contribuicao;
+  const formatoDonationValido = /^(?:\d{1,7}(?:[.,]\d{1,2})?|\d{1,3}(?:\.\d{3})+,\d{1,2})$/.test(outro.trim());
+  const doacaoInvalida = usarOutro && outro.trim() !== "" && (!formatoDonationValido || !Number.isFinite(donationInformada) || donationInformada > 1000);
+  const donation = doacaoInvalida ? 0 : donationInformada;
   const utms = lerUtms();
 
   const upsellPreco = upsell === "oracao30" ? PRECO_UPSELL_1 : upsell === "diario" ? PRECO_UPSELL_2 : 0;
@@ -93,6 +99,10 @@ function Checkout() {
       setErro("Escolha pelo menos um produto para continuar.");
       return;
     }
+    if (doacaoInvalida) {
+      setErro("Digite uma contribuição válida de até R$ 1.000,00, com no máximo duas casas decimais.");
+      return;
+    }
     const emailLimpo = email.trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(emailLimpo)) {
       setErro("Digite um e-mail válido (ex.: voce@email.com).");
@@ -107,6 +117,8 @@ function Checkout() {
       content_type: "product",
       content_ids: [...itens, ...(upsell !== "none" ? [upsell] : [])],
     });
+    const assinatura = JSON.stringify({ email: emailLimpo, itens, contribuicao: Math.round(donation * 100), upsell });
+    tentativaRef.current = manterChaveDaTentativa(tentativaRef.current, assinatura, crypto.randomUUID());
     const base = {
       email: emailLimpo,
       nome: nome.trim().length >= 2 ? nome.trim() : undefined,
@@ -114,6 +126,7 @@ function Checkout() {
       itens,
       contribuicao: Math.round(donation * 100),
       upsell,
+      chaveIdempotencia: tentativaRef.current.chave,
       ...utms,
       ...fb,
     };

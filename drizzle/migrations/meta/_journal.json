@@ -15,6 +15,13 @@
       "when": 1795361137024,
       "tag": "0001_create_admin_user_roles",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795387496594,
+      "tag": "0002_adicionar_chave_idempotencia_pedidos",
+      "breakpoints": true
     }
   ]
 }

@@ -1,0 +1,2 @@
+ALTER TABLE public.pedidos ADD COLUMN IF NOT EXISTS idempotency_key TEXT;
+CREATE UNIQUE INDEX IF NOT EXISTS pedidos_idempotency_key_unique ON public.pedidos (idempotency_key) WHERE idempotency_key IS NOT NULL;

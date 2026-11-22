@@ -38,7 +38,8 @@
 
 - [x] Donativo mensal (Betty e Scarlett)
 - [x] Oferta extra de 15 € para medicamentos após a compra (Betty e Scarlett)
-- [x] Ligar e proteger os avisos automáticos da Stripe ao vivo.
+- [x] Criar e proteger os avisos automáticos da Stripe ao vivo.
+- [ ] Confirmar a nova assinatura no site publicado; aguardando a conclusão do deploy.
 - [x] Sincronizar pagamentos aprovados, mensalidades, renovações e falhas.
 - [x] Corrigir moeda e conversão nas ligações de nova tentativa.
 - [x] Impedir pedidos e assinaturas duplicados por cliques ou repetições.

@@ -515,6 +515,7 @@ function Campanha() {
                   lang="pt-PT"
                   variant="cause"
                   somenteLink
+                  mostrarCarteiras
                   valorFormatado={formatarCentavosCampanha(cartao.totalCentavos, cartao.moeda)}
                   onPago={(pedidoId) => {
                     pagamentoConcluidoRef.current = true;

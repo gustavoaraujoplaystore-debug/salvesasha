@@ -33,3 +33,5 @@
 - [ ] Conceder acesso administrativo à conta do utilizador; aguardando o e-mail da conta.
 - [x] Mostrar agradecimento na própria página após o donativo, sem redirecionar ao site principal.
 - [x] Apresentar e cobrar EUR em Portugal e BRL no Brasil, preservando a conversão e o rastreamento.
+- [x] Ativar Apple Pay no checkout da Betty, mantendo Stripe Link.
+- [x] Ativar Google Pay no checkout da Betty, mantendo Stripe Link.

@@ -16,7 +16,7 @@ import {
 import { detectarMoedaCampanha, doarCartao } from "@/lib/pagamentos.functions";
 import { CartaoForm } from "@/components/cartao-form";
 import { DoacaoAgradecimento } from "@/components/doacao-agradecimento";
-import { idiomaDaMoeda, eurosNaMoedaCampanha, formatarCentavosCampanha, formatarMoedaCampanha, interpretarValorMonetario, type MoedaCampanha } from "@/lib/moedas";
+import { idiomaDaMoeda, eurosNaMoedaCampanha, formatarCentavosCampanha, formatarMoedaCampanha, interpretarValorMonetario, valorSugeridoNaMoedaCampanha, type MoedaCampanha } from "@/lib/moedas";
 import { dispararPurchase } from "@/lib/purchase-track";
 import { getFbCookies, trackPixelUnico } from "@/components/meta-pixel";
 import { lerUtms } from "@/lib/utm";
@@ -55,8 +55,8 @@ export const Route = createFileRoute("/donate2")({
   component: Campanha,
 });
 
-const valoresEuros = [15, 25, 50, 100];
-const VALOR_EXTRA = 15; // oferta pós-compra para medicamentos, em euros
+const valoresSugeridos = [15, 25, 50, 100];
+const VALOR_EXTRA = 15; // valor redondo na moeda local; convertido apenas em BRL
 const TAXA_CARTAO = 4.99;
 // A nova campanha começa com os números de angariação a zero.
 const ANGIARIADO = 300;
@@ -259,7 +259,7 @@ function Campanha() {
   const valorPersonalizado = interpretarValorMonetario(outro);
   const valorEscolhido = usarOutro
     ? Number.isFinite(valorPersonalizado) ? Math.max(0, valorPersonalizado) : 0
-    : eurosNaMoedaCampanha(valor, moeda);
+    : valorSugeridoNaMoedaCampanha(valor, moeda);
   const valorTotal = valorEscolhido + (cobrirTaxas ? eurosNaMoedaCampanha(TAXA_CARTAO, moeda) : 0);
   const valorCentavos = Math.round(valorTotal * 100);
   const fotoSelecionada = fotos[fotoAtual] ?? fotos[0]!;
@@ -302,7 +302,7 @@ function Campanha() {
       const intent = await fnCartao({
         data: {
           nome: nome.trim().length >= 2 ? nome.trim() : undefined,
-          valorCentavos: extra ? Math.round(eurosNaMoedaCampanha(VALOR_EXTRA, moeda) * 100) : valorCentavos,
+          valorCentavos: extra ? Math.round(valorSugeridoNaMoedaCampanha(VALOR_EXTRA, moeda) * 100) : valorCentavos,
           campanha: "betty",
           mensal: extra ? false : mensal,
           ...(chaveRef.current ? { chaveIdempotencia: chaveRef.current } : {}),
@@ -515,7 +515,7 @@ function Campanha() {
             {doacaoConcluida && cartao ? (
               <DoacaoAgradecimento
                 lang={en ? "en" : "pt-PT"}
-                valorExtraFormatado={extraUsado ? undefined : formatar(eurosNaMoedaCampanha(VALOR_EXTRA, moeda))}
+                valorExtraFormatado={extraUsado ? undefined : formatar(valorSugeridoNaMoedaCampanha(VALOR_EXTRA, moeda))}
                 onExtra={() => void doar(true)}
                 campanha={t("a Betty e à sua família", "Betty and her family")}
                 valorFormatado={formatarCentavosCampanha(cartao.totalCentavos, cartao.moeda)}
@@ -576,7 +576,7 @@ function Campanha() {
                 </div>
                 <p className="mb-2.5 text-left text-xs font-extrabold">{t("Escolhe um valor", "Choose an amount")}</p>
                 <div className="grid grid-cols-2 gap-2.5">
-                  {valoresEuros.map((v) => (
+                  {valoresSugeridos.map((v) => (
                     <button
                       key={v}
                       type="button"
@@ -592,7 +592,7 @@ function Campanha() {
                           : "border-input bg-card hover:border-cause/50"
                       }`}
                     >
-                      {formatar(eurosNaMoedaCampanha(v, moeda))}
+                      {formatar(valorSugeridoNaMoedaCampanha(v, moeda))}
                     </button>
                   ))}
                 </div>

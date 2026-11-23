@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { euroCentavosParaRealCentavos, eurosNaMoedaCampanha, formatarCentavosCampanha, interpretarValorMonetario } from "./moedas";
+import { euroCentavosParaRealCentavos, eurosNaMoedaCampanha, formatarCentavosCampanha, interpretarValorMonetario, valorSugeridoNaMoedaCampanha } from "./moedas";
 
 test("29,99 euros são cobrados como 179,94 reais", () => {
   assert.equal(euroCentavosParaRealCentavos(2999), 17994);
@@ -27,6 +27,16 @@ test("valor personalizado aceita separador decimal e de milhar", () => {
 import { idiomaDaMoeda } from "./moedas";
 test("25 € aparecem como 28,75 USD", () => assert.equal(eurosNaMoedaCampanha(25, "USD").toFixed(2), "28.75"));
 test("25 € aparecem como 40 CAD", () => assert.equal(eurosNaMoedaCampanha(25, "CAD").toFixed(2), "40.00"));
+test("sugestões mantêm números redondos em USD e CAD", () => {
+  assert.equal(valorSugeridoNaMoedaCampanha(15, "USD"), 15);
+  assert.equal(valorSugeridoNaMoedaCampanha(25, "USD"), 25);
+  assert.equal(valorSugeridoNaMoedaCampanha(50, "CAD"), 50);
+  assert.equal(valorSugeridoNaMoedaCampanha(100, "CAD"), 100);
+});
+test("sugestões em EUR e BRL preservam as regras anteriores", () => {
+  assert.equal(valorSugeridoNaMoedaCampanha(25, "EUR"), 25);
+  assert.equal(valorSugeridoNaMoedaCampanha(25, "BRL"), 150);
+});
 test("USD e CAD usam inglês", () => {
   assert.equal(idiomaDaMoeda("USD"), "en");
   assert.equal(idiomaDaMoeda("CAD"), "en");

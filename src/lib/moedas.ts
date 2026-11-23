@@ -27,6 +27,11 @@ export function eurosNaMoedaCampanha(valorEuros: number, moeda: MoedaCampanha) {
   return valorEuros * TAXAS_DO_EURO[moeda];
 }
 
+/** Nos EUA e no Canadá, as sugestões usam os mesmos números redondos na moeda local. */
+export function valorSugeridoNaMoedaCampanha(valor: number, moeda: MoedaCampanha) {
+  return moeda === "USD" || moeda === "CAD" ? valor : eurosNaMoedaCampanha(valor, moeda);
+}
+
 export function formatarMoedaCampanha(valor: number, moeda: MoedaCampanha) {
   return valor.toLocaleString(LOCALE_MOEDA[moeda], {
     style: "currency",

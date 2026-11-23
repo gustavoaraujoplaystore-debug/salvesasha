@@ -189,7 +189,17 @@ function Doacao() {
 
   useEffect(() => {
     const idiomaAnterior = document.documentElement.lang;
+    const tituloPagina = en ? "Support Scarlett — Help Her Recovery" : "Apoio à Scarlett — Ajuda a Sua Recuperação";
+    const descricaoPagina = en
+      ? "Scarlett is 5 years old and needs reconstructive care and rehabilitation. Your voluntary donation supports her recovery in Ukraine."
+      : "A Scarlett tem 5 anos e precisa de cuidados reconstrutivos e reabilitação. O teu donativo voluntário apoia a recuperação dela na Ucrânia.";
     document.documentElement.lang = en ? "en" : "pt-PT";
+    document.title = tituloPagina;
+    document.querySelector('meta[name="description"]')?.setAttribute("content", descricaoPagina);
+    document.querySelector('meta[property="og:title"]')?.setAttribute("content", en ? "Help Scarlett Smile Without Pain" : "Ajuda a Scarlett a Sorrir Sem Dor");
+    document.querySelector('meta[property="og:description"]')?.setAttribute("content", en
+      ? "The first surgery is free, but Scarlett's recovery isn't. Your donation helps with treatments, rehabilitation and wound care."
+      : "A primeira operação é gratuita, mas a recuperação da Scarlett não. O teu donativo ajuda com tratamentos, reabilitação e cuidados das feridas.");
     return () => {
       document.documentElement.lang = idiomaAnterior;
     };
@@ -349,7 +359,8 @@ function Doacao() {
         setErro(t("Não foi possível iniciar o pagamento. Tenta novamente.", "We couldn't start the payment. Please try again."));
       }
     } catch (e) {
-      setErro((e as Error)?.message ?? t("Ocorreu um erro ao iniciar o donativo.", "Something went wrong while starting your donation."));
+      const mensagem = t("Ocorreu um erro ao iniciar o donativo.", "Something went wrong while starting your donation.");
+      setErro(en ? mensagem : ((e as Error)?.message ?? mensagem));
     } finally {
       setCarregando(false);
     }
@@ -392,7 +403,7 @@ function Doacao() {
           <section aria-label={t("Fotografias da Scarlett", "Photos of Scarlett")}>
             <div
               role="region"
-              aria-roledescription="carrossel"
+              aria-roledescription={t("carrossel", "carousel")}
               aria-label={t("Fotografias da Scarlett. Arrasta para os lados ou usa as setas do teclado para trocar.", "Photos of Scarlett. Swipe or use the arrow keys to browse.")}
               tabIndex={0}
               onKeyDown={aoUsarTecladoNaGaleria}
@@ -426,7 +437,7 @@ function Doacao() {
                     <div
                       key={foto.imagem.url}
                       role="group"
-                      aria-roledescription="fotografia"
+                      aria-roledescription={t("fotografia", "photo")}
                       aria-label={`${indice + 1} ${t("de", "of")} ${fotos.length}`}
                       aria-hidden={fotoAtual !== indice}
                       className="relative aspect-[0.95] min-w-0 flex-[0_0_100%] overflow-hidden"

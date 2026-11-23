@@ -49,3 +49,4 @@
 - [x] Rever todos os fluxos para garantir moeda correta, confirmação e ausência de duplicação.
 - [ ] Adicionar MB Way aos donativos únicos em EUR da Betty e da Scarlett; bloqueado porque a conta Stripe atual é do Brasil e a Stripe não a lista como elegível. Requer uma conta Stripe num país elegível, como Portugal.
 - [x] Usar valores redondos de 15/25/50/100 em USD e CAD na Betty e na Scarlett, mantendo a taxa convertida.
+- [x] Corrigir os textos que ainda ficam em português nas versões em inglês da Betty e da Scarlett.

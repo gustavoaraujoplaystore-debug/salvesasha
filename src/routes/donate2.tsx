@@ -171,7 +171,15 @@ function Campanha() {
 
   useEffect(() => {
     const idiomaAnterior = document.documentElement.lang;
+    const tituloPagina = en ? "Help Betty in her fight against cancer" : titulo;
+    const descricaoPagina = en
+      ? "Betty is 3 years old and has stage 4 neuroblastoma. Your donation helps her family take her to treatment in Barcelona."
+      : descricao;
     document.documentElement.lang = en ? "en" : "pt-PT";
+    document.title = tituloPagina;
+    document.querySelector('meta[name="description"]')?.setAttribute("content", descricaoPagina);
+    document.querySelector('meta[property="og:title"]')?.setAttribute("content", tituloPagina);
+    document.querySelector('meta[property="og:description"]')?.setAttribute("content", descricaoPagina);
     return () => {
       document.documentElement.lang = idiomaAnterior;
     };
@@ -332,7 +340,8 @@ function Campanha() {
         setErro(t("Não foi possível iniciar o pagamento. Tenta novamente.", "We couldn't start the payment. Please try again."));
       }
     } catch (e) {
-      setErro((e as Error)?.message ?? t("Ocorreu um erro ao iniciar o donativo.", "Something went wrong while starting your donation."));
+      const mensagem = t("Ocorreu um erro ao iniciar o donativo.", "Something went wrong while starting your donation.");
+      setErro(en ? mensagem : ((e as Error)?.message ?? mensagem));
     } finally {
       setCarregando(false);
     }
@@ -375,7 +384,7 @@ function Campanha() {
           <section aria-label={t("Fotografias da Betty", "Photos of Betty")}>
             <div
               role="region"
-              aria-roledescription="carrossel"
+              aria-roledescription={t("carrossel", "carousel")}
               aria-label={t("Fotografias da Betty. Arrasta para os lados ou usa as setas do teclado para trocar.", "Photos of Betty. Swipe or use the arrow keys to browse.")}
               tabIndex={0}
               onKeyDown={aoUsarTecladoNaGaleria}
@@ -406,7 +415,7 @@ function Campanha() {
                     <div
                       key={foto.imagem.url}
                       role="group"
-                      aria-roledescription="fotografia"
+                      aria-roledescription={t("fotografia", "photo")}
                       aria-label={`${indice + 1} ${t("de", "of")} ${fotos.length}`}
                       aria-hidden={fotoAtual !== indice}
                       className="relative aspect-[0.95] min-w-0 flex-[0_0_100%] overflow-hidden"
@@ -466,7 +475,7 @@ function Campanha() {
           <section className="px-1 pb-7 pt-6 text-center">
             <Heart className="mx-auto mb-5 size-10 fill-cause text-cause" aria-hidden="true" />
             <h1 className="text-balance text-3xl font-extrabold leading-[1.12] tracking-tight">
-              Ajuda a Betty na <span className="text-cause">luta contra o cancro.</span>
+              {t("Ajuda a Betty na", "Help Betty in her")} <span className="text-cause">{t("luta contra o cancro.", "fight against cancer.")}</span>
             </h1>
             <p className="mx-auto mt-4 max-w-sm text-sm leading-6 text-muted-foreground">
               {t("A Betty tem 3 anos e um cancro em fase 4 que voltou pela segunda vez. No Reino Unido já só há cuidados paliativos, mas em Barcelona há um tratamento que lhe pode dar uma hipótese. Podes dar o valor de uma refeição fora este mês?", "Betty is 3 years old and has stage 4 cancer that has come back for the second time. In the UK only palliative care is left, but in Barcelona there is a treatment that could give her a chance. Could you give the cost of one meal out this month?")}

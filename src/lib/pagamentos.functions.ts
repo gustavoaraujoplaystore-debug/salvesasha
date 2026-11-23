@@ -4,7 +4,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
 import type Stripe from "stripe";
 import { CATALOGO, liberadosPor, precoCentavos, type ProdutoId } from "@/content/produtos";
-import type { MoedaCampanha } from "@/lib/moedas";
+import { MOEDAS_CAMPANHA, eMoedaCampanha, type MoedaCampanha } from "@/lib/moedas";
 
 const PRECO_BASE = 1990; // centavos
 const PRECO_UPSELL_1 = 1490;
@@ -686,7 +686,7 @@ const doacaoInput = z.object({
   nome: z.string().min(2).max(120).optional(),
   valorCentavos: z.number().int().min(100).max(1000000),
   campanha: z.string().max(120).default("nepal"),
-  moedaFallback: z.enum(["EUR", "BRL"]).default("EUR"),
+  moedaFallback: z.enum(MOEDAS_CAMPANHA).default("EUR"),
   /** Donativo mensal: cria uma assinatura Stripe com o mesmo valor todos os meses. */
   mensal: z.boolean().default(false),
   /** A mesma tentativa pode ser repetida sem criar outro pedido ou outra cobrança. */
@@ -704,11 +704,13 @@ function resolverMoedaCampanha(fallback: MoedaCampanha): MoedaCampanha {
   const pais = getRequestHeader("cf-ipcountry")?.toUpperCase();
   if (pais === "BR") return "BRL";
   if (pais === "PT") return "EUR";
+  if (pais === "US") return "USD";
+  if (pais === "CA") return "CAD";
   return fallback;
 }
 
 export const detectarMoedaCampanha = createServerFn({ method: "GET" })
-  .inputValidator((input) => z.object({ fallback: z.enum(["EUR", "BRL"]).default("EUR") }).parse(input))
+  .inputValidator((input) => z.object({ fallback: z.enum(MOEDAS_CAMPANHA).default("EUR") }).parse(input))
   .handler(async ({ data }) => ({ moeda: resolverMoedaCampanha(data.fallback) }));
 
 async function criarPedidoDoacao(
@@ -892,7 +894,7 @@ async function atualizarDadosReaisDoacao(
 ) {
   if (pedido.produto !== "doacao") return;
   const moedaReal = moeda.toUpperCase();
-  if (moedaReal !== "EUR" && moedaReal !== "BRL") return;
+  if (!eMoedaCampanha(moedaReal)) return;
   const anterior = (pedido.raw_payload ?? {}) as Record<string, unknown>;
   const email = emailRecibo && pedido.email.endsWith("@doacao.sem-email") ? emailRecibo.toLowerCase().trim() : undefined;
   await supabaseAdmin

@@ -1,3 +1,4 @@
+import type { MoedaCampanha } from "@/lib/moedas";
 import { createFileRoute, useSearch } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { z } from "zod";
@@ -29,8 +30,8 @@ export const Route = createFileRoute("/retentar")({
 type Resumo = {
   pedidoId: string;
   produto: string;
-  moedaApresentada: "EUR" | "BRL";
-  moedaCobranca: "EUR" | "BRL";
+  moedaApresentada: MoedaCampanha;
+  moedaCobranca: MoedaCampanha;
   valorApresentadoCentavos: number;
   totalCobrancaCentavos: number;
 };

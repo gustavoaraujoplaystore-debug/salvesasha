@@ -55,7 +55,8 @@ function nomeSeparado(nome: string | null) {
 async function enviarMetaPurchase(pedido: PedidoTracking) {
   // Doações (página do Nepal) vão para o pixel exclusivo; o resto usa o pixel principal.
   const ehDoacao = pedido.produto === "doacao";
-  const moedaDoacao = ehDoacao && (pedido.itens ?? []).includes("eur") ? "EUR" : ehDoacao && (pedido.itens ?? []).includes("usd") ? "USD" : "BRL";
+  const itensDoacao = pedido.itens ?? [];
+  const moedaDoacao = !ehDoacao ? "BRL" : itensDoacao.includes("eur") ? "EUR" : itensDoacao.includes("usd") ? "USD" : itensDoacao.includes("cad") ? "CAD" : "BRL";
   const pixelId = ehDoacao
     ? (process.env["META_PIXEL_ID_NEPAL"] ?? "1196114416073991")
     : process.env["META_PIXEL_ID"];

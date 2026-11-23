@@ -23,3 +23,12 @@ test("valor personalizado aceita separador decimal e de milhar", () => {
   assert.equal(interpretarValorMonetario("1.234"), 1234);
   assert.ok(Number.isNaN(interpretarValorMonetario("12,34,56")));
 });
+
+import { idiomaDaMoeda } from "./moedas";
+test("25 € aparecem como 28,75 USD", () => assert.equal(eurosNaMoedaCampanha(25, "USD").toFixed(2), "28.75"));
+test("25 € aparecem como 40 CAD", () => assert.equal(eurosNaMoedaCampanha(25, "CAD").toFixed(2), "40.00"));
+test("USD e CAD usam inglês", () => {
+  assert.equal(idiomaDaMoeda("USD"), "en");
+  assert.equal(idiomaDaMoeda("CAD"), "en");
+  assert.equal(idiomaDaMoeda("EUR"), "pt-PT");
+});

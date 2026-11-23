@@ -7,7 +7,9 @@ export function DoacaoAgradecimento({
   onVoltar,
   valorExtraFormatado,
   onExtra,
+  lang = "pt-PT",
 }: {
+  lang?: "pt-PT" | "en";
   valorExtraFormatado?: string | undefined;
   onExtra?: () => void;
   campanha: string;
@@ -15,6 +17,7 @@ export function DoacaoAgradecimento({
   linkWhatsApp: string;
   onVoltar: () => void;
 }) {
+  const en = lang === "en";
   return (
     <div className="mt-6 overflow-hidden rounded-2xl border border-cause/20 bg-cause-soft/60 px-5 py-8 text-center" role="status" aria-live="polite">
       <div className="relative mx-auto flex size-20 items-center justify-center">
@@ -23,24 +26,24 @@ export function DoacaoAgradecimento({
           <Check className="size-8" strokeWidth={3} aria-hidden="true" />
         </span>
       </div>
-      <p className="mt-5 text-xs font-extrabold uppercase tracking-widest text-cause">Pagamento confirmado</p>
-      <h3 className="mt-2 font-serif text-3xl font-bold leading-tight text-foreground">Obrigado pelo teu coração generoso!</h3>
+      <p className="mt-5 text-xs font-extrabold uppercase tracking-widest text-cause">{en ? "Payment confirmed" : "Pagamento confirmado"}</p>
+      <h3 className="mt-2 font-serif text-3xl font-bold leading-tight text-foreground">{en ? "Thank you for your generous heart!" : "Obrigado pelo teu coração generoso!"}</h3>
       <p className="mx-auto mt-3 max-w-sm text-sm leading-6 text-muted-foreground">
-        O teu donativo de <strong className="text-foreground">{valorFormatado}</strong> foi recebido e vai ajudar {campanha}. Que este gesto de amor volte para ti em bênçãos.
+        {en ? "Your donation of " : "O teu donativo de "}<strong className="text-foreground">{valorFormatado}</strong>{en ? ` was received and will help ${campanha}. May this act of love come back to you as blessings.` : ` foi recebido e vai ajudar ${campanha}. Que este gesto de amor volte para ti em bênçãos.`}
       </p>
       <div className="mx-auto mt-5 flex max-w-xs items-center justify-center gap-2 rounded-xl bg-card/80 px-4 py-3 text-sm font-semibold text-cause">
         <Heart className="size-4 fill-current" aria-hidden="true" />
-        A tua ajuda faz a diferença.
+        {en ? "Your help makes a difference." : "A tua ajuda faz a diferença."}
       </div>
       {valorExtraFormatado && onExtra ? (
         <div className="relative mt-6 overflow-hidden rounded-2xl border-2 border-dashed border-cause/40 bg-card p-5 text-left shadow-[var(--shadow-cause)]">
-          <span className="absolute right-3 top-3 rounded-full bg-cause px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider text-cause-foreground">Oferta única</span>
+          <span className="absolute right-3 top-3 rounded-full bg-cause px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider text-cause-foreground">{en ? "One-time offer" : "Oferta única"}</span>
           <div className="flex size-11 items-center justify-center rounded-full bg-cause-soft text-cause">
             <Pill className="size-5" aria-hidden="true" />
           </div>
-          <h4 className="mt-3 font-serif text-xl font-bold leading-snug text-foreground">Queres ir um pouco mais longe?</h4>
+          <h4 className="mt-3 font-serif text-xl font-bold leading-snug text-foreground">{en ? "Would you like to go a little further?" : "Queres ir um pouco mais longe?"}</h4>
           <p className="mt-2 text-sm leading-6 text-muted-foreground">
-            Com mais <strong className="text-foreground">{valorExtraFormatado}</strong> ajudas a comprar medicamentos essenciais para os próximos dias de tratamento. Um pequeno gesto que alivia a dor e traz esperança.
+            {en ? "With an extra " : "Com mais "}<strong className="text-foreground">{valorExtraFormatado}</strong>{en ? " you help buy essential medicine for the next days of treatment. A small gesture that eases pain and brings hope." : " ajudas a comprar medicamentos essenciais para os próximos dias de tratamento. Um pequeno gesto que alivia a dor e traz esperança."}
           </p>
           <button
             type="button"
@@ -48,9 +51,9 @@ export function DoacaoAgradecimento({
             className="animate-chamada-doacao mt-4 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-cause px-5 py-3 text-sm font-extrabold text-cause-foreground transition hover:opacity-95"
           >
             <Heart className="size-4 fill-current" aria-hidden="true" />
-            Sim, quero ajudar com {valorExtraFormatado}
+            {en ? `Yes, I want to help with ${valorExtraFormatado}` : `Sim, quero ajudar com ${valorExtraFormatado}`}
           </button>
-          <p className="mt-2 text-center text-[11px] text-muted-foreground">Pagamento único e seguro. Podes ignorar esta oferta.</p>
+          <p className="mt-2 text-center text-[11px] text-muted-foreground">{en ? "Secure one-time payment. You can skip this offer." : "Pagamento único e seguro. Podes ignorar esta oferta."}</p>
         </div>
       ) : null}
       <a
@@ -60,10 +63,10 @@ export function DoacaoAgradecimento({
         className="mt-6 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-cause px-5 py-3 text-sm font-extrabold text-cause-foreground shadow-[var(--shadow-cause)] transition hover:opacity-95"
       >
         <MessageCircle className="size-4" aria-hidden="true" />
-        Partilhar esta história
+        {en ? "Share this story" : "Partilhar esta história"}
       </a>
       <button type="button" onClick={onVoltar} className="mt-3 min-h-11 w-full rounded-full px-5 py-3 text-sm font-bold text-muted-foreground transition hover:bg-card/70 hover:text-foreground">
-        Voltar à história
+        {en ? "Back to the story" : "Voltar à história"}
       </button>
     </div>
   );

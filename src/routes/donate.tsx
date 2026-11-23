@@ -17,7 +17,7 @@ import {
 import { detectarMoedaCampanha, doarCartao } from "@/lib/pagamentos.functions";
 import { CartaoForm } from "@/components/cartao-form";
 import { DoacaoAgradecimento } from "@/components/doacao-agradecimento";
-import { eurosNaMoedaCampanha, formatarCentavosCampanha, formatarMoedaCampanha, interpretarValorMonetario, type MoedaCampanha } from "@/lib/moedas";
+import { idiomaDaMoeda, eurosNaMoedaCampanha, formatarCentavosCampanha, formatarMoedaCampanha, interpretarValorMonetario, type MoedaCampanha } from "@/lib/moedas";
 import { dispararPurchase } from "@/lib/purchase-track";
 import { getFbCookies, trackPixelUnico } from "@/components/meta-pixel";
 import { lerUtms } from "@/lib/utm";
@@ -84,17 +84,20 @@ const CHAVE_SAIDA_CHECKOUT = "scarlett:saida-checkout";
 const LINK_WHATSAPP = `https://wa.me/?text=${encodeURIComponent(
   `Vê a história da Scarlett e ajuda se puderes: ${LINK_DOACAO}`,
 )}`;
+const LINK_WHATSAPP_EN = `https://wa.me/?text=${encodeURIComponent(
+  `See Scarlett's story and help if you can: ${LINK_DOACAO}`,
+)}`;
 
 const fotos = [
-  { imagem: yuriiSmile, alt: "A Scarlett a sorrir para a câmara" },
-  { imagem: yuriiRedShirt, alt: "A Scarlett a sorrir com uma camisola vermelha entre os brinquedos" },
-  { imagem: yuriiBlackShirt, alt: "A Scarlett sentada junto a uma mesa com uma camisola preta" },
-  { imagem: yuriiWheelchair, alt: "A Scarlett a sorrir na sua cadeira adaptada azul" },
-  { imagem: yuriiColorfulShirt, alt: "A Scarlett sentada num sofá com uma camisola colorida" },
-  { imagem: yuriiBluePajamas, alt: "A Scarlett a sorrir com um pijama azul" },
-  { imagem: yuriiHospital, alt: "A Scarlett a receber cuidados no hospital" },
-  { imagem: yuriiGreenShirt, alt: "A Scarlett a sorrir em casa com uma camisola verde" },
-  { imagem: yuriiResting, alt: "A Scarlett a descansar ao colo de um cuidador" },
+  { imagem: yuriiSmile, alt: "A Scarlett a sorrir para a câmara", altEn: "Scarlett smiling at the camera" },
+  { imagem: yuriiRedShirt, alt: "A Scarlett a sorrir com uma camisola vermelha entre os brinquedos", altEn: "Scarlett smiling in a red sweater among her toys" },
+  { imagem: yuriiBlackShirt, alt: "A Scarlett sentada junto a uma mesa com uma camisola preta", altEn: "Scarlett sitting at a table in a black sweater" },
+  { imagem: yuriiWheelchair, alt: "A Scarlett a sorrir na sua cadeira adaptada azul", altEn: "Scarlett smiling in her blue adapted chair" },
+  { imagem: yuriiColorfulShirt, alt: "A Scarlett sentada num sofá com uma camisola colorida", altEn: "Scarlett sitting on a sofa in a colorful sweater" },
+  { imagem: yuriiBluePajamas, alt: "A Scarlett a sorrir com um pijama azul", altEn: "Scarlett smiling in blue pajamas" },
+  { imagem: yuriiHospital, alt: "A Scarlett a receber cuidados no hospital", altEn: "Scarlett receiving care in the hospital" },
+  { imagem: yuriiGreenShirt, alt: "A Scarlett a sorrir em casa com uma camisola verde", altEn: "Scarlett smiling at home in a green sweater" },
+  { imagem: yuriiResting, alt: "A Scarlett a descansar ao colo de um cuidador", altEn: "Scarlett resting in a caregiver's arms" },
 ];
 
 // Valores da meta sem cêntimos, com ponto a separar milhares: 1.131 €
@@ -120,6 +123,11 @@ function Doacao() {
   const [lembreteAberto, setLembreteAberto] = useState(false);
   const [moeda, setMoeda] = useState<MoedaCampanha>("EUR");
   const [moedaPronta, setMoedaPronta] = useState(false);
+  const en = idiomaDaMoeda(moeda) === "en";
+  const t = (pt: string, ingles: string) => (en ? ingles : pt);
+  const meta = (v: number) => (en ? `€${Math.round(v).toLocaleString("en-US")}` : eurMeta(v));
+  const nomeMoeda = { BRL: t("reais", "Brazilian reais"), EUR: t("euros", "euros"), USD: t("dólares americanos", "US dollars"), CAD: t("dólares canadianos", "Canadian dollars") } as const;
+  const simboloMoeda = { BRL: "R$", EUR: "€", USD: "US$", CAD: "CA$" } as const;
   const [doacaoConcluida, setDoacaoConcluida] = useState(false);
   const fnMoeda = useServerFn(detectarMoedaCampanha);
   const fnCartao = useServerFn(doarCartao);
@@ -145,7 +153,10 @@ function Doacao() {
   useEffect(() => {
     let ativo = true;
     const idiomas = navigator.languages?.length ? navigator.languages : [navigator.language];
-    const fallback: MoedaCampanha = idiomas.some((idioma) => idioma.toLowerCase().startsWith("pt-br")) ? "BRL" : "EUR";
+    const principal = (idiomas[0] ?? "").toLowerCase();
+    const fallback: MoedaCampanha = idiomas.some((idioma) => idioma.toLowerCase().startsWith("pt-br"))
+      ? "BRL"
+      : principal.startsWith("en-ca") ? "CAD" : principal.startsWith("en") ? "USD" : "EUR";
     fnMoeda({ data: { fallback } })
       .then((resultado) => {
         if (ativo) setMoeda(resultado.moeda);
@@ -178,11 +189,11 @@ function Doacao() {
 
   useEffect(() => {
     const idiomaAnterior = document.documentElement.lang;
-    document.documentElement.lang = "pt-PT";
+    document.documentElement.lang = en ? "en" : "pt-PT";
     return () => {
       document.documentElement.lang = idiomaAnterior;
     };
-  }, []);
+  }, [en]);
 
   useEffect(() => {
     try {
@@ -292,11 +303,11 @@ function Doacao() {
       setDoacaoConcluida(false);
     }
     if (!extra && ((usarOutro && !Number.isFinite(valorPersonalizado)) || valorCentavos < 100)) {
-      setErro("Escolhe um valor válido de, pelo menos, 1,00 € ou R$ 1,00.");
+      setErro(t(`Escolhe um valor válido de, pelo menos, ${formatar(1)}.`, `Please choose a valid amount of at least ${formatar(1)}.`));
       return;
     }
     if (!extra && valorCentavos > 1000000) {
-      setErro("O valor máximo por donativo é 10.000,00 € ou R$ 10.000,00.");
+      setErro(t(`O valor máximo por donativo é ${formatar(10000)}.`, `The maximum donation is ${formatar(10000)}.`));
       return;
     }
     const chaveRef = extra ? chaveExtraRef : chaveDoacaoRef;
@@ -335,10 +346,10 @@ function Doacao() {
         });
         chaveRef.current = null;
       } else {
-        setErro("Não foi possível iniciar o pagamento. Tenta novamente.");
+        setErro(t("Não foi possível iniciar o pagamento. Tenta novamente.", "We couldn't start the payment. Please try again."));
       }
     } catch (e) {
-      setErro((e as Error)?.message ?? "Ocorreu um erro ao iniciar o donativo.");
+      setErro((e as Error)?.message ?? t("Ocorreu um erro ao iniciar o donativo.", "Something went wrong while starting your donation."));
     } finally {
       setCarregando(false);
     }
@@ -362,8 +373,8 @@ function Doacao() {
           <div className="flex min-w-0 items-center gap-2.5">
             <Heart className="size-5 shrink-0 fill-cause text-cause" aria-hidden="true" />
             <div className="min-w-0">
-              <p className="truncate text-sm font-extrabold">Apoio à Scarlett</p>
-              <p className="truncate text-[11px] text-muted-foreground">Campanha de Yuliia Shmatlai</p>
+              <p className="truncate text-sm font-extrabold">{t("Apoio à Scarlett", "Support Scarlett")}</p>
+              <p className="truncate text-[11px] text-muted-foreground">{t("Campanha de Yuliia Shmatlai", "Campaign by Yuliia Shmatlai")}</p>
             </div>
           </div>
           <a
@@ -371,18 +382,18 @@ function Doacao() {
             className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-cause px-4 py-2 text-sm font-extrabold text-cause-foreground shadow-sm transition hover:opacity-90"
           >
             <Heart className="size-4 fill-current" aria-hidden="true" />
-            Doar
+            {t("Doar", "Donate")}
           </a>
         </div>
       </header>
 
       <main>
         <div className="mx-auto max-w-md px-4 pb-12 pt-5">
-          <section aria-label="Fotografias da Scarlett">
+          <section aria-label={t("Fotografias da Scarlett", "Photos of Scarlett")}>
             <div
               role="region"
               aria-roledescription="carrossel"
-              aria-label="Fotografias da Scarlett. Arrasta para os lados ou usa as setas do teclado para trocar."
+              aria-label={t("Fotografias da Scarlett. Arrasta para os lados ou usa as setas do teclado para trocar.", "Photos of Scarlett. Swipe or use the arrow keys to browse.")}
               tabIndex={0}
               onKeyDown={aoUsarTecladoNaGaleria}
               className="relative overflow-hidden rounded-2xl bg-muted shadow-sm outline-offset-4"
@@ -416,13 +427,13 @@ function Doacao() {
                       key={foto.imagem.url}
                       role="group"
                       aria-roledescription="fotografia"
-                      aria-label={`${indice + 1} de ${fotos.length}`}
+                      aria-label={`${indice + 1} ${t("de", "of")} ${fotos.length}`}
                       aria-hidden={fotoAtual !== indice}
                       className="relative aspect-[0.95] min-w-0 flex-[0_0_100%] overflow-hidden"
                     >
                       <img
                         src={foto.imagem.url}
-                        alt={foto.alt}
+                        alt={en ? foto.altEn : foto.alt}
                         draggable={false}
                         decoding="async"
                         loading={indice < 2 ? "eager" : "lazy"}
@@ -433,14 +444,14 @@ function Doacao() {
                 </div>
               </div>
               <p aria-live="polite" className="sr-only">
-                Fotografia {fotoAtual + 1} de {fotos.length}: {fotoSelecionada.alt}
+                {t("Fotografia", "Photo")} {fotoAtual + 1} {t("de", "of")} {fotos.length}: {en ? fotoSelecionada.altEn : fotoSelecionada.alt}
               </p>
               <div className="absolute inset-x-0 bottom-3 z-10 flex justify-center gap-1.5">
                 {fotos.map((foto, indice) => (
                   <button
                     key={foto.imagem.url}
                     type="button"
-                    aria-label={`Mostrar fotografia ${indice + 1}`}
+                    aria-label={`${t("Mostrar fotografia", "Show photo")} ${indice + 1}`}
                     aria-pressed={fotoAtual === indice}
                     onClick={() => escolherFoto(indice)}
                     className={`h-1.5 rounded-full shadow-sm transition-all ${
@@ -452,14 +463,14 @@ function Doacao() {
             </div>
             <p className="mt-3 flex items-center justify-center gap-1.5 text-xs text-muted-foreground">
               <MoveHorizontal className="size-4" aria-hidden="true" />
-              Arrasta a fotografia para o lado para veres mais
+              {t("Arrasta a fotografia para o lado para veres mais", "Swipe the photo to see more")}
             </p>
             <div className="mt-2 flex gap-2 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               {fotos.map((foto, indice) => (
                 <button
                   key={foto.imagem.url}
                   type="button"
-                  aria-label={`Abrir fotografia ${indice + 1}`}
+                  aria-label={`${t("Abrir fotografia", "Open photo")} ${indice + 1}`}
                   aria-pressed={fotoAtual === indice}
                   onClick={() => escolherFoto(indice)}
                   className={`aspect-square w-20 shrink-0 overflow-hidden rounded-lg border-2 transition ${
@@ -474,36 +485,36 @@ function Doacao() {
 
           <section className="px-1 pb-7 pt-6 text-center">
             <h1 className="text-balance text-3xl font-extrabold leading-[1.12] tracking-tight">
-              Para a Scarlett de 5 aninhos, sorrir pode doer. E ela sorri na mesma.
+              {t("Para a Scarlett de 5 aninhos, sorrir pode doer. E ela sorri na mesma.", "For 5-year-old Scarlett, smiling can hurt. And she smiles anyway.")}
             </h1>
             <p className="mt-4 flex items-center justify-center gap-1.5 text-xs text-muted-foreground">
               <MapPin className="size-3.5" aria-hidden="true" />
-              Ucrânia
+              {t("Ucrânia", "Ukraine")}
             </p>
             <p className="mx-auto mt-3 max-w-sm text-sm leading-6 text-muted-foreground">
-              As cicatrizes dela não crescem com ela. A primeira operação é gratuita. A recuperação, não.
+              {t("As cicatrizes dela não crescem com ela. A primeira operação é gratuita. A recuperação, não.", "Her scars don't grow with her. The first surgery is free. The recovery isn't.")}
             </p>
           </section>
 
           <section
             id="donation-card"
             ref={cartaoRef}
-            aria-label="Progresso da campanha e donativo"
+            aria-label={t("Progresso da campanha e donativo", "Campaign progress and donation")}
             className="scroll-mt-20 rounded-2xl border border-cause/25 bg-card p-5 shadow-[var(--shadow-cause)] ring-4 ring-cause/5"
           >
-            <div aria-label="Progresso da campanha">
+            <div aria-label={t("Progresso da campanha", "Campaign progress")}>
               <p className="text-3xl font-extrabold leading-none tracking-tight">
-                {eurMeta(ANGIARIADO)}
+                {meta(ANGIARIADO)}
               </p>
               <p className="mt-2 text-sm text-muted-foreground">
-                angariados de uma meta de {eurMeta(META)}
+                {t("angariados de uma meta de", "raised of a")} {meta(META)}{en ? " goal" : ""}
               </p>
               <div
                 role="progressbar"
                 aria-valuenow={PERCENTAGEM}
                 aria-valuemin={0}
                 aria-valuemax={100}
-                aria-label={`Meta de ${eurMeta(META)}`}
+                aria-label={t(`Meta de ${meta(META)}`, `Goal of ${meta(META)}`)}
                 className="mt-4 h-2 w-full overflow-hidden rounded-full bg-cause-info"
               >
                 <div
@@ -514,23 +525,24 @@ function Doacao() {
               <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
                 <span>
                   <strong className="font-extrabold">{PESSOAS_DOARAM}</strong>{" "}
-                  <span className="text-muted-foreground">pessoas já doaram</span>
+                  <span className="text-muted-foreground">{t("pessoas já doaram", "people have donated")}</span>
                 </span>
                 <span aria-hidden="true" className="h-3.5 w-px bg-border" />
                 <span>
-                  <strong className="font-extrabold">{eurMeta(FALTA)}</strong>{" "}
-                  <span className="text-muted-foreground">ainda em falta</span>
+                  <strong className="font-extrabold">{meta(FALTA)}</strong>{" "}
+                  <span className="text-muted-foreground">{t("ainda em falta", "still to go")}</span>
                 </span>
               </p>
             </div>
 
             {doacaoConcluida && cartao ? (
               <DoacaoAgradecimento
+                lang={en ? "en" : "pt-PT"}
                 valorExtraFormatado={extraUsado ? undefined : formatar(eurosNaMoedaCampanha(VALOR_EXTRA, moeda))}
                 onExtra={() => void doar(true)}
-                campanha="a Scarlett"
+                campanha={t("a Scarlett", "Scarlett")}
                 valorFormatado={formatarCentavosCampanha(cartao.totalCentavos, cartao.moeda)}
-                linkWhatsApp={LINK_WHATSAPP}
+                linkWhatsApp={en ? LINK_WHATSAPP_EN : LINK_WHATSAPP}
                 onVoltar={() => {
                   setDoacaoConcluida(false);
                   setCartao(null);
@@ -541,20 +553,20 @@ function Doacao() {
               <div className="mt-6 border-t border-border pt-5">
                 <div className="mb-5 rounded-xl bg-cause-soft px-4 py-3 text-sm">
                   <div className="flex items-center justify-between">
-                    <span className="font-semibold">O teu donativo</span>
+                    <span className="font-semibold">{t("O teu donativo", "Your donation")}</span>
                     <strong>{formatarCentavosCampanha(cartao.totalCentavos, cartao.moeda)}</strong>
                   </div>
                   <p className="mt-1 text-right text-xs text-muted-foreground">
-                    Pagamento processado em {cartao.moeda === "BRL" ? "reais" : "euros"}.
+                    {t("Pagamento processado em", "Payment processed in")} {nomeMoeda[cartao.moeda]}.
                   </p>
                 </div>
-                <h3 className="mb-4 text-lg font-extrabold">Pagamento seguro</h3>
+                <h3 className="mb-4 text-lg font-extrabold">{t("Pagamento seguro", "Secure payment")}</h3>
                 <CartaoForm
                   clientSecret={cartao.clientSecret}
                   publishableKey={cartao.publishableKey}
                   pedidoId={cartao.pedidoId}
                   totalCentavos={cartao.totalCentavos}
-                  lang="pt-PT"
+                  lang={en ? "en" : "pt-PT"}
                   variant="cause"
                   somenteLink
                   valorFormatado={formatarCentavosCampanha(cartao.totalCentavos, cartao.moeda)}
@@ -571,7 +583,7 @@ function Doacao() {
               </div>
             ) : (
               <div className="mt-6">
-                <div role="group" aria-label="Frequência do donativo" className="mb-4 grid grid-cols-2 gap-1 rounded-full border border-input bg-card p-1 text-sm font-extrabold">
+                <div role="group" aria-label={t("Frequência do donativo", "Donation frequency")} className="mb-4 grid grid-cols-2 gap-1 rounded-full border border-input bg-card p-1 text-sm font-extrabold">
                   {[false, true].map((m) => (
                     <button
                       key={String(m)}
@@ -580,11 +592,11 @@ function Doacao() {
                       onClick={() => setMensal(m)}
                       className={`rounded-full py-2.5 transition ${mensal === m ? "bg-cause text-cause-foreground" : "text-muted-foreground hover:text-foreground"}`}
                     >
-                      {m ? "Mensal" : "Uma vez"}
+                      {m ? t("Mensal", "Monthly") : t("Uma vez", "One time")}
                     </button>
                   ))}
                 </div>
-                <p className="mb-2.5 text-left text-xs font-extrabold">Escolhe um valor</p>
+                <p className="mb-2.5 text-left text-xs font-extrabold">{t("Escolhe um valor", "Choose an amount")}</p>
                 <div className="grid grid-cols-2 gap-2.5">
                   {valoresUsd.map((v) => (
                     <button
@@ -619,21 +631,21 @@ function Doacao() {
                       : "border-input bg-card hover:border-cause/50"
                   }`}
                 >
-                  Outro valor
+                  {t("Outro valor", "Other amount")}
                 </button>
                 {usarOutro ? (
                   <label className="mt-3 block text-left text-xs font-bold">
-                    Valor em {moeda === "BRL" ? "reais" : "euros"}
+                    {t("Valor em", "Amount in")} {nomeMoeda[moeda]}
                     <span className="relative mt-1.5 block">
-                      <span className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground">{moeda === "BRL" ? "R$" : "€"}</span>
+                      <span className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground">{simboloMoeda[moeda]}</span>
                       <input
                         inputMode="decimal"
                         autoFocus
                         value={outro}
                         onChange={(e) => setOutro(e.target.value)}
-                        placeholder="0,00"
-                        aria-label={`Valor personalizado do donativo em ${moeda === "BRL" ? "reais" : "euros"}`}
-                        className={`w-full rounded-xl border border-input bg-card py-3 pr-4 ${moeda === "BRL" ? "pl-12" : "pl-8"}`}
+                        placeholder={en ? "0.00" : "0,00"}
+                        aria-label={t(`Valor personalizado do donativo em ${nomeMoeda[moeda]}`, `Custom donation amount in ${nomeMoeda[moeda]}`)}
+                        className={`w-full rounded-xl border border-input bg-card py-3 pr-4 ${moeda === "EUR" ? "pl-8" : moeda === "BRL" ? "pl-12" : "pl-14"}`}
                       />
                     </span>
                   </label>
@@ -647,19 +659,19 @@ function Doacao() {
                     className="mt-0.5 size-4 shrink-0 accent-[var(--cause)]"
                   />
                   <span>
-                    <strong>Adicionar {formatar(eurosNaMoedaCampanha(TAXA_CARTAO, moeda))} para cobrir as taxas do cartão</strong>
-                    <span className="block text-muted-foreground">Assim todo o teu donativo chega à Scarlett.</span>
+                    <strong>{t(`Adicionar ${formatar(eurosNaMoedaCampanha(TAXA_CARTAO, moeda))} para cobrir as taxas do cartão`, `Add ${formatar(eurosNaMoedaCampanha(TAXA_CARTAO, moeda))} to cover card fees`)}</strong>
+                    <span className="block text-muted-foreground">{t("Assim todo o teu donativo chega à Scarlett.", "That way your whole donation reaches Scarlett.")}</span>
                   </span>
                 </label>
 
                 <label className="mt-5 block text-left text-xs font-extrabold">
-                  Nome (opcional)
+                  {t("Nome (opcional)", "Name (optional)")}
                   <input
                     className="mt-1.5 w-full rounded-xl border border-input bg-card px-4 py-3 text-sm font-normal"
                     autoComplete="name"
                     autoCapitalize="words"
                     enterKeyHint="next"
-                    placeholder="O teu nome"
+                    placeholder={t("O teu nome", "Your name")}
                     value={nome}
                     onChange={(e) => setNome(e.target.value)}
                   />
@@ -672,7 +684,7 @@ function Doacao() {
                 ) : null}
 
                 <p className="mt-5 text-center text-xs font-bold text-cause">
-                  O teu donativo aproxima a Scarlett da recuperação.
+                  {t("O teu donativo aproxima a Scarlett da recuperação.", "Your donation brings Scarlett closer to recovery.")}
                 </p>
                 <button
                   type="button"
@@ -681,22 +693,24 @@ function Doacao() {
                   className="animate-chamada-doacao mt-2.5 inline-flex w-full items-center justify-center gap-2 rounded-full bg-cause py-4 text-base font-extrabold text-cause-foreground shadow-[var(--shadow-cause)] transition hover:scale-[1.01] hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   <Heart className="size-5 fill-current" aria-hidden="true" />
-                  {!moedaPronta ? "A preparar..." : carregando ? "A processar..." : `Continuar · ${formatar(valorTotal)}${mensal ? "/mês" : ""}`}
+                  {!moedaPronta ? t("A preparar...", "Getting ready...") : carregando ? t("A processar...", "Processing...") : `${t("Continuar", "Continue")} · ${formatar(valorTotal)}${mensal ? t("/mês", "/month") : ""}`}
                 </button>
                 <p className="mt-3 flex items-start justify-center gap-1.5 text-center text-[11px] leading-5 text-muted-foreground">
                   <LockKeyhole className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
                   {moeda === "BRL"
                     ? "Pagamento seguro com Link ou cartão em reais (1 € = R$ 6,00), sem saíres desta página."
-                    : "Pagamento seguro com Link ou cartão em euros, sem saíres desta página."}
+                    : en
+                      ? `Secure payment with Link or card in ${nomeMoeda[moeda]}, without leaving this page.`
+                      : "Pagamento seguro com Link ou cartão em euros, sem saíres desta página."}
                 </p>
               </div>
             )}
 
             <div className="mt-5 border-t border-border pt-5 text-center">
-              <p className="text-xs font-bold">Não podes doar agora? Partilhar também ajuda.</p>
+              <p className="text-xs font-bold">{t("Não podes doar agora? Partilhar também ajuda.", "Can't donate right now? Sharing helps too.")}</p>
               <div className="mt-3 grid grid-cols-2 gap-2.5">
                 <a
-                  href={LINK_WHATSAPP}
+                  href={en ? LINK_WHATSAPP_EN : LINK_WHATSAPP}
                   target="_blank"
                   rel="noreferrer"
                   className="inline-flex items-center justify-center gap-2 rounded-full border border-input px-3 py-2.5 text-xs font-bold transition hover:bg-cause-soft"
@@ -710,170 +724,163 @@ function Doacao() {
                   className="inline-flex items-center justify-center gap-2 rounded-full border border-input px-3 py-2.5 text-xs font-bold transition hover:bg-cause-soft"
                 >
                   {copiado ? <Check className="size-4" /> : <Link2 className="size-4" />}
-                  {copiado ? "Ligação copiada" : "Copiar ligação"}
+                  {copiado ? t("Ligação copiada", "Link copied") : t("Copiar ligação", "Copy link")}
                 </button>
               </div>
               {erroCopia ? (
-                <p className="mt-2 text-xs text-destructive">Não foi possível copiar a ligação. Copia-a diretamente no navegador.</p>
+                <p className="mt-2 text-xs text-destructive">{t("Não foi possível copiar a ligação. Copia-a diretamente no navegador.", "We couldn't copy the link. Please copy it from your browser.")}</p>
               ) : null}
             </div>
           </section>
 
           <section className="py-10 text-center">
             <p className="text-sm leading-7 text-muted-foreground">
-              A Scarlett está a crescer. As cicatrizes, não. A pele do rosto, da cabeça e do pescoço
-              repuxa, às vezes até rasga. Sorrir, abrir a boca, simplesmente ser criança: tudo isso pode doer.
+              {t("A Scarlett está a crescer. As cicatrizes, não. A pele do rosto, da cabeça e do pescoço repuxa, às vezes até rasga. Sorrir, abrir a boca, simplesmente ser criança: tudo isso pode doer.", "Scarlett is growing. Her scars aren't. The skin on her face, head and neck pulls tight and sometimes even tears. Smiling, opening her mouth, simply being a child: all of it can hurt.")}
             </p>
             <div className="mt-7 grid grid-cols-3 border-y border-border py-5">
               <div className="px-1">
-                <p className="text-lg font-extrabold">5 anos</p>
-                <p className="mt-1 text-[11px] leading-4 text-muted-foreground">é a idade da Scarlett</p>
+                <p className="text-lg font-extrabold">{t("5 anos", "5 years")}</p>
+                <p className="mt-1 text-[11px] leading-4 text-muted-foreground">{t("é a idade da Scarlett", "is Scarlett's age")}</p>
               </div>
               <div className="border-x border-border px-1">
-                <p className="text-lg font-extrabold">Anos</p>
-                <p className="mt-1 text-[11px] leading-4 text-muted-foreground">de cuidados reconstrutivos ainda pela frente</p>
+                <p className="text-lg font-extrabold">{t("Anos", "Years")}</p>
+                <p className="mt-1 text-[11px] leading-4 text-muted-foreground">{t("de cuidados reconstrutivos ainda pela frente", "of reconstructive care still ahead")}</p>
               </div>
               <div className="px-1">
-                <p className="text-lg font-extrabold">18 meses</p>
-                <p className="mt-1 text-[11px] leading-4 text-muted-foreground">até ao primeiro dia de escola</p>
+                <p className="text-lg font-extrabold">{t("18 meses", "18 months")}</p>
+                <p className="mt-1 text-[11px] leading-4 text-muted-foreground">{t("até ao primeiro dia de escola", "until her first day of school")}</p>
               </div>
             </div>
           </section>
 
           <section className="text-center">
-            <h2 className="text-xl font-extrabold">Sem pai nem mãe ao lado da cama</h2>
+            <h2 className="text-xl font-extrabold">{t("Sem pai nem mãe ao lado da cama", "No mom or dad by her bedside")}</h2>
             <p className="mt-3 text-sm leading-7 text-muted-foreground">
-              A Scarlett vive numa instituição de acolhimento na Ucrânia. Os pais perderam o poder
-              parental. Por isso, não há ninguém que organize o tratamento dela, nem que o pague.
+              {t("A Scarlett vive numa instituição de acolhimento na Ucrânia. Os pais perderam o poder parental. Por isso, não há ninguém que organize o tratamento dela, nem que o pague.", "Scarlett lives in a care home in Ukraine. Her parents lost parental rights, so there is no one to organize her treatment or pay for it.")}
             </p>
             <p className="mt-3 text-sm leading-7 text-muted-foreground">
-              Yuliia Shmatlai falou com o diretor da instituição, conheceu o plano de tratamento
-              e lançou esta campanha.
+              {t("Yuliia Shmatlai falou com o diretor da instituição, conheceu o plano de tratamento e lançou esta campanha.", "Yuliia Shmatlai spoke with the director of the care home, learned about the treatment plan and started this campaign.")}
             </p>
           </section>
 
           <img
             src={yuriiRedShirt.url}
-            alt="A Scarlett a sorrir com uma camisola vermelha entre os brinquedos"
+            alt={t("A Scarlett a sorrir com uma camisola vermelha entre os brinquedos", "Scarlett smiling in a red sweater among her toys")}
             className="mt-7 aspect-[0.95] w-full rounded-2xl object-cover object-top shadow-sm"
             loading="lazy"
           />
 
           <section className="py-10 text-center">
-            <h2 className="text-xl font-extrabold">A primeira operação é gratuita. A recuperação, não.</h2>
+            <h2 className="text-xl font-extrabold">{t("A primeira operação é gratuita. A recuperação, não.", "The first surgery is free. The recovery isn't.")}</h2>
             <p className="mt-3 text-sm leading-7 text-muted-foreground">
-              Um cirurgião reconstrutivo dos Estados Unidos ofereceu-se para fazer gratuitamente,
-              na Ucrânia, o primeiro tratamento a laser das cicatrizes.
+              {t("Um cirurgião reconstrutivo dos Estados Unidos ofereceu-se para fazer gratuitamente, na Ucrânia, o primeiro tratamento a laser das cicatrizes.", "A reconstructive surgeon from the United States offered to perform the first laser scar treatment in Ukraine for free.")}
             </p>
             <p className="mt-3 text-sm leading-7 text-muted-foreground">
-              Mas um tratamento não chega. Depois vêm a reabilitação, o tratamento das feridas,
-              a terapia das cicatrizes e novas operações à medida que ela cresce. Essa parte ainda tem de ser paga.
+              {t("Mas um tratamento não chega. Depois vêm a reabilitação, o tratamento das feridas, a terapia das cicatrizes e novas operações à medida que ela cresce. Essa parte ainda tem de ser paga.", "But one treatment isn't enough. Then come rehabilitation, wound care, scar therapy and new surgeries as she grows. That part still has to be paid for.")}
             </p>
             <div className="mt-7 rounded-2xl bg-cause-info p-5 text-sm font-semibold leading-6">
-              Cada donativo, de qualquer valor, ajuda a fazer avançar a recuperação da Scarlett.
+              {t("Cada donativo, de qualquer valor, ajuda a fazer avançar a recuperação da Scarlett.", "Every donation, of any amount, helps move Scarlett's recovery forward.")}
             </div>
           </section>
 
           <section>
-            <h2 className="text-center text-xl font-extrabold">Para onde vai o teu donativo</h2>
+            <h2 className="text-center text-xl font-extrabold">{t("Para onde vai o teu donativo", "Where your donation goes")}</h2>
             <ul className="mt-5 space-y-4 text-sm leading-6">
               <li className="flex items-start gap-3">
                 <Heart className="mt-1 size-4 shrink-0 fill-cause text-cause" aria-hidden="true" />
-                <span>Reabilitação depois das operações</span>
+                <span>{t("Reabilitação depois das operações", "Rehabilitation after surgeries")}</span>
               </li>
               <li className="flex items-start gap-3">
                 <Heart className="mt-1 size-4 shrink-0 fill-cause text-cause" aria-hidden="true" />
-                <span>Medicamentos e tratamento das feridas</span>
+                <span>{t("Medicamentos e tratamento das feridas", "Medicine and wound care")}</span>
               </li>
               <li className="flex items-start gap-3">
                 <Heart className="mt-1 size-4 shrink-0 fill-cause text-cause" aria-hidden="true" />
-                <span>Terapia das cicatrizes e pressoterapia</span>
+                <span>{t("Terapia das cicatrizes e pressoterapia", "Scar therapy and pressure therapy")}</span>
               </li>
               <li className="flex items-start gap-3">
                 <Heart className="mt-1 size-4 shrink-0 fill-cause text-cause" aria-hidden="true" />
-                <span>Novos tratamentos a laser e operações reconstrutivas</span>
+                <span>{t("Novos tratamentos a laser e operações reconstrutivas", "New laser treatments and reconstructive surgeries")}</span>
               </li>
             </ul>
           </section>
 
           <img
             src={yuriiHospital.url}
-            alt="A Scarlett a receber cuidados no hospital"
+            alt={t("A Scarlett a receber cuidados no hospital", "Scarlett receiving care in the hospital")}
             className="mt-7 aspect-[0.95] w-full rounded-2xl object-cover object-top shadow-sm"
             loading="lazy"
           />
 
           <section className="py-10 text-center">
-            <h2 className="text-xl font-extrabold">A meta: o primeiro dia de escola</h2>
+            <h2 className="text-xl font-extrabold">{t("A meta: o primeiro dia de escola", "The goal: her first day of school")}</h2>
             <p className="mt-3 text-sm leading-7 text-muted-foreground">
-              Daqui a cerca de ano e meio, a Scarlett entra para o 1.º ano. A esperança é que entre
-              na sala de aula com menos dor e mais confiança.
+              {t("Daqui a cerca de ano e meio, a Scarlett entra para o 1.º ano. A esperança é que entre na sala de aula com menos dor e mais confiança.", "In about a year and a half, Scarlett starts first grade. The hope is that she walks into the classroom with less pain and more confidence.")}
             </p>
             <p className="mt-3 text-sm leading-7 text-muted-foreground">
-              A Yuliia promete partilhar atualizações sobre a evolução dela e, sempre que possível,
-              documentação do tratamento.
+              {t("A Yuliia promete partilhar atualizações sobre a evolução dela e, sempre que possível, documentação do tratamento.", "Yuliia promises to share updates on her progress and, whenever possible, treatment records.")}
             </p>
           </section>
 
           <img
             src={yuriiGreenShirt.url}
-            alt="A Scarlett a sorrir em casa com uma camisola verde"
+            alt={t("A Scarlett a sorrir em casa com uma camisola verde", "Scarlett smiling at home in a green sweater")}
             className="aspect-[1.2] w-full rounded-2xl object-cover shadow-sm"
             loading="lazy"
           />
 
           <section className="py-10">
-            <h2 className="text-center text-xl font-extrabold">Ajudar leva um minuto</h2>
+            <h2 className="text-center text-xl font-extrabold">{t("Ajudar leva um minuto", "Helping takes one minute")}</h2>
             <ol className="mt-5 space-y-5">
               <li className="flex gap-3">
                 <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-cause-info text-xs font-extrabold">1</span>
                 <div>
-                  <h3 className="text-sm font-extrabold">Escolhe um valor</h3>
-                  <p className="mt-1 text-xs leading-5 text-muted-foreground">Escolhe um dos valores acima ou escreve o teu.</p>
+                  <h3 className="text-sm font-extrabold">{t("Escolhe um valor", "Choose an amount")}</h3>
+                  <p className="mt-1 text-xs leading-5 text-muted-foreground">{t("Escolhe um dos valores acima ou escreve o teu.", "Pick one of the amounts above or enter your own.")}</p>
                 </div>
               </li>
               <li className="flex gap-3">
                 <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-cause-info text-xs font-extrabold">2</span>
                 <div>
-                  <h3 className="text-sm font-extrabold">Paga com cartão</h3>
-                  <p className="mt-1 text-xs leading-5 text-muted-foreground">O pagamento é encriptado e processado pela Stripe nesta página.</p>
+                  <h3 className="text-sm font-extrabold">{t("Paga com cartão", "Pay by card")}</h3>
+                  <p className="mt-1 text-xs leading-5 text-muted-foreground">{t("O pagamento é encriptado e processado pela Stripe nesta página.", "Payment is encrypted and processed by Stripe right on this page.")}</p>
                 </div>
               </li>
               <li className="flex gap-3">
                 <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-cause-info text-xs font-extrabold">3</span>
                 <div>
-                  <h3 className="text-sm font-extrabold">Partilha a ligação</h3>
-                  <p className="mt-1 text-xs leading-5 text-muted-foreground">Uma mensagem num grupo chega a pessoas que, de outra forma, nunca conheceriam a Scarlett.</p>
+                  <h3 className="text-sm font-extrabold">{t("Partilha a ligação", "Share the link")}</h3>
+                  <p className="mt-1 text-xs leading-5 text-muted-foreground">{t("Uma mensagem num grupo chega a pessoas que, de outra forma, nunca conheceriam a Scarlett.", "One message in a group reaches people who would otherwise never meet Scarlett.")}</p>
                 </div>
               </li>
             </ol>
           </section>
 
           <section>
-            <h2 className="border-b border-border pb-3 text-left text-xl font-extrabold">Perguntas frequentes</h2>
+            <h2 className="border-b border-border pb-3 text-left text-xl font-extrabold">{t("Perguntas frequentes", "Frequently asked questions")}</h2>
             <Accordion type="single" collapsible>
               <AccordionItem value="destination">
-                <AccordionTrigger className="font-bold hover:no-underline">Para onde vai o meu dinheiro?</AccordionTrigger>
+                <AccordionTrigger className="font-bold hover:no-underline">{t("Para onde vai o meu dinheiro?", "Where does my money go?")}</AccordionTrigger>
                 <AccordionContent className="leading-6 text-muted-foreground">
-                  O teu donativo destina-se a apoiar a reabilitação da Scarlett, o tratamento das feridas, a terapia das cicatrizes e futuras operações reconstrutivas.
+                  {t("O teu donativo destina-se a apoiar a reabilitação da Scarlett, o tratamento das feridas, a terapia das cicatrizes e futuras operações reconstrutivas.", "Your donation supports Scarlett's rehabilitation, wound care, scar therapy and future reconstructive surgeries.")}
                 </AccordionContent>
               </AccordionItem>
               <AccordionItem value="security">
-                <AccordionTrigger className="font-bold hover:no-underline">É seguro doar?</AccordionTrigger>
+                <AccordionTrigger className="font-bold hover:no-underline">{t("É seguro doar?", "Is it safe to donate?")}</AccordionTrigger>
                 <AccordionContent className="leading-6 text-muted-foreground">
-                  Sim. Os pagamentos por cartão são encriptados e processados com segurança pela Stripe, sem te enviarmos para outra página de pagamento.
+                  {t("Sim. Os pagamentos por cartão são encriptados e processados com segurança pela Stripe, sem te enviarmos para outra página de pagamento.", "Yes. Card payments are encrypted and securely processed by Stripe, without sending you to another payment page.")}
                 </AccordionContent>
               </AccordionItem>
               <AccordionItem value="purchase">
-                <AccordionTrigger className="font-bold hover:no-underline">Isto é uma compra?</AccordionTrigger>
+                <AccordionTrigger className="font-bold hover:no-underline">{t("Isto é uma compra?", "Is this a purchase?")}</AccordionTrigger>
                 <AccordionContent className="leading-6 text-muted-foreground">
-                  Não. Este é um donativo voluntário e não dá acesso a nenhum produto digital.
+                  {t("Não. Este é um donativo voluntário e não dá acesso a nenhum produto digital.", "No. This is a voluntary donation and does not give access to any digital product.")}
                 </AccordionContent>
               </AccordionItem>
               <AccordionItem value="sharing">
-                <AccordionTrigger className="font-bold hover:no-underline">Agora não posso doar. Posso ajudar de outra forma?</AccordionTrigger>
+                <AccordionTrigger className="font-bold hover:no-underline">{t("Agora não posso doar. Posso ajudar de outra forma?", "I can't donate right now. Can I help another way?")}</AccordionTrigger>
                 <AccordionContent className="leading-6 text-muted-foreground">
-                  Sim. Partilhar esta página com amigos e familiares é outra forma importante de ajudar a história da Scarlett a chegar a mais pessoas.
+                  {t("Sim. Partilhar esta página com amigos e familiares é outra forma importante de ajudar a história da Scarlett a chegar a mais pessoas.", "Yes. Sharing this page with friends and family is another important way to help Scarlett's story reach more people.")}
                 </AccordionContent>
               </AccordionItem>
             </Accordion>
@@ -883,14 +890,14 @@ function Doacao() {
         <section className="bg-cause-info px-5 py-12 text-center">
           <Heart className="mx-auto size-7 fill-cause text-cause" aria-hidden="true" />
           <h2 className="mx-auto mt-4 max-w-sm text-3xl font-extrabold leading-tight">
-            A tua bondade pode ajudar a Scarlett hoje.
+            {t("A tua bondade pode ajudar a Scarlett hoje.", "Your kindness can help Scarlett today.")}
           </h2>
           <a
             href="#donation-card"
             className="mt-6 inline-flex items-center justify-center gap-2 rounded-full bg-cause px-7 py-3.5 font-extrabold text-cause-foreground shadow-md transition hover:opacity-90"
           >
             <Heart className="size-5 fill-current" aria-hidden="true" />
-            Doar com carinho
+            {t("Doar com carinho", "Donate with love")}
           </a>
         </section>
       </main>
@@ -901,12 +908,12 @@ function Doacao() {
             <Heart className="size-6 fill-cause text-cause" aria-hidden="true" />
           </div>
           <DialogTitle className="mt-4 text-xl font-extrabold tracking-tight">
-            Espera um momento...
+            {t("Espera um momento...", "Wait a moment...")}
           </DialogTitle>
           <DialogDescription className="mt-2 text-sm leading-6">
-            <span className="block">Não podes dar muito? Não faz mal.</span>
+            <span className="block">{t("Não podes dar muito? Não faz mal.", "Can't give much? That's okay.")}</span>
             <strong className="mt-1 block font-semibold text-foreground">
-              Qualquer valor ajuda a mudar a vida da Scarlett.
+              {t("Qualquer valor ajuda a mudar a vida da Scarlett.", "Any amount helps change Scarlett's life.")}
             </strong>
           </DialogDescription>
           <DialogClose asChild>
@@ -915,11 +922,11 @@ function Doacao() {
               className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-full bg-cause px-5 py-3.5 text-sm font-extrabold text-cause-foreground shadow-md transition hover:opacity-90"
             >
               <Heart className="size-4 fill-current" aria-hidden="true" />
-              Doa o que puderes
+              {t("Doa o que puderes", "Give what you can")}
             </a>
           </DialogClose>
           <DialogClose className="mx-auto mt-4 text-xs text-muted-foreground underline underline-offset-4 transition hover:text-foreground">
-            Não, obrigado
+            {t("Não, obrigado", "No, thanks")}
           </DialogClose>
         </DialogContent>
       </Dialog>
@@ -927,10 +934,10 @@ function Doacao() {
       <footer className="px-5 py-8 text-center">
         <div className="mx-auto flex max-w-md items-center justify-center gap-2 text-xs font-bold">
           <ShieldCheck className="size-4 text-cause" aria-hidden="true" />
-          Donativos voluntários para a recuperação da Scarlett
+          {t("Donativos voluntários para a recuperação da Scarlett", "Voluntary donations for Scarlett's recovery")}
         </div>
         <p className="mx-auto mt-2 max-w-sm text-[11px] leading-5 text-muted-foreground">
-          Pagamentos seguros por cartão, processados pela Stripe em euros. Este donativo é independente de qualquer compra de produtos.
+          {t("Pagamentos seguros por cartão, processados pela Stripe em euros. Este donativo é independente de qualquer compra de produtos.", "Secure card payments processed by Stripe. This donation is separate from any product purchase.")}
         </p>
         <div className="mt-5 flex items-center justify-center gap-4 text-muted-foreground" aria-hidden="true">
           <Activity className="size-4" />

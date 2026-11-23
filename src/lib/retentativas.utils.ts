@@ -1,4 +1,4 @@
-import { euroCentavosParaRealCentavos, type MoedaCampanha } from "./moedas";
+import { eMoedaCampanha, euroCentavosParaRealCentavos, type MoedaCampanha } from "./moedas";
 
 type Identificavel = string | { id?: unknown } | null | undefined;
 
@@ -40,7 +40,7 @@ export function valoresRetentativa(pedido: PedidoValores): {
   totalCobrancaCentavos: number;
 } {
   const moedaRegistada = pedido.raw_payload?.moeda_cobranca;
-  if (moedaRegistada === "EUR" || moedaRegistada === "BRL") {
+  if (eMoedaCampanha(moedaRegistada)) {
     return {
       moedaApresentada: moedaRegistada,
       moedaCobranca: moedaRegistada,

@@ -156,7 +156,7 @@ async function registarFalha(pedidoId: string, eventoId: string, codigo: string,
 async function registarRenovacao(fatura: Stripe.Invoice, subId: string) {
   if (fatura.amount_paid <= 0) return;
   const moeda = fatura.currency.toUpperCase();
-  if (moeda !== "EUR" && moeda !== "BRL") return;
+  if (!["EUR", "BRL", "USD", "CAD"].includes(moeda)) return;
   const chave = `renovacao:${fatura.id}`;
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { data: original } = await supabaseAdmin

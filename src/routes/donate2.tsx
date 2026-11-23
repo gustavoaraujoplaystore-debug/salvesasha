@@ -16,7 +16,7 @@ import {
 import { detectarMoedaCampanha, doarCartao } from "@/lib/pagamentos.functions";
 import { CartaoForm } from "@/components/cartao-form";
 import { DoacaoAgradecimento } from "@/components/doacao-agradecimento";
-import { eurosNaMoedaCampanha, formatarCentavosCampanha, formatarMoedaCampanha, interpretarValorMonetario, type MoedaCampanha } from "@/lib/moedas";
+import { idiomaDaMoeda, eurosNaMoedaCampanha, formatarCentavosCampanha, formatarMoedaCampanha, interpretarValorMonetario, type MoedaCampanha } from "@/lib/moedas";
 import { dispararPurchase } from "@/lib/purchase-track";
 import { getFbCookies, trackPixelUnico } from "@/components/meta-pixel";
 import { lerUtms } from "@/lib/utm";
@@ -73,11 +73,14 @@ const CHAVE_SAIDA_CHECKOUT = "betty:saida-checkout";
 const LINK_WHATSAPP = `https://wa.me/?text=${encodeURIComponent(
   `Vê a história da Betty e ajuda se puderes: ${LINK_DOACAO}`,
 )}`;
+const LINK_WHATSAPP_EN = `https://wa.me/?text=${encodeURIComponent(
+  `See Betty's story and help if you can: ${LINK_DOACAO}`,
+)}`;
 
 const fotos = [
-  { imagem: bettySorriso, alt: "A Betty a sorrir para a câmara" },
-  { imagem: bettyHospital, alt: "A Betty a descansar na cama do hospital" },
-  { imagem: bettyFamilia, alt: "A Betty a descansar ao colo da mãe, junto da família" },
+  { imagem: bettySorriso, alt: "A Betty a sorrir para a câmara", altEn: "Betty smiling at the camera" },
+  { imagem: bettyHospital, alt: "A Betty a descansar na cama do hospital", altEn: "Betty resting in her hospital bed" },
+  { imagem: bettyFamilia, alt: "A Betty a descansar ao colo da mãe, junto da família", altEn: "Betty resting in her mother's arms with her family" },
 ];
 
 function eurMeta(v: number) {
@@ -102,6 +105,11 @@ function Campanha() {
   const [lembreteAberto, setLembreteAberto] = useState(false);
   const [moeda, setMoeda] = useState<MoedaCampanha>("EUR");
   const [moedaPronta, setMoedaPronta] = useState(false);
+  const en = idiomaDaMoeda(moeda) === "en";
+  const t = (pt: string, ingles: string) => (en ? ingles : pt);
+  const meta = (v: number) => (en ? `€${Math.round(v).toLocaleString("en-US")}` : eurMeta(v));
+  const nomeMoeda = { BRL: t("reais", "Brazilian reais"), EUR: t("euros", "euros"), USD: t("dólares americanos", "US dollars"), CAD: t("dólares canadianos", "Canadian dollars") } as const;
+  const simboloMoeda = { BRL: "R$", EUR: "€", USD: "US$", CAD: "CA$" } as const;
   const [doacaoConcluida, setDoacaoConcluida] = useState(false);
   const fnMoeda = useServerFn(detectarMoedaCampanha);
   const fnCartao = useServerFn(doarCartao);
@@ -127,7 +135,10 @@ function Campanha() {
   useEffect(() => {
     let ativo = true;
     const idiomas = navigator.languages?.length ? navigator.languages : [navigator.language];
-    const fallback: MoedaCampanha = idiomas.some((idioma) => idioma.toLowerCase().startsWith("pt-br")) ? "BRL" : "EUR";
+    const principal = (idiomas[0] ?? "").toLowerCase();
+    const fallback: MoedaCampanha = idiomas.some((idioma) => idioma.toLowerCase().startsWith("pt-br"))
+      ? "BRL"
+      : principal.startsWith("en-ca") ? "CAD" : principal.startsWith("en") ? "USD" : "EUR";
     fnMoeda({ data: { fallback } })
       .then((resultado) => {
         if (ativo) setMoeda(resultado.moeda);
@@ -160,11 +171,11 @@ function Campanha() {
 
   useEffect(() => {
     const idiomaAnterior = document.documentElement.lang;
-    document.documentElement.lang = "pt-PT";
+    document.documentElement.lang = en ? "en" : "pt-PT";
     return () => {
       document.documentElement.lang = idiomaAnterior;
     };
-  }, []);
+  }, [en]);
 
   useEffect(() => {
     try {
@@ -274,11 +285,11 @@ function Campanha() {
       setDoacaoConcluida(false);
     }
     if (!extra && ((usarOutro && !Number.isFinite(valorPersonalizado)) || valorCentavos < 100)) {
-      setErro("Escolhe um valor válido de, pelo menos, 1,00 € ou R$ 1,00.");
+      setErro(t(`Escolhe um valor válido de, pelo menos, ${formatar(1)}.`, `Please choose a valid amount of at least ${formatar(1)}.`));
       return;
     }
     if (!extra && valorCentavos > 1000000) {
-      setErro("O valor máximo por donativo é 10.000,00 € ou R$ 10.000,00.");
+      setErro(t(`O valor máximo por donativo é ${formatar(10000)}.`, `The maximum donation is ${formatar(10000)}.`));
       return;
     }
     const chaveRef = extra ? chaveExtraRef : chaveDoacaoRef;
@@ -318,10 +329,10 @@ function Campanha() {
         });
         chaveRef.current = null;
       } else {
-        setErro("Não foi possível iniciar o pagamento. Tenta novamente.");
+        setErro(t("Não foi possível iniciar o pagamento. Tenta novamente.", "We couldn't start the payment. Please try again."));
       }
     } catch (e) {
-      setErro((e as Error)?.message ?? "Ocorreu um erro ao iniciar o donativo.");
+      setErro((e as Error)?.message ?? t("Ocorreu um erro ao iniciar o donativo.", "Something went wrong while starting your donation."));
     } finally {
       setCarregando(false);
     }
@@ -345,8 +356,8 @@ function Campanha() {
           <div className="flex min-w-0 items-center gap-2.5">
             <Heart className="size-5 shrink-0 fill-cause text-cause" aria-hidden="true" />
             <div className="min-w-0">
-              <p className="truncate text-sm font-extrabold">Apoio à Betty</p>
-              <p className="truncate text-[11px] text-muted-foreground">Ajuda na luta contra o cancro</p>
+              <p className="truncate text-sm font-extrabold">{t("Apoio à Betty", "Support Betty")}</p>
+              <p className="truncate text-[11px] text-muted-foreground">{t("Ajuda na luta contra o cancro", "Help in the fight against cancer")}</p>
             </div>
           </div>
           <a
@@ -354,18 +365,18 @@ function Campanha() {
             className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-cause px-4 py-2 text-sm font-extrabold text-cause-foreground shadow-sm transition hover:opacity-90"
           >
             <Heart className="size-4 fill-current" aria-hidden="true" />
-            Doar
+            {t("Doar", "Donate")}
           </a>
         </div>
       </header>
 
       <main>
         <div className="mx-auto max-w-md px-4 pb-12 pt-5">
-          <section aria-label="Fotografias da Betty">
+          <section aria-label={t("Fotografias da Betty", "Photos of Betty")}>
             <div
               role="region"
               aria-roledescription="carrossel"
-              aria-label="Fotografias da Betty. Arrasta para os lados ou usa as setas do teclado para trocar."
+              aria-label={t("Fotografias da Betty. Arrasta para os lados ou usa as setas do teclado para trocar.", "Photos of Betty. Swipe or use the arrow keys to browse.")}
               tabIndex={0}
               onKeyDown={aoUsarTecladoNaGaleria}
               className="relative overflow-hidden rounded-2xl bg-muted shadow-sm outline-offset-4"
@@ -396,13 +407,13 @@ function Campanha() {
                       key={foto.imagem.url}
                       role="group"
                       aria-roledescription="fotografia"
-                      aria-label={`${indice + 1} de ${fotos.length}`}
+                      aria-label={`${indice + 1} ${t("de", "of")} ${fotos.length}`}
                       aria-hidden={fotoAtual !== indice}
                       className="relative aspect-[0.95] min-w-0 flex-[0_0_100%] overflow-hidden"
                     >
                       <img
                         src={foto.imagem.url}
-                        alt={foto.alt}
+                        alt={en ? foto.altEn : foto.alt}
                         draggable={false}
                         decoding="async"
                         loading={indice === 0 ? "eager" : "lazy"}
@@ -413,14 +424,14 @@ function Campanha() {
                 </div>
               </div>
               <p aria-live="polite" className="sr-only">
-                Fotografia {fotoAtual + 1} de {fotos.length}: {fotoSelecionada.alt}
+                {t("Fotografia", "Photo")} {fotoAtual + 1} {t("de", "of")} {fotos.length}: {en ? fotoSelecionada.altEn : fotoSelecionada.alt}
               </p>
               <div className="absolute inset-x-0 bottom-3 z-10 flex justify-center gap-1.5">
                 {fotos.map((foto, indice) => (
                   <button
                     key={foto.imagem.url}
                     type="button"
-                    aria-label={`Mostrar fotografia ${indice + 1}`}
+                    aria-label={`${t("Mostrar fotografia", "Show photo")} ${indice + 1}`}
                     aria-pressed={fotoAtual === indice}
                     onClick={() => escolherFoto(indice)}
                     className={`h-1.5 rounded-full shadow-sm transition-all ${
@@ -432,14 +443,14 @@ function Campanha() {
             </div>
             <p className="mt-3 flex items-center justify-center gap-1.5 text-xs text-muted-foreground">
               <MoveHorizontal className="size-4" aria-hidden="true" />
-              Arrasta a fotografia para o lado para veres mais
+              {t("Arrasta a fotografia para o lado para veres mais", "Swipe the photo to see more")}
             </p>
             <div className="mt-2 flex gap-2 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               {fotos.map((foto, indice) => (
                 <button
                   key={foto.imagem.url}
                   type="button"
-                  aria-label={`Abrir fotografia ${indice + 1}`}
+                  aria-label={`${t("Abrir fotografia", "Open photo")} ${indice + 1}`}
                   aria-pressed={fotoAtual === indice}
                   onClick={() => escolherFoto(indice)}
                   className={`aspect-square w-20 shrink-0 overflow-hidden rounded-lg border-2 transition ${
@@ -458,31 +469,29 @@ function Campanha() {
               Ajuda a Betty na <span className="text-cause">luta contra o cancro.</span>
             </h1>
             <p className="mx-auto mt-4 max-w-sm text-sm leading-6 text-muted-foreground">
-              A Betty tem 3 anos e um cancro em fase 4 que voltou pela segunda vez. No Reino Unido
-              já só há cuidados paliativos, mas em Barcelona há um tratamento que lhe pode dar uma
-              hipótese. Podes dar o valor de uma refeição fora este mês?
+              {t("A Betty tem 3 anos e um cancro em fase 4 que voltou pela segunda vez. No Reino Unido já só há cuidados paliativos, mas em Barcelona há um tratamento que lhe pode dar uma hipótese. Podes dar o valor de uma refeição fora este mês?", "Betty is 3 years old and has stage 4 cancer that has come back for the second time. In the UK only palliative care is left, but in Barcelona there is a treatment that could give her a chance. Could you give the cost of one meal out this month?")}
             </p>
           </section>
 
           <section
             id="donation-card"
             ref={cartaoRef}
-            aria-label="Progresso da campanha e donativo"
+            aria-label={t("Progresso da campanha e donativo", "Campaign progress and donation")}
             className="scroll-mt-20 rounded-2xl border border-cause/25 bg-card p-5 shadow-[var(--shadow-cause)] ring-4 ring-cause/5"
           >
-            <div aria-label="Progresso da campanha">
+            <div aria-label={t("Progresso da campanha", "Campaign progress")}>
               <p className="text-3xl font-extrabold leading-none tracking-tight">
-                {eurMeta(ANGIARIADO)}
+                {meta(ANGIARIADO)}
               </p>
               <p className="mt-2 text-sm text-muted-foreground">
-                angariados de uma meta de {eurMeta(META)}
+                {t("angariados de uma meta de", "raised of a")} {meta(META)}{en ? " goal" : ""}
               </p>
               <div
                 role="progressbar"
                 aria-valuenow={PERCENTAGEM}
                 aria-valuemin={0}
                 aria-valuemax={100}
-                aria-label={`Meta de ${eurMeta(META)}`}
+                aria-label={t(`Meta de ${meta(META)}`, `Goal of ${meta(META)}`)}
                 className="mt-4 h-2 w-full overflow-hidden rounded-full bg-cause-info"
               >
                 <div
@@ -493,23 +502,24 @@ function Campanha() {
               <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
                 <span>
                   <strong className="font-extrabold">{PESSOAS_DOARAM}</strong>{" "}
-                  <span className="text-muted-foreground">pessoas já doaram</span>
+                  <span className="text-muted-foreground">{t("pessoas já doaram", "people have donated")}</span>
                 </span>
                 <span aria-hidden="true" className="h-3.5 w-px bg-border" />
                 <span>
-                  <strong className="font-extrabold">{eurMeta(FALTA)}</strong>{" "}
-                  <span className="text-muted-foreground">ainda em falta</span>
+                  <strong className="font-extrabold">{meta(FALTA)}</strong>{" "}
+                  <span className="text-muted-foreground">{t("ainda em falta", "still to go")}</span>
                 </span>
               </p>
             </div>
 
             {doacaoConcluida && cartao ? (
               <DoacaoAgradecimento
+                lang={en ? "en" : "pt-PT"}
                 valorExtraFormatado={extraUsado ? undefined : formatar(eurosNaMoedaCampanha(VALOR_EXTRA, moeda))}
                 onExtra={() => void doar(true)}
-                campanha="a Betty e à sua família"
+                campanha={t("a Betty e à sua família", "Betty and her family")}
                 valorFormatado={formatarCentavosCampanha(cartao.totalCentavos, cartao.moeda)}
-                linkWhatsApp={LINK_WHATSAPP}
+                linkWhatsApp={en ? LINK_WHATSAPP_EN : LINK_WHATSAPP}
                 onVoltar={() => {
                   setDoacaoConcluida(false);
                   setCartao(null);
@@ -520,20 +530,20 @@ function Campanha() {
               <div className="mt-6 border-t border-border pt-5">
                 <div className="mb-5 rounded-xl bg-cause-soft px-4 py-3 text-sm">
                   <div className="flex items-center justify-between">
-                    <span className="font-semibold">O teu donativo</span>
+                    <span className="font-semibold">{t("O teu donativo", "Your donation")}</span>
                     <strong>{formatarCentavosCampanha(cartao.totalCentavos, cartao.moeda)}</strong>
                   </div>
                   <p className="mt-1 text-right text-xs text-muted-foreground">
-                    Pagamento processado em {cartao.moeda === "BRL" ? "reais" : "euros"}.
+                    {t("Pagamento processado em", "Payment processed in")} {nomeMoeda[cartao.moeda]}.
                   </p>
                 </div>
-                <h3 className="mb-4 text-lg font-extrabold">Pagamento seguro</h3>
+                <h3 className="mb-4 text-lg font-extrabold">{t("Pagamento seguro", "Secure payment")}</h3>
                 <CartaoForm
                   clientSecret={cartao.clientSecret}
                   publishableKey={cartao.publishableKey}
                   pedidoId={cartao.pedidoId}
                   totalCentavos={cartao.totalCentavos}
-                  lang="pt-PT"
+                  lang={en ? "en" : "pt-PT"}
                   variant="cause"
                   somenteLink
                   mostrarCarteiras
@@ -551,7 +561,7 @@ function Campanha() {
               </div>
             ) : (
               <div className="mt-6">
-                <div role="group" aria-label="Frequência do donativo" className="mb-4 grid grid-cols-2 gap-1 rounded-full border border-input bg-card p-1 text-sm font-extrabold">
+                <div role="group" aria-label={t("Frequência do donativo", "Donation frequency")} className="mb-4 grid grid-cols-2 gap-1 rounded-full border border-input bg-card p-1 text-sm font-extrabold">
                   {[false, true].map((m) => (
                     <button
                       key={String(m)}
@@ -560,11 +570,11 @@ function Campanha() {
                       onClick={() => setMensal(m)}
                       className={`rounded-full py-2.5 transition ${mensal === m ? "bg-cause text-cause-foreground" : "text-muted-foreground hover:text-foreground"}`}
                     >
-                      {m ? "Mensal" : "Uma vez"}
+                      {m ? t("Mensal", "Monthly") : t("Uma vez", "One time")}
                     </button>
                   ))}
                 </div>
-                <p className="mb-2.5 text-left text-xs font-extrabold">Escolhe um valor</p>
+                <p className="mb-2.5 text-left text-xs font-extrabold">{t("Escolhe um valor", "Choose an amount")}</p>
                 <div className="grid grid-cols-2 gap-2.5">
                   {valoresEuros.map((v) => (
                     <button
@@ -599,21 +609,21 @@ function Campanha() {
                       : "border-input bg-card hover:border-cause/50"
                   }`}
                 >
-                  Outro valor
+                  {t("Outro valor", "Other amount")}
                 </button>
                 {usarOutro ? (
                   <label className="mt-3 block text-left text-xs font-bold">
-                    Valor em {moeda === "BRL" ? "reais" : "euros"}
+                    {t("Valor em", "Amount in")} {nomeMoeda[moeda]}
                     <span className="relative mt-1.5 block">
-                      <span className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground">{moeda === "BRL" ? "R$" : "€"}</span>
+                      <span className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground">{simboloMoeda[moeda]}</span>
                       <input
                         inputMode="decimal"
                         autoFocus
                         value={outro}
                         onChange={(e) => setOutro(e.target.value)}
-                        placeholder="0,00"
-                        aria-label={`Valor personalizado do donativo em ${moeda === "BRL" ? "reais" : "euros"}`}
-                        className={`w-full rounded-xl border border-input bg-card py-3 pr-4 ${moeda === "BRL" ? "pl-12" : "pl-8"}`}
+                        placeholder={en ? "0.00" : "0,00"}
+                        aria-label={t(`Valor personalizado do donativo em ${nomeMoeda[moeda]}`, `Custom donation amount in ${nomeMoeda[moeda]}`)}
+                        className={`w-full rounded-xl border border-input bg-card py-3 pr-4 ${moeda === "EUR" ? "pl-8" : moeda === "BRL" ? "pl-12" : "pl-14"}`}
                       />
                     </span>
                   </label>
@@ -627,19 +637,19 @@ function Campanha() {
                     className="mt-0.5 size-4 shrink-0 accent-[var(--cause)]"
                   />
                   <span>
-                    <strong>Adicionar {formatar(eurosNaMoedaCampanha(TAXA_CARTAO, moeda))} para cobrir as taxas do cartão</strong>
-                    <span className="block text-muted-foreground">Assim todo o teu donativo chega à Betty e à sua família.</span>
+                    <strong>{t(`Adicionar ${formatar(eurosNaMoedaCampanha(TAXA_CARTAO, moeda))} para cobrir as taxas do cartão`, `Add ${formatar(eurosNaMoedaCampanha(TAXA_CARTAO, moeda))} to cover card fees`)}</strong>
+                    <span className="block text-muted-foreground">{t("Assim todo o teu donativo chega à Betty e à sua família.", "That way your whole donation reaches Betty and her family.")}</span>
                   </span>
                 </label>
 
                 <label className="mt-5 block text-left text-xs font-extrabold">
-                  Nome (opcional)
+                  {t("Nome (opcional)", "Name (optional)")}
                   <input
                     className="mt-1.5 w-full rounded-xl border border-input bg-card px-4 py-3 text-sm font-normal"
                     autoComplete="name"
                     autoCapitalize="words"
                     enterKeyHint="next"
-                    placeholder="O teu nome"
+                    placeholder={t("O teu nome", "Your name")}
                     value={nome}
                     onChange={(e) => setNome(e.target.value)}
                   />
@@ -652,7 +662,7 @@ function Campanha() {
                 ) : null}
 
                 <p className="mt-5 text-center text-xs font-bold text-cause">
-                  O teu donativo ajuda a Betty a chegar ao tratamento em Barcelona.
+                  {t("O teu donativo ajuda a Betty a chegar ao tratamento em Barcelona.", "Your donation helps Betty get to her treatment in Barcelona.")}
                 </p>
                 <button
                   type="button"
@@ -661,22 +671,24 @@ function Campanha() {
                   className="animate-chamada-doacao mt-2.5 inline-flex w-full items-center justify-center gap-2 rounded-full bg-cause py-4 text-base font-extrabold text-cause-foreground shadow-[var(--shadow-cause)] transition hover:scale-[1.01] hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   <Heart className="size-5 fill-current" aria-hidden="true" />
-                  {!moedaPronta ? "A preparar..." : carregando ? "A processar..." : `Continuar · ${formatar(valorTotal)}${mensal ? "/mês" : ""}`}
+                  {!moedaPronta ? t("A preparar...", "Getting ready...") : carregando ? t("A processar...", "Processing...") : `${t("Continuar", "Continue")} · ${formatar(valorTotal)}${mensal ? t("/mês", "/month") : ""}`}
                 </button>
                 <p className="mt-3 flex items-start justify-center gap-1.5 text-center text-[11px] leading-5 text-muted-foreground">
                   <LockKeyhole className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
                   {moeda === "BRL"
                     ? "Pagamento seguro com Link ou cartão em reais (1 € = R$ 6,00), sem saíres desta página."
-                    : "Pagamento seguro com Link ou cartão em euros, sem saíres desta página."}
+                    : en
+                      ? `Secure payment with Link or card in ${nomeMoeda[moeda]}, without leaving this page.`
+                      : "Pagamento seguro com Link ou cartão em euros, sem saíres desta página."}
                 </p>
               </div>
             )}
 
             <div className="mt-5 border-t border-border pt-5 text-center">
-              <p className="text-xs font-bold">Não podes doar agora? Partilhar também ajuda.</p>
+              <p className="text-xs font-bold">{t("Não podes doar agora? Partilhar também ajuda.", "Can't donate right now? Sharing helps too.")}</p>
               <div className="mt-3 grid grid-cols-2 gap-2.5">
                 <a
-                  href={LINK_WHATSAPP}
+                  href={en ? LINK_WHATSAPP_EN : LINK_WHATSAPP}
                   target="_blank"
                   rel="noreferrer"
                   className="inline-flex items-center justify-center gap-2 rounded-full border border-input px-3 py-2.5 text-xs font-bold transition hover:bg-cause-soft"
@@ -690,104 +702,97 @@ function Campanha() {
                   className="inline-flex items-center justify-center gap-2 rounded-full border border-input px-3 py-2.5 text-xs font-bold transition hover:bg-cause-soft"
                 >
                   {copiado ? <Check className="size-4" /> : <Link2 className="size-4" />}
-                  {copiado ? "Ligação copiada" : "Copiar ligação"}
+                  {copiado ? t("Ligação copiada", "Link copied") : t("Copiar ligação", "Copy link")}
                 </button>
               </div>
               {erroCopia ? (
-                <p className="mt-2 text-xs text-destructive">Não foi possível copiar a ligação. Copia-a diretamente no navegador.</p>
+                <p className="mt-2 text-xs text-destructive">{t("Não foi possível copiar a ligação. Copia-a diretamente no navegador.", "We couldn't copy the link. Please copy it from your browser.")}</p>
               ) : null}
             </div>
           </section>
 
           <section className="py-10 text-center">
-            <h2 className="text-xl font-extrabold">Conhece a menina que podes ajudar</h2>
+            <h2 className="text-xl font-extrabold">{t("Conhece a menina que podes ajudar", "Meet the little girl you can help")}</h2>
             <p className="mt-3 text-sm leading-7 text-muted-foreground">
-              A Betty tem apenas 3 anos. Foi-lhe diagnosticado um neuroblastoma em fase 4 com
-              metástases, que voltou pela segunda vez. Apesar de tudo, continua a sorrir.
+              {t("A Betty tem apenas 3 anos. Foi-lhe diagnosticado um neuroblastoma em fase 4 com metástases, que voltou pela segunda vez. Apesar de tudo, continua a sorrir.", "Betty is only 3. She was diagnosed with stage 4 metastatic neuroblastoma, which has come back for the second time. Despite everything, she keeps smiling.")}
             </p>
             <p className="mt-3 text-sm leading-7 text-muted-foreground">
-              O teu donativo ajuda a família a levá-la ao tratamento em Barcelona que não está
-              disponível no Reino Unido.
+              {t("O teu donativo ajuda a família a levá-la ao tratamento em Barcelona que não está disponível no Reino Unido.", "Your donation helps her family take her to a treatment in Barcelona that isn't available in the UK.")}
             </p>
           </section>
 
           <section className="pb-10 text-center">
-            <h2 className="text-xl font-extrabold">Porque é que a Betty precisa de ir a Barcelona</h2>
+            <h2 className="text-xl font-extrabold">{t("Porque é que a Betty precisa de ir a Barcelona", "Why Betty needs to go to Barcelona")}</h2>
             <p className="mt-3 text-sm leading-7 text-muted-foreground">
-              No Reino Unido, o neuroblastoma em fase 4 da Betty é considerado terminal e as
-              opções locais esgotaram-se. Para uma menina de 3 anos, isso é devastador.
+              {t("No Reino Unido, o neuroblastoma em fase 4 da Betty é considerado terminal e as opções locais esgotaram-se. Para uma menina de 3 anos, isso é devastador.", "In the UK, Betty's stage 4 neuroblastoma is considered terminal and local options have run out. For a 3-year-old girl, that is devastating.")}
             </p>
             <p className="mt-3 text-sm leading-7 text-muted-foreground">
-              Em Barcelona, um hospital oferece um tratamento que não existe no Reino Unido e que
-              tem como objetivo tratar este tipo de cancro. A equipa está pronta para a receber.
-              O único obstáculo é o custo.
+              {t("Em Barcelona, um hospital oferece um tratamento que não existe no Reino Unido e que tem como objetivo tratar este tipo de cancro. A equipa está pronta para a receber. O único obstáculo é o custo.", "In Barcelona, a hospital offers a treatment that doesn't exist in the UK and aims to treat this type of cancer. The team is ready to receive her. The only obstacle is the cost.")}
             </p>
             <blockquote className="mt-7 rounded-2xl border-l-4 border-cause bg-cause-soft p-5 text-left text-sm font-semibold leading-6">
-              “Dá à Betty força para cada dia, conforto nos momentos difíceis e a hipótese de um
-              tratamento que a cure.”
+              {t("“Dá à Betty força para cada dia, conforto nos momentos difíceis e a hipótese de um tratamento que a cure.”", "“Give Betty strength for each day, comfort in the hard moments and the chance of a treatment that heals her.”")}
             </blockquote>
           </section>
 
           <section className="pb-10">
-            <h2 className="text-center text-xl font-extrabold">Como o teu donativo pode ajudar a Betty</h2>
+            <h2 className="text-center text-xl font-extrabold">{t("Como o teu donativo pode ajudar a Betty", "How your donation can help Betty")}</h2>
             <p className="mt-3 text-center text-sm leading-7 text-muted-foreground">
-              Cada contribuição ajuda a família a custear a possibilidade de tratamento em
-              Barcelona e a manter a Betty rodeada de cuidado, conforto e esperança.
+              {t("Cada contribuição ajuda a família a custear a possibilidade de tratamento em Barcelona e a manter a Betty rodeada de cuidado, conforto e esperança.", "Every contribution helps the family pay for the chance of treatment in Barcelona and keep Betty surrounded by care, comfort and hope.")}
             </p>
           </section>
 
           <section className="py-10">
-            <h2 className="text-center text-xl font-extrabold">Ajudar leva um minuto</h2>
+            <h2 className="text-center text-xl font-extrabold">{t("Ajudar leva um minuto", "Helping takes one minute")}</h2>
             <ol className="mt-5 space-y-5">
               <li className="flex gap-3">
                 <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-cause-info text-xs font-extrabold">1</span>
                 <div>
-                  <h3 className="text-sm font-extrabold">Escolhe um valor</h3>
-                  <p className="mt-1 text-xs leading-5 text-muted-foreground">Escolhe um dos valores acima ou escreve o teu.</p>
+                  <h3 className="text-sm font-extrabold">{t("Escolhe um valor", "Choose an amount")}</h3>
+                  <p className="mt-1 text-xs leading-5 text-muted-foreground">{t("Escolhe um dos valores acima ou escreve o teu.", "Pick one of the amounts above or enter your own.")}</p>
                 </div>
               </li>
               <li className="flex gap-3">
                 <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-cause-info text-xs font-extrabold">2</span>
                 <div>
-                  <h3 className="text-sm font-extrabold">Paga com Link</h3>
-                  <p className="mt-1 text-xs leading-5 text-muted-foreground">O pagamento é encriptado e processado pela Stripe nesta página.</p>
+                  <h3 className="text-sm font-extrabold">{t("Paga com Link", "Pay with Link")}</h3>
+                  <p className="mt-1 text-xs leading-5 text-muted-foreground">{t("O pagamento é encriptado e processado pela Stripe nesta página.", "Payment is encrypted and processed by Stripe right on this page.")}</p>
                 </div>
               </li>
               <li className="flex gap-3">
                 <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-cause-info text-xs font-extrabold">3</span>
                 <div>
-                  <h3 className="text-sm font-extrabold">Partilha a ligação</h3>
-                  <p className="mt-1 text-xs leading-5 text-muted-foreground">Uma mensagem pode ajudar a história da Betty a chegar a mais pessoas.</p>
+                  <h3 className="text-sm font-extrabold">{t("Partilha a ligação", "Share the link")}</h3>
+                  <p className="mt-1 text-xs leading-5 text-muted-foreground">{t("Uma mensagem pode ajudar a história da Betty a chegar a mais pessoas.", "One message can help Betty's story reach more people.")}</p>
                 </div>
               </li>
             </ol>
           </section>
 
           <section>
-            <h2 className="border-b border-border pb-3 text-left text-xl font-extrabold">Perguntas frequentes</h2>
+            <h2 className="border-b border-border pb-3 text-left text-xl font-extrabold">{t("Perguntas frequentes", "Frequently asked questions")}</h2>
             <Accordion type="single" collapsible>
               <AccordionItem value="destination">
-                <AccordionTrigger className="font-bold hover:no-underline">Para onde vai o meu dinheiro?</AccordionTrigger>
+                <AccordionTrigger className="font-bold hover:no-underline">{t("Para onde vai o meu dinheiro?", "Where does my money go?")}</AccordionTrigger>
                 <AccordionContent className="leading-6 text-muted-foreground">
-                  O teu donativo destina-se a apoiar a possibilidade de tratamento da Betty em Barcelona e os cuidados de que ela precisa.
+                  {t("O teu donativo destina-se a apoiar a possibilidade de tratamento da Betty em Barcelona e os cuidados de que ela precisa.", "Your donation supports Betty's chance of treatment in Barcelona and the care she needs.")}
                 </AccordionContent>
               </AccordionItem>
               <AccordionItem value="security">
-                <AccordionTrigger className="font-bold hover:no-underline">É seguro doar?</AccordionTrigger>
+                <AccordionTrigger className="font-bold hover:no-underline">{t("É seguro doar?", "Is it safe to donate?")}</AccordionTrigger>
                 <AccordionContent className="leading-6 text-muted-foreground">
-                  Sim. Os pagamentos são encriptados e processados com segurança pela Stripe, sem te enviarmos para outra página de pagamento.
+                  {t("Sim. Os pagamentos são encriptados e processados com segurança pela Stripe, sem te enviarmos para outra página de pagamento.", "Yes. Payments are encrypted and securely processed by Stripe, without sending you to another payment page.")}
                 </AccordionContent>
               </AccordionItem>
               <AccordionItem value="purchase">
-                <AccordionTrigger className="font-bold hover:no-underline">Isto é uma compra?</AccordionTrigger>
+                <AccordionTrigger className="font-bold hover:no-underline">{t("Isto é uma compra?", "Is this a purchase?")}</AccordionTrigger>
                 <AccordionContent className="leading-6 text-muted-foreground">
-                  Não. Este é um donativo voluntário e não dá acesso a nenhum produto digital.
+                  {t("Não. Este é um donativo voluntário e não dá acesso a nenhum produto digital.", "No. This is a voluntary donation and does not give access to any digital product.")}
                 </AccordionContent>
               </AccordionItem>
               <AccordionItem value="sharing">
-                <AccordionTrigger className="font-bold hover:no-underline">Agora não posso doar. Posso ajudar de outra forma?</AccordionTrigger>
+                <AccordionTrigger className="font-bold hover:no-underline">{t("Agora não posso doar. Posso ajudar de outra forma?", "I can't donate right now. Can I help another way?")}</AccordionTrigger>
                 <AccordionContent className="leading-6 text-muted-foreground">
-                  Sim. Partilhar esta página com amigos e familiares é outra forma importante de ajudar a história da Betty a chegar a mais pessoas.
+                  {t("Sim. Partilhar esta página com amigos e familiares é outra forma importante de ajudar a história da Betty a chegar a mais pessoas.", "Yes. Sharing this page with friends and family is another important way to help Betty's story reach more people.")}
                 </AccordionContent>
               </AccordionItem>
             </Accordion>
@@ -797,14 +802,14 @@ function Campanha() {
         <section className="bg-cause-info px-5 py-12 text-center">
           <Heart className="mx-auto size-7 fill-cause text-cause" aria-hidden="true" />
           <h2 className="mx-auto mt-4 max-w-sm text-3xl font-extrabold leading-tight">
-            A tua bondade pode ajudar a Betty hoje.
+            {t("A tua bondade pode ajudar a Betty hoje.", "Your kindness can help Betty today.")}
           </h2>
           <a
             href="#donation-card"
             className="mt-6 inline-flex items-center justify-center gap-2 rounded-full bg-cause px-7 py-3.5 font-extrabold text-cause-foreground shadow-md transition hover:opacity-90"
           >
             <Heart className="size-5 fill-current" aria-hidden="true" />
-            Doar com carinho
+            {t("Doar com carinho", "Donate with love")}
           </a>
         </section>
       </main>
@@ -815,12 +820,12 @@ function Campanha() {
             <Heart className="size-6 fill-cause text-cause" aria-hidden="true" />
           </div>
           <DialogTitle className="mt-4 text-xl font-extrabold tracking-tight">
-            Espera um momento...
+            {t("Espera um momento...", "Wait a moment...")}
           </DialogTitle>
           <DialogDescription className="mt-2 text-sm leading-6">
-            <span className="block">Não podes dar muito? Não faz mal.</span>
+            <span className="block">{t("Não podes dar muito? Não faz mal.", "Can't give much? That's okay.")}</span>
             <strong className="mt-1 block font-semibold text-foreground">
-              Qualquer valor ajuda a Betty a aproximar-se do tratamento.
+              {t("Qualquer valor ajuda a Betty a aproximar-se do tratamento.", "Any amount brings Betty closer to treatment.")}
             </strong>
           </DialogDescription>
           <DialogClose asChild>
@@ -829,11 +834,11 @@ function Campanha() {
               className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-full bg-cause px-5 py-3.5 text-sm font-extrabold text-cause-foreground shadow-md transition hover:opacity-90"
             >
               <Heart className="size-4 fill-current" aria-hidden="true" />
-              Doa o que puderes
+              {t("Doa o que puderes", "Give what you can")}
             </a>
           </DialogClose>
           <DialogClose className="mx-auto mt-4 text-xs text-muted-foreground underline underline-offset-4 transition hover:text-foreground">
-            Não, obrigado
+            {t("Não, obrigado", "No, thanks")}
           </DialogClose>
         </DialogContent>
       </Dialog>
@@ -841,10 +846,10 @@ function Campanha() {
       <footer className="px-5 py-8 text-center">
         <div className="mx-auto flex max-w-md items-center justify-center gap-2 text-xs font-bold">
           <ShieldCheck className="size-4 text-cause" aria-hidden="true" />
-          Donativos voluntários para apoiar o tratamento da Betty
+          {t("Donativos voluntários para apoiar o tratamento da Betty", "Voluntary donations to support Betty's treatment")}
         </div>
         <p className="mx-auto mt-2 max-w-sm text-[11px] leading-5 text-muted-foreground">
-          Pagamentos seguros, processados pela Stripe em euros. Este donativo é independente de qualquer compra de produtos.
+          {t("Pagamentos seguros, processados pela Stripe em euros. Este donativo é independente de qualquer compra de produtos.", "Secure payments processed by Stripe. This donation is separate from any product purchase.")}
         </p>
         <div className="mt-5 flex items-center justify-center gap-4 text-muted-foreground" aria-hidden="true">
           <Activity className="size-4" />

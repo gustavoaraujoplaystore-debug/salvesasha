@@ -6,14 +6,29 @@ export function euroCentavosParaRealCentavos(valorCentavos: number) {
   return Math.round(valorCentavos * EUR_PARA_BRL);
 }
 
-export type MoedaCampanha = "EUR" | "BRL";
+export const MOEDAS_CAMPANHA = ["EUR", "BRL", "USD", "CAD"] as const;
+export type MoedaCampanha = (typeof MOEDAS_CAMPANHA)[number];
+
+/** Taxas fixas a partir do euro, usadas para apresentar e cobrar o mesmo valor. */
+export const TAXAS_DO_EURO: Record<MoedaCampanha, number> = { EUR: 1, BRL: EUR_PARA_BRL, USD: 1.15, CAD: 1.6 };
+
+export const LOCALE_MOEDA: Record<MoedaCampanha, string> = { EUR: "pt-PT", BRL: "pt-BR", USD: "en-US", CAD: "en-US" };
+
+export function eMoedaCampanha(valor: unknown): valor is MoedaCampanha {
+  return typeof valor === "string" && (MOEDAS_CAMPANHA as readonly string[]).includes(valor);
+}
+
+/** Estados Unidos e Canadá veem as campanhas em inglês. */
+export function idiomaDaMoeda(moeda: MoedaCampanha): "pt-PT" | "en" {
+  return moeda === "USD" || moeda === "CAD" ? "en" : "pt-PT";
+}
 
 export function eurosNaMoedaCampanha(valorEuros: number, moeda: MoedaCampanha) {
-  return moeda === "BRL" ? valorEuros * EUR_PARA_BRL : valorEuros;
+  return valorEuros * TAXAS_DO_EURO[moeda];
 }
 
 export function formatarMoedaCampanha(valor: number, moeda: MoedaCampanha) {
-  return valor.toLocaleString(moeda === "BRL" ? "pt-BR" : "pt-PT", {
+  return valor.toLocaleString(LOCALE_MOEDA[moeda], {
     style: "currency",
     currency: moeda,
   });
@@ -25,7 +40,7 @@ export function formatarCentavosCampanha(valorCentavos: number, moeda: MoedaCamp
 
 /** Aceita os formatos usados em Portugal e no Brasil, incluindo separador de milhar. */
 export function interpretarValorMonetario(valor: string) {
-  let normalizado = valor.trim().replaceAll(/\s/g, "").replaceAll("€", "").replaceAll(/r\$/gi, "");
+  let normalizado = valor.trim().replaceAll(/\s/g, "").replaceAll("€", "").replaceAll(/(r|us|ca|c)?\$/gi, "");
   if (!normalizado) return 0;
   const ultimaVirgula = normalizado.lastIndexOf(",");
   const ultimoPonto = normalizado.lastIndexOf(".");

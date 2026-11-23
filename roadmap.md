@@ -51,3 +51,4 @@
 - [x] Usar valores redondos de 15/25/50/100 em USD e CAD na Betty e na Scarlett, mantendo a taxa convertida.
 - [x] Corrigir os textos que ainda ficam em português nas versões em inglês da Betty e da Scarlett.
 - [x] Auditar e corrigir o idioma nas novas tentativas e no regresso do pagamento das campanhas.
+- [x] Ativar Pix pela Stripe somente no Brasil nas campanhas Betty e Scarlett, sem alterar mensalidades nem outros países.

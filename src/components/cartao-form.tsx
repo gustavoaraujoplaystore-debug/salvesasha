@@ -23,6 +23,7 @@ type Props = {
   pagamentoRapidoDestacado?: boolean;
   somenteLink?: boolean;
   mostrarCarteiras?: boolean;
+  permitirPix?: boolean;
   onPago: (pedidoId: string) => void;
   onVoltar: () => void;
 };
@@ -67,7 +68,7 @@ export function CartaoForm(props: Props) {
   );
 }
 
-function FormularioInterno({ totalCentavos, email, pedidoId, onPago, onVoltar, lang, valorFormatado, variant, pagamentoRapidoDestacado = false, somenteLink = false, mostrarCarteiras = false }: Props) {
+function FormularioInterno({ totalCentavos, email, pedidoId, onPago, onVoltar, lang, valorFormatado, variant, pagamentoRapidoDestacado = false, somenteLink = false, mostrarCarteiras = false, permitirPix = false }: Props) {
   const en = lang === "en";
   const ptPT = lang === "pt-PT";
   const valor = valorFormatado ?? brl(totalCentavos / 100);
@@ -202,7 +203,7 @@ function FormularioInterno({ totalCentavos, email, pedidoId, onPago, onVoltar, l
         <div className="flex items-center gap-3 text-xs text-muted-foreground">
           <span className="h-px flex-1 bg-border" />
           {somenteLink
-            ? en ? "or pay with Link" : ptPT ? "ou paga com Link" : "ou pague com Link"
+            ? permitirPix ? "ou paga com Link ou Pix" : en ? "or pay with Link" : ptPT ? "ou paga com Link" : "ou pague com Link"
             : en ? "or pay with card" : ptPT ? "ou paga com cartão" : "ou pague com cartão"}
           <span className="h-px flex-1 bg-border" />
         </div>

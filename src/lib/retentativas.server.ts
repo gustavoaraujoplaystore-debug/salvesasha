@@ -1,5 +1,6 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { dadosCartaoReutilizavel, valoresRetentativa } from "./retentativas.utils";
+import { metodosPagamentoCampanha } from "./moedas";
 
 const NOME_PRODUTO_STRIPE = "21 Dias com Deus";
 const SETE_DIAS_MS = 7 * 24 * 60 * 60 * 1000;
@@ -172,6 +173,7 @@ async function prepararIntent(pedido: PedidoRetentativa) {
   if (pedido.metodo !== "stripe") throw new Error("Este pedido não permite pagamento pela Stripe.");
   const { stripe, publishableKey } = await obterStripe();
   const valores = valoresPedido(pedido);
+  const metodosPagamento: ("card" | "pix")[] = pedido.produto === "doacao" ? metodosPagamentoCampanha(valores.moedaCobranca) : ["card"];
   let intent = pedido.provider_payment_id?.startsWith("pi_")
     ? await stripe.paymentIntents.retrieve(pedido.provider_payment_id)
     : null;
@@ -198,6 +200,7 @@ async function prepararIntent(pedido: PedidoRetentativa) {
       {
         amount: valores.totalCobrancaCentavos,
         currency: valores.moedaCobranca.toLowerCase(),
+        payment_method_types: metodosPagamento,
         description: NOME_PRODUTO_STRIPE,
         metadata,
         ...(recibo ? { receipt_email: recibo } : {}),
@@ -209,8 +212,8 @@ async function prepararIntent(pedido: PedidoRetentativa) {
       {
         amount: valores.totalCobrancaCentavos,
         currency: valores.moedaCobranca.toLowerCase(),
+        payment_method_types: metodosPagamento,
         description: NOME_PRODUTO_STRIPE,
-        payment_method_types: ["card"],
         metadata,
         ...(recibo ? { receipt_email: recibo } : {}),
       },

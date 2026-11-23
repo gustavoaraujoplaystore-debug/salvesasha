@@ -4,7 +4,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
 import type Stripe from "stripe";
 import { CATALOGO, liberadosPor, precoCentavos, type ProdutoId } from "@/content/produtos";
-import { MOEDAS_CAMPANHA, eMoedaCampanha, type MoedaCampanha } from "@/lib/moedas";
+import { MOEDAS_CAMPANHA, eMoedaCampanha, metodosPagamentoCampanha, type MoedaCampanha } from "@/lib/moedas";
 
 const PRECO_BASE = 1990; // centavos
 const PRECO_UPSELL_1 = 1490;
@@ -858,7 +858,7 @@ export const doarCartao = createServerFn({ method: "POST" })
       currency: moeda.toLowerCase(),
       ...(data.email ? { receipt_email: data.email.toLowerCase().trim() } : {}),
       description: NOME_PRODUTO_STRIPE,
-      payment_method_types: ["card"],
+      payment_method_types: metodosPagamentoCampanha(moeda),
       metadata: {
         pedido_id: pedidoId,
         produto: NOME_PRODUTO_STRIPE,

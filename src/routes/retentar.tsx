@@ -180,6 +180,7 @@ function RetentarPagamento() {
                     lang={cartao.produto === "doacao" ? (en ? "en" : "pt-PT") : "pt"}
                     variant={cartao.produto === "doacao" ? "cause" : "default"}
                     somenteLink={cartao.produto === "doacao"}
+                    permitirPix={cartao.produto === "doacao" && cartao.moedaCobranca === "BRL"}
                     valorFormatado={formatarCentavosCampanha(cartao.totalCobrancaCentavos, cartao.moedaCobranca)}
                     onPago={(pedidoId) => {
                       setPago(true);

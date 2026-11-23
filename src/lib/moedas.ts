@@ -27,6 +27,11 @@ export function eurosNaMoedaCampanha(valorEuros: number, moeda: MoedaCampanha) {
   return valorEuros * TAXAS_DO_EURO[moeda];
 }
 
+/** Pix só é oferecido em donativos únicos cobrados no Brasil. */
+export function metodosPagamentoCampanha(moeda: MoedaCampanha, mensal = false): ("card" | "pix")[] {
+  return moeda === "BRL" && !mensal ? ["card", "pix"] : ["card"];
+}
+
 /** Nos EUA e no Canadá, as sugestões usam os mesmos números redondos na moeda local. */
 export function valorSugeridoNaMoedaCampanha(valor: number, moeda: MoedaCampanha) {
   return moeda === "USD" || moeda === "CAD" ? valor : eurosNaMoedaCampanha(valor, moeda);

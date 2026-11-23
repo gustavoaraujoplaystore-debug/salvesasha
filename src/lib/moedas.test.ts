@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { euroCentavosParaRealCentavos, eurosNaMoedaCampanha, formatarCentavosCampanha, interpretarValorMonetario, valorSugeridoNaMoedaCampanha } from "./moedas";
+import { euroCentavosParaRealCentavos, eurosNaMoedaCampanha, formatarCentavosCampanha, interpretarValorMonetario, metodosPagamentoCampanha, valorSugeridoNaMoedaCampanha } from "./moedas";
 
 test("29,99 euros são cobrados como 179,94 reais", () => {
   assert.equal(euroCentavosParaRealCentavos(2999), 17994);
@@ -41,4 +41,12 @@ test("USD e CAD usam inglês", () => {
   assert.equal(idiomaDaMoeda("USD"), "en");
   assert.equal(idiomaDaMoeda("CAD"), "en");
   assert.equal(idiomaDaMoeda("EUR"), "pt-PT");
+});
+
+test("Pix só é disponibilizado em donativos únicos no Brasil", () => {
+  assert.deepEqual(metodosPagamentoCampanha("BRL"), ["card", "pix"]);
+  assert.deepEqual(metodosPagamentoCampanha("BRL", true), ["card"]);
+  assert.deepEqual(metodosPagamentoCampanha("EUR"), ["card"]);
+  assert.deepEqual(metodosPagamentoCampanha("USD"), ["card"]);
+  assert.deepEqual(metodosPagamentoCampanha("CAD"), ["card"]);
 });

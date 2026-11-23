@@ -556,6 +556,7 @@ function Campanha() {
                   variant="cause"
                   somenteLink
                   mostrarCarteiras
+                  permitirPix={moeda === "BRL" && !mensal}
                   valorFormatado={formatarCentavosCampanha(cartao.totalCentavos, cartao.moeda)}
                   onPago={(pedidoId) => {
                     pagamentoConcluidoRef.current = true;
@@ -685,7 +686,7 @@ function Campanha() {
                 <p className="mt-3 flex items-start justify-center gap-1.5 text-center text-[11px] leading-5 text-muted-foreground">
                   <LockKeyhole className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
                   {moeda === "BRL"
-                    ? "Pagamento seguro com Link ou cartão em reais (1 € = R$ 6,00), sem saíres desta página."
+                    ? "Pagamento seguro com Pix, Link ou cartão em reais (1 € = R$ 6,00), sem saíres desta página."
                     : en
                       ? `Secure payment with Link or card in ${nomeMoeda[moeda]}, without leaving this page.`
                       : "Pagamento seguro com Link ou cartão em euros, sem saíres desta página."}
@@ -763,7 +764,7 @@ function Campanha() {
               <li className="flex gap-3">
                 <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-cause-info text-xs font-extrabold">2</span>
                 <div>
-                  <h3 className="text-sm font-extrabold">{t("Paga com Link", "Pay with Link")}</h3>
+                  <h3 className="text-sm font-extrabold">{moeda === "BRL" ? "Paga com Pix, Link ou cartão" : t("Paga com Link", "Pay with Link")}</h3>
                   <p className="mt-1 text-xs leading-5 text-muted-foreground">{t("O pagamento é encriptado e processado pela Stripe nesta página.", "Payment is encrypted and processed by Stripe right on this page.")}</p>
                 </div>
               </li>
@@ -789,7 +790,9 @@ function Campanha() {
               <AccordionItem value="security">
                 <AccordionTrigger className="font-bold hover:no-underline">{t("É seguro doar?", "Is it safe to donate?")}</AccordionTrigger>
                 <AccordionContent className="leading-6 text-muted-foreground">
-                  {t("Sim. Os pagamentos são encriptados e processados com segurança pela Stripe, sem te enviarmos para outra página de pagamento.", "Yes. Payments are encrypted and securely processed by Stripe, without sending you to another payment page.")}
+                  {moeda === "BRL"
+                    ? "Sim. Os pagamentos por Pix, Link ou cartão são encriptados e processados com segurança pela Stripe. No Pix, o QR Code oficial é apresentado pela Stripe."
+                    : t("Sim. Os pagamentos são encriptados e processados com segurança pela Stripe, sem te enviarmos para outra página de pagamento.", "Yes. Payments are encrypted and securely processed by Stripe, without sending you to another payment page.")}
                 </AccordionContent>
               </AccordionItem>
               <AccordionItem value="purchase">

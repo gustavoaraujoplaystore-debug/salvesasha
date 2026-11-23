@@ -264,17 +264,26 @@ export const consultarStatusPedido = createServerFn({ method: "POST" })
     const supabaseAdmin = await carregarSupabaseAdmin();
     const { data: pedido } = await supabaseAdmin
       .from("pedidos")
-      .select("id, status, email")
+      .select("id, status, produto, total, itens, raw_payload, utm_campaign")
       .eq("id", data.pedidoId)
       .maybeSingle();
-    if (pedido?.status === "pending") {
+    if (!pedido) return { status: "unknown" as const };
+    const payload = pedido.raw_payload as { moeda_cobranca?: unknown; campanha?: unknown } | null;
+    const moedaBruta = payload?.moeda_cobranca ?? pedido.itens?.[0];
+    const detalhes = {
+      produto: pedido.produto,
+      total: pedido.total,
+      campanha: typeof payload?.campanha === "string" ? payload.campanha : pedido.utm_campaign,
+      ...(eMoedaCampanha(moedaBruta) ? { moeda: moedaBruta } : {}),
+    };
+    if (pedido.status === "pending") {
       try {
-        return { status: await sincronizarPedidoStripePorId(data.pedidoId) };
+        return { status: await sincronizarPedidoStripePorId(data.pedidoId), ...detalhes };
       } catch {
-        return { status: pedido.status };
+        return { status: pedido.status, ...detalhes };
       }
     }
-    return { status: pedido?.status ?? "unknown" };
+    return { status: pedido.status, ...detalhes };
   });
 
 export const criarCheckoutStripe = createServerFn({ method: "POST" })
@@ -752,7 +761,7 @@ async function criarPedidoDoacao(
       produto: "doacao",
       // A moeda e o total guardados são exatamente os apresentados e cobrados.
       itens: [moeda.toLowerCase()],
-      raw_payload: { moeda_cobranca: moeda, mensal: data.mensal },
+      raw_payload: { moeda_cobranca: moeda, mensal: data.mensal, campanha: data.campanha },
       idempotency_key: chave,
       upsell: null,
       preco_principal: 0,

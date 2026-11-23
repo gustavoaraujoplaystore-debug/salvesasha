@@ -2,10 +2,13 @@ import { createFileRoute, Link, useSearch } from "@tanstack/react-router";
 import { z } from "zod";
 import { dispararPurchase } from "@/lib/purchase-track";
 import { useEffect, useState } from "react";
+import { LockKeyhole } from "lucide-react";
 import { SiteFooter, SiteHeader } from "@/components/site-chrome";
 import { Complementos } from "@/components/complementos";
+import { DoacaoAgradecimento } from "@/components/doacao-agradecimento";
 import { supabase } from "@/integrations/supabase/client";
 import { consultarStatusPedido } from "@/lib/pagamentos.functions";
+import { formatarCentavosCampanha, idiomaDaMoeda, type MoedaCampanha } from "@/lib/moedas";
 
 export const Route = createFileRoute("/obrigado")({
   head: () => ({
@@ -22,10 +25,77 @@ export const Route = createFileRoute("/obrigado")({
 });
 
 type StatusPedido = "verificando" | "pago" | "pendente" | "desconhecido";
+type ResultadoPedido = {
+  produto?: string;
+  total?: number;
+  moeda?: MoedaCampanha;
+  campanha?: string | null;
+};
+
+function RetornoDoacao({ resultado, status, onVerificar }: { resultado: ResultadoPedido; status: StatusPedido; onVerificar: () => void }) {
+  const moeda = resultado.moeda ?? "EUR";
+  const en = idiomaDaMoeda(moeda) === "en";
+  const betty = resultado.campanha === "betty" || resultado.campanha === "doacao-betty";
+  const nome = betty ? "Betty" : "Scarlett";
+  const rota = betty ? "/donate2" : "/donate";
+  const link = `https://www.21diascomdeus.life${rota}`;
+  const t = (pt: string, ingles: string) => (en ? ingles : pt);
+
+  useEffect(() => {
+    const idiomaAnterior = document.documentElement.lang;
+    const titulo = en ? "Donation confirmation — 21 Dias com Deus" : "Confirmação do donativo — 21 Dias com Deus";
+    const descricao = en ? "Check your donation confirmation and return to the campaign." : "Consulta a confirmação do donativo e volta à campanha.";
+    document.documentElement.lang = en ? "en" : "pt-PT";
+    document.title = titulo;
+    document.querySelector('meta[name="description"]')?.setAttribute("content", descricao);
+    document.querySelector('meta[property="og:title"]')?.setAttribute("content", titulo);
+    document.querySelector('meta[property="og:description"]')?.setAttribute("content", descricao);
+    return () => {
+      document.documentElement.lang = idiomaAnterior;
+    };
+  }, [en]);
+
+  return (
+    <div className="donation-page min-h-screen bg-card">
+      <main className="mx-auto max-w-md px-4 py-10">
+        {status === "pago" ? (
+          <DoacaoAgradecimento
+            lang={en ? "en" : "pt-PT"}
+            campanha={betty ? t("a Betty e à sua família", "Betty and her family") : t("a Scarlett", "Scarlett")}
+            valorFormatado={formatarCentavosCampanha(resultado.total ?? 0, moeda)}
+            linkWhatsApp={`https://wa.me/?text=${encodeURIComponent(en ? `See ${nome}'s story and help if you can: ${link}` : `Vê a história da ${nome} e ajuda se puderes: ${link}`)}`}
+            onVoltar={() => window.location.assign(rota)}
+          />
+        ) : (
+          <div className="card-soft p-6 text-center">
+            <LockKeyhole className="mx-auto size-10 text-cause" aria-hidden="true" />
+            <h1 className="mt-4 text-2xl font-extrabold">
+              {status === "verificando" ? t("A confirmar o pagamento…", "Confirming your payment…") : t("Pagamento ainda não confirmado", "Payment not confirmed yet")}
+            </h1>
+            <p className="mt-3 text-sm leading-6 text-muted-foreground">
+              {status === "verificando"
+                ? t("Estamos a consultar a confirmação. Não faças outro pagamento.", "We're checking the confirmation. Please don't make another payment.")
+                : t("Se já concluíste o pagamento, aguarda alguns instantes e verifica novamente. Não tentes pagar outra vez.", "If you've completed the payment, wait a few moments and check again. Please don't try to pay again.")}
+            </p>
+            {status !== "verificando" ? (
+              <button type="button" onClick={onVerificar} className="mt-6 rounded-full bg-cause px-7 py-3.5 font-semibold text-cause-foreground">
+                {t("Verificar novamente", "Check again")}
+              </button>
+            ) : null}
+          </div>
+        )}
+      </main>
+      <footer className="px-5 pb-8 text-center text-xs text-muted-foreground">
+        {t("Pagamento seguro processado pela Stripe.", "Secure payment processed by Stripe.")}
+      </footer>
+    </div>
+  );
+}
 
 function Obrigado() {
   const [autenticado, setAutenticado] = useState<boolean | null>(null);
   const [status, setStatus] = useState<StatusPedido>("verificando");
+  const [resultado, setResultado] = useState<ResultadoPedido | null>(null);
   const [verificacao, setVerificacao] = useState(0);
   const { pedido, concluido } = useSearch({ from: "/obrigado" });
 
@@ -40,10 +110,12 @@ function Obrigado() {
       return;
     }
     setStatus("verificando");
+    setResultado(null);
     consultarStatusPedido({ data: { pedidoId: pedido } })
-      .then((resultado) => {
+      .then((resposta) => {
         if (!ativo) return;
-        setStatus(resultado.status === "paid" ? "pago" : "pendente");
+        setResultado("produto" in resposta ? resposta : {});
+        setStatus(resposta.status === "paid" ? "pago" : "pendente");
       })
       .catch(() => {
         if (ativo) setStatus("desconhecido");
@@ -58,6 +130,10 @@ function Obrigado() {
     if (!pedido || status !== "pago") return;
     void dispararPurchase(pedido);
   }, [pedido, status]);
+
+  if (resultado?.produto === "doacao") {
+    return <RetornoDoacao resultado={resultado} status={status} onVerificar={() => setVerificacao((valor) => valor + 1)} />;
+  }
 
   const pago = status === "pago";
   const titulo = pago

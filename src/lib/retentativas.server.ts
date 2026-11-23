@@ -158,7 +158,7 @@ export async function gerarLinkRetentativa(pedidoId: string) {
 export async function obterResumoRetentativa(token: string) {
   const pedidoId = await validarToken(token);
   const pedido = await buscarPedido(pedidoId);
-  if (pedido.status === "paid") return { status: "pago" as const, pedidoId: pedido.id };
+  if (pedido.status === "paid") return { status: "pago" as const, pedidoId: pedido.id, produto: pedido.produto, ...valoresPedido(pedido) };
   if (pedido.status !== "pending") throw new Error("Este pedido não permite nova tentativa.");
   return {
     status: "pendente" as const,
@@ -176,7 +176,7 @@ async function prepararIntent(pedido: PedidoRetentativa) {
     ? await stripe.paymentIntents.retrieve(pedido.provider_payment_id)
     : null;
 
-  if (intent?.status === "succeeded") return { tipo: "pago" as const, pedidoId: pedido.id };
+  if (intent?.status === "succeeded") return { tipo: "pago" as const, pedidoId: pedido.id, produto: pedido.produto, ...valoresPedido(pedido) };
   if (intent && ["processing", "requires_capture"].includes(intent.status)) {
     throw new Error("Já existe um pagamento em processamento para este pedido.");
   }
@@ -241,7 +241,7 @@ async function prepararIntent(pedido: PedidoRetentativa) {
 export async function prepararRetentativaPorToken(token: string) {
   const pedidoId = await validarToken(token);
   const pedido = await buscarPedido(pedidoId);
-  if (pedido.status === "paid") return { tipo: "pago" as const, pedidoId: pedido.id };
+  if (pedido.status === "paid") return { tipo: "pago" as const, pedidoId: pedido.id, produto: pedido.produto, ...valoresPedido(pedido) };
   if (pedido.status !== "pending") throw new Error("Este pedido não permite nova tentativa.");
   return prepararIntent(pedido);
 }

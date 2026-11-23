@@ -47,3 +47,4 @@
 - [x] Testar os fluxos sem concluir uma cobrança real em euros.
 - [ ] Testar uma aprovação real em EUR; depende de uma cobrança com cartão real.
 - [x] Rever todos os fluxos para garantir moeda correta, confirmação e ausência de duplicação.
+- [ ] Adicionar MB Way aos donativos únicos em EUR da Betty e da Scarlett; bloqueado porque a conta Stripe atual é do Brasil e a Stripe não a lista como elegível. Requer uma conta Stripe num país elegível, como Portugal.

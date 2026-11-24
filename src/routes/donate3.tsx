@@ -544,7 +544,7 @@ function Campanha() {
                 </div>
                 <label className="flex cursor-pointer items-center gap-2 text-sm">
                   <input type="checkbox" checked={cobrirTaxas} onChange={(e) => setCobrirTaxas(e.target.checked)} className="size-4 accent-[var(--sh-plum)]" />
-                  {t(`Adicionar 8% (${formatarCentavosCampanha(taxaCentavos, moeda)}) para cobrir as taxas`, `Add 8% (${formatarCentavosCampanha(taxaCentavos, moeda)}) to cover fees`)}
+                  {t(`Adicionar ${formatarCentavosCampanha(taxaCentavos, moeda)} para cobrir a taxa`, `Add ${formatarCentavosCampanha(taxaCentavos, moeda)} to cover the fee`)}
                 </label>
               </div>
               <div className="mt-4 grid grid-cols-2 gap-2.5">

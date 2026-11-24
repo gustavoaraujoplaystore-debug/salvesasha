@@ -54,3 +54,4 @@
 - [x] Ativar Pix pela Stripe somente no Brasil nas campanhas Betty e Scarlett, sem alterar mensalidades nem outros países.
 - [x] Criar /donate3 (Shamila) com o visual das referências e o mesmo pagamento.
 - [ ] Trocar as fotos da Shamila pelas originais; aguardando os ficheiros.
+- [x] Substituir a imagem do terço no topo de `/donate3` pelo vídeo VSL enviado.

@@ -25,7 +25,8 @@ import {
 } from "@/components/ui/dialog";
 import shamilaCartaz from "@/assets/shamila-cartaz.jpg.asset.json";
 import shamilaMae from "@/assets/shamila-mae.jpg.asset.json";
-import shamilaOracao from "@/assets/shamila-oracao.jpg.asset.json";
+import shamilaVsl from "@/assets/shamila-vsl.mp4.asset.json";
+import shamilaVslPoster from "@/assets/shamila-vsl-poster.jpg.asset.json";
 
 const titulo = "Ajuda a aliviar a dor da Shamila";
 const descricao =
@@ -393,7 +394,17 @@ function Campanha() {
             </a>
             <span className="text-sm text-muted-foreground">{t("Pagamento seguro, sem saíres da página", "Secure payment, without leaving the page")}</span>
           </div>
-          <img src={shamilaOracao.url} alt={t("Mãos em oração com um terço.", "Hands in prayer holding a rosary.")} className="mx-auto mt-6 w-full max-w-sm object-cover" />
+          <video
+            src={shamilaVsl.url}
+            poster={shamilaVslPoster.url}
+            controls
+            playsInline
+            preload="metadata"
+            aria-label={t("Vídeo de apresentação da campanha da Shamila", "Shamila's campaign video")}
+            className="mx-auto mt-6 w-full max-w-sm bg-card"
+          >
+            {t("O teu navegador não consegue reproduzir este vídeo.", "Your browser cannot play this video.")}
+          </video>
         </section>
 
         <section className="mx-auto max-w-2xl px-5 pb-12">

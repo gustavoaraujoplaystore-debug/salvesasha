@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import useEmblaCarousel from "embla-carousel-react";
-import { ArrowLeft, ArrowRight, ArrowUpRight, Check, ChevronDown, Link2, LockKeyhole, MessageCircle, MessageSquareText } from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowUpRight, Check, ChevronDown, Link2, LockKeyhole, MessageCircle, MessageSquareText, Play } from "lucide-react";
 import { detectarMoedaCampanha, doarCartao } from "@/lib/pagamentos.functions";
 import { CartaoForm } from "@/components/cartao-form";
 import { DoacaoAgradecimento } from "@/components/doacao-agradecimento";
@@ -102,6 +102,8 @@ function Campanha() {
   const [copiado, setCopiado] = useState(false);
   const [erroCopia, setErroCopia] = useState(false);
   const [fotoAtual, setFotoAtual] = useState(0);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const [videoIniciado, setVideoIniciado] = useState(false);
   const [, setFundoAnterior] = useState(0);
   const fotoAtualRef = useRef(0);
   const [lembreteAberto, setLembreteAberto] = useState(false);
@@ -127,6 +129,15 @@ function Campanha() {
   const chaveExtraRef = useRef<string | null>(null);
   const lembretesMostradosRef = useRef({ inatividade: false, abandono: false });
   const pagamentoConcluidoRef = useRef(false);
+  const iniciarVideo = useCallback(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    video.muted = false;
+    video.play().catch(() => {
+      video.muted = true;
+      video.play().catch(() => {});
+    });
+  }, []);
   const [galeriaRef, galeriaApi] = useEmblaCarousel({
     align: "start",
     containScroll: "trimSnaps",
@@ -394,19 +405,39 @@ function Campanha() {
             </a>
             <span className="text-sm text-muted-foreground">{t("Pagamento seguro, sem saíres da página", "Secure payment, without leaving the page")}</span>
           </div>
-          <video
-            src={shamilaVsl.url}
-            poster={shamilaVslPoster.url}
-            controls
-            autoPlay
-            muted
-            playsInline
-            preload="metadata"
-            aria-label={t("Vídeo de apresentação da campanha da Shamila", "Shamila's campaign video")}
-            className="mx-auto mt-6 w-full max-w-sm bg-card"
-          >
-            {t("O teu navegador não consegue reproduzir este vídeo.", "Your browser cannot play this video.")}
-          </video>
+          <div className="relative mx-auto mt-6 w-full max-w-sm">
+            <video
+              ref={videoRef}
+              src={shamilaVsl.url}
+              poster={shamilaVslPoster.url}
+              controls
+              playsInline
+              preload="metadata"
+              aria-label={t("Vídeo de apresentação da campanha da Shamila", "Shamila's campaign video")}
+              className="w-full bg-card"
+              onPlay={() => setVideoIniciado(true)}
+            >
+              {t("O teu navegador não consegue reproduzir este vídeo.", "Your browser cannot play this video.")}
+            </video>
+            {!videoIniciado && (
+              <button
+                type="button"
+                onClick={iniciarVideo}
+                aria-label={t("Reproduzir o vídeo da Shamila com som", "Play Shamila's video with sound")}
+                className="group absolute inset-0 flex flex-col items-center justify-center gap-3"
+              >
+                <span className="relative grid place-items-center">
+                  <span className="shamila-play-halo absolute size-24 rounded-full bg-[var(--sh-plum)]/30" aria-hidden="true" />
+                  <span className="relative flex size-20 items-center justify-center rounded-full bg-[var(--sh-plum)] text-[var(--sh-on)] shadow-2xl ring-4 ring-[var(--sh-cream)]/85 transition group-hover:scale-105">
+                    <Play className="size-8 translate-x-0.5" fill="currentColor" aria-hidden="true" />
+                  </span>
+                </span>
+                <span className="rounded-full bg-[var(--sh-cream)]/95 px-3.5 py-1.5 text-xs font-bold text-[var(--sh-plum-dark)] shadow-md">
+                  {t("Ver o vídeo", "Watch the video")}
+                </span>
+              </button>
+            )}
+          </div>
         </section>
 
         <section className="mx-auto max-w-2xl px-5 pb-12">

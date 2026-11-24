@@ -56,3 +56,4 @@
 - [ ] Trocar as fotos da Shamila pelas originais; aguardando os ficheiros.
 - [x] Substituir a imagem do terço no topo de `/donate3` pelo vídeo VSL enviado.
 - [x] Iniciar o vídeo da Shamila automaticamente, sem som, ao abrir a página.
+- [x] Retirar o início automático do vídeo da Shamila e pôr um botão de iniciar no centro, com o vídeo a começar com som.

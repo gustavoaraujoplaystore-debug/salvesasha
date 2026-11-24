@@ -283,3 +283,15 @@
 }
 .shamila-page h1, .shamila-page h2, .shamila-page h3 { font-family: "Inter", ui-sans-serif, system-ui, sans-serif; }
 .shamila-serif { font-family: "Fraunces", Georgia, serif; font-style: italic; font-weight: 500; }
+
+@keyframes shamila-play-pulse {
+  0% { transform: scale(0.8); opacity: 0.6; }
+  70% { transform: scale(1.5); opacity: 0; }
+  100% { transform: scale(1.5); opacity: 0; }
+}
+.shamila-play-halo {
+  animation: shamila-play-pulse 1.8s ease-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .shamila-play-halo { animation: none; opacity: 0.35; }
+}

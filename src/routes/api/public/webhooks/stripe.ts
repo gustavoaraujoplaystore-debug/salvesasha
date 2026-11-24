@@ -17,7 +17,7 @@ export const Route = createFileRoute("/api/public/webhooks/stripe")({
 
         let event: Stripe.Event;
         try {
-          event = stripe.webhooks.constructEvent(body, signature, secret);
+          event = await stripe.webhooks.constructEventAsync(body, signature, secret, undefined, Stripe.createSubtleCryptoProvider());
         } catch (err) {
           console.error("Stripe webhook signature error:", err);
           return new Response("Invalid signature", { status: 400 });

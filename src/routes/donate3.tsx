@@ -6,7 +6,7 @@ import { ArrowLeft, ArrowRight, ArrowUpRight, Check, ChevronDown, Link2, LockKey
 import { detectarMoedaCampanha, doarCartao } from "@/lib/pagamentos.functions";
 import { CartaoForm } from "@/components/cartao-form";
 import { DoacaoAgradecimento } from "@/components/doacao-agradecimento";
-import { idiomaDaMoeda, eurosNaMoedaCampanha, formatarCentavosCampanha, formatarMoedaCampanha, interpretarValorMonetario, valorSugeridoNaMoedaCampanha, type MoedaCampanha } from "@/lib/moedas";
+import { calcularDonativoShamila, idiomaDaMoeda, formatarCentavosCampanha, formatarMoedaCampanha, interpretarValorMonetario, valorSugeridoNaMoedaCampanha, type MoedaCampanha } from "@/lib/moedas";
 import { dispararPurchase } from "@/lib/purchase-track";
 import { getFbCookies, trackPixelUnico } from "@/components/meta-pixel";
 import { lerUtms } from "@/lib/utm";
@@ -61,7 +61,6 @@ const mensagens = [
   { nome: "Tiago A.", valor: 25, texto: ["Orações pela Shamila e pela família. Que a força e o amor sejam maiores do que a dor. 🙏🙏", "Prayers for Shamila and her family. May strength and love be greater than the pain. 🙏🙏"] },
 ];
 const VALOR_EXTRA = 15; // valor redondo na moeda local; convertido apenas em BRL
-const TAXA_CARTAO = 4.99;
 // A nova campanha começa com os números de angariação a zero.
 const ANGIARIADO = 8350;
 const META = 25000;
@@ -270,8 +269,8 @@ function Campanha() {
   const valorEscolhido = usarOutro
     ? Number.isFinite(valorPersonalizado) ? Math.max(0, valorPersonalizado) : 0
     : valorSugeridoNaMoedaCampanha(valor, moeda);
-  const valorTotal = valorEscolhido + (cobrirTaxas ? eurosNaMoedaCampanha(TAXA_CARTAO, moeda) : 0);
-  const valorCentavos = Math.round(valorTotal * 100);
+  const { taxaCentavos, totalCentavos: valorCentavos } = calcularDonativoShamila(valorEscolhido, cobrirTaxas);
+  const valorTotal = valorCentavos / 100;
   const fotoSelecionada = fotos[fotoAtual] ?? fotos[0]!;
 
   function aoUsarTecladoNaGaleria(evento: KeyboardEvent<HTMLDivElement>) {
@@ -286,7 +285,7 @@ function Campanha() {
 
   async function doar(extra = false, valorDireto?: number) {
     const centavos = valorDireto !== undefined
-      ? Math.round((valorSugeridoNaMoedaCampanha(valorDireto, moeda) + (cobrirTaxas ? eurosNaMoedaCampanha(TAXA_CARTAO, moeda) : 0)) * 100)
+      ? calcularDonativoShamila(valorSugeridoNaMoedaCampanha(valorDireto, moeda), cobrirTaxas).totalCentavos
       : valorCentavos;
     setErro(null);
     if (extra) {
@@ -501,7 +500,7 @@ function Campanha() {
                 </div>
                 <label className="flex cursor-pointer items-center gap-2 text-sm">
                   <input type="checkbox" checked={cobrirTaxas} onChange={(e) => setCobrirTaxas(e.target.checked)} className="size-4 accent-[var(--sh-plum)]" />
-                  {t(`Adicionar ${formatar(eurosNaMoedaCampanha(TAXA_CARTAO, moeda))} para cobrir as taxas`, `Add ${formatar(eurosNaMoedaCampanha(TAXA_CARTAO, moeda))} to cover fees`)}
+                  {t(`Adicionar 8% (${formatarCentavosCampanha(taxaCentavos, moeda)}) para cobrir as taxas`, `Add 8% (${formatarCentavosCampanha(taxaCentavos, moeda)}) to cover fees`)}
                 </label>
               </div>
               <div className="mt-4 grid grid-cols-2 gap-2.5">

@@ -1,6 +1,17 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { euroCentavosParaRealCentavos, eurosNaMoedaCampanha, formatarCentavosCampanha, interpretarValorMonetario, metodosPagamentoCampanha, valorSugeridoNaMoedaCampanha } from "./moedas";
+import { calcularDonativoShamila, euroCentavosParaRealCentavos, eurosNaMoedaCampanha, formatarCentavosCampanha, interpretarValorMonetario, metodosPagamentoCampanha, valorSugeridoNaMoedaCampanha } from "./moedas";
+
+test("Shamila adiciona automaticamente 8% ao valor escolhido na moeda local", () => {
+  assert.deepEqual(calcularDonativoShamila(30, true), { taxaCentavos: 240, totalCentavos: 3240 });
+  assert.deepEqual(calcularDonativoShamila(50, true), { taxaCentavos: 400, totalCentavos: 5400 });
+  assert.deepEqual(calcularDonativoShamila(180, true), { taxaCentavos: 1440, totalCentavos: 19440 });
+  assert.deepEqual(calcularDonativoShamila(12.34, true), { taxaCentavos: 99, totalCentavos: 1333 });
+});
+
+test("desmarcar a taxa da Shamila cobra somente o donativo", () => {
+  assert.deepEqual(calcularDonativoShamila(50, false), { taxaCentavos: 400, totalCentavos: 5000 });
+});
 
 test("29,99 euros são cobrados como 179,94 reais", () => {
   assert.equal(euroCentavosParaRealCentavos(2999), 17994);

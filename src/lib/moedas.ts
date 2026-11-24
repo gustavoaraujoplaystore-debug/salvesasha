@@ -48,6 +48,13 @@ export function formatarCentavosCampanha(valorCentavos: number, moeda: MoedaCamp
   return formatarMoedaCampanha(valorCentavos / 100, moeda);
 }
 
+/** Taxa opcional da Shamila: 8% do donativo na moeda local, arredondada a centavos. */
+export function calcularDonativoShamila(valor: number, cobrirTaxas: boolean) {
+  const donativoCentavos = Math.round(valor * 100);
+  const taxaCentavos = Math.round(donativoCentavos * 0.08);
+  return { taxaCentavos, totalCentavos: donativoCentavos + (cobrirTaxas ? taxaCentavos : 0) };
+}
+
 /** Aceita os formatos usados em Portugal e no Brasil, incluindo separador de milhar. */
 export function interpretarValorMonetario(valor: string) {
   let normalizado = valor.trim().replaceAll(/\s/g, "").replaceAll("€", "").replaceAll(/(r|us|ca|c)?\$/gi, "");

@@ -11,3 +11,6 @@
 
 ## Payment retries
 - Reuse the original order and Stripe PaymentIntent for retries; only off-session-authorized cards may be charged directly, while all other customers use expiring signed links, preventing duplicate or unauthorized charges.
+
+## Campaign totals
+- Keep Shamila's optional fee and total calculation in the tested currency utilities, shared by custom amounts and preset checkout actions, to prevent display/charge mismatches.

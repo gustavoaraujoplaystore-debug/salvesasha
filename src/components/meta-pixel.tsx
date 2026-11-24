@@ -106,7 +106,7 @@ export function trackPixelUnico(
 export function MetaPixel({ pixelId }: { pixelId?: string | null }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   // Nas páginas de donativo, somente o pixel exclusivo dispara.
-  const ehPaginaDoacao = pathname === "/donate" || pathname === "/donate2";
+  const ehPaginaDoacao = pathname === "/donate" || pathname === "/donate2" || pathname === "/donate3";
   const pixelAtivo = ehPaginaDoacao ? PIXEL_DOACAO : pixelId;
 
   useEffect(() => {

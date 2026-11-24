@@ -260,3 +260,26 @@
     opacity: 0.55;
   }
 }
+
+/* Campanha Shamila (/donate3) */
+.shamila-page {
+  --sh-plum: oklch(0.38 0.12 350);
+  --sh-plum-dark: oklch(0.27 0.07 345);
+  --sh-ink: oklch(0.22 0.03 340);
+  --sh-cream: oklch(0.992 0.006 60);
+  --sh-lilac: oklch(0.94 0.02 300);
+  --sh-indigo: oklch(0.36 0.1 295);
+  --sh-raspberry: oklch(0.48 0.15 10);
+  --sh-violet: oklch(0.45 0.14 310);
+  --sh-blue: oklch(0.42 0.11 265);
+  --sh-magenta: oklch(0.47 0.15 355);
+  --sh-on: oklch(0.99 0 0);
+  --cause: var(--sh-plum);
+  --cause-foreground: var(--sh-on);
+  --cause-soft: oklch(0.95 0.02 340);
+  font-family: "Inter", ui-sans-serif, system-ui, sans-serif;
+  background: var(--sh-cream);
+  color: var(--sh-ink);
+}
+.shamila-page h1, .shamila-page h2, .shamila-page h3 { font-family: "Inter", ui-sans-serif, system-ui, sans-serif; }
+.shamila-serif { font-family: "Fraunces", Georgia, serif; font-style: italic; font-weight: 500; }

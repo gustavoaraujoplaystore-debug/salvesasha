@@ -52,3 +52,5 @@
 - [x] Corrigir os textos que ainda ficam em português nas versões em inglês da Betty e da Scarlett.
 - [x] Auditar e corrigir o idioma nas novas tentativas e no regresso do pagamento das campanhas.
 - [x] Ativar Pix pela Stripe somente no Brasil nas campanhas Betty e Scarlett, sem alterar mensalidades nem outros países.
+- [x] Criar /donate3 (Shamila) com o visual das referências e o mesmo pagamento.
+- [ ] Trocar as fotos da Shamila pelas originais; aguardando os ficheiros.

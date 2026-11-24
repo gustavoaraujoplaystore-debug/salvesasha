@@ -16,6 +16,7 @@ import { Route as CadastrarRouteImport } from './routes/cadastrar'
 import { Route as CheckoutRouteImport } from './routes/checkout'
 import { Route as DonateRouteImport } from './routes/donate'
 import { Route as Donate2RouteImport } from './routes/donate2'
+import { Route as Donate3RouteImport } from './routes/donate3'
 import { Route as EntrarRouteImport } from './routes/entrar'
 import { Route as NepalRouteImport } from './routes/nepal'
 import { Route as ObrigadoRouteImport } from './routes/obrigado'
@@ -68,6 +69,11 @@ const DonateRoute = DonateRouteImport.update({
 const Donate2Route = Donate2RouteImport.update({
   id: '/donate2',
   path: '/donate2',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const Donate3Route = Donate3RouteImport.update({
+  id: '/donate3',
+  path: '/donate3',
   getParentRoute: () => rootRouteImport,
 } as any)
 const EntrarRoute = EntrarRouteImport.update({
@@ -177,6 +183,7 @@ export interface FileRoutesByFullPath {
   '/checkout': typeof CheckoutRoute
   '/donate': typeof DonateRoute
   '/donate2': typeof Donate2Route
+  '/donate3': typeof Donate3Route
   '/entrar': typeof EntrarRoute
   '/nepal': typeof NepalRoute
   '/obrigado': typeof ObrigadoRoute
@@ -204,6 +211,7 @@ export interface FileRoutesByTo {
   '/checkout': typeof CheckoutRoute
   '/donate': typeof DonateRoute
   '/donate2': typeof Donate2Route
+  '/donate3': typeof Donate3Route
   '/entrar': typeof EntrarRoute
   '/nepal': typeof NepalRoute
   '/obrigado': typeof ObrigadoRoute
@@ -232,6 +240,7 @@ export interface FileRoutesById {
   '/checkout': typeof CheckoutRoute
   '/donate': typeof DonateRoute
   '/donate2': typeof Donate2Route
+  '/donate3': typeof Donate3Route
   '/entrar': typeof EntrarRoute
   '/nepal': typeof NepalRoute
   '/obrigado': typeof ObrigadoRoute
@@ -261,6 +270,7 @@ export interface FileRouteTypes {
     | '/checkout'
     | '/donate'
     | '/donate2'
+    | '/donate3'
     | '/entrar'
     | '/nepal'
     | '/obrigado'
@@ -288,6 +298,7 @@ export interface FileRouteTypes {
     | '/checkout'
     | '/donate'
     | '/donate2'
+    | '/donate3'
     | '/entrar'
     | '/nepal'
     | '/obrigado'
@@ -315,6 +326,7 @@ export interface FileRouteTypes {
     | '/checkout'
     | '/donate'
     | '/donate2'
+    | '/donate3'
     | '/entrar'
     | '/nepal'
     | '/obrigado'
@@ -344,6 +356,7 @@ export interface RootRouteChildren {
   CheckoutRoute: typeof CheckoutRoute
   DonateRoute: typeof DonateRoute
   Donate2Route: typeof Donate2Route
+  Donate3Route: typeof Donate3Route
   EntrarRoute: typeof EntrarRoute
   NepalRoute: typeof NepalRoute
   ObrigadoRoute: typeof ObrigadoRoute
@@ -408,6 +421,13 @@ declare module '@tanstack/react-router' {
       path: '/donate2'
       fullPath: '/donate2'
       preLoaderRoute: typeof Donate2RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/donate3': {
+      id: '/donate3'
+      path: '/donate3'
+      fullPath: '/donate3'
+      preLoaderRoute: typeof Donate3RouteImport
       parentRoute: typeof rootRouteImport
     }
     '/entrar': {
@@ -584,6 +604,7 @@ const rootRouteChildren: RootRouteChildren = {
   CheckoutRoute: CheckoutRoute,
   DonateRoute: DonateRoute,
   Donate2Route: Donate2Route,
+  Donate3Route: Donate3Route,
   EntrarRoute: EntrarRoute,
   NepalRoute: NepalRoute,
   ObrigadoRoute: ObrigadoRoute,

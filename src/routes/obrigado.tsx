@@ -36,8 +36,9 @@ function RetornoDoacao({ resultado, status, onVerificar }: { resultado: Resultad
   const moeda = resultado.moeda ?? "EUR";
   const en = idiomaDaMoeda(moeda) === "en";
   const betty = resultado.campanha === "betty" || resultado.campanha === "doacao-betty";
-  const nome = betty ? "Betty" : "Scarlett";
-  const rota = betty ? "/donate2" : "/donate";
+  const shamila = resultado.campanha === "shamila" || resultado.campanha === "doacao-shamila";
+  const nome = shamila ? "Shamila" : betty ? "Betty" : "Scarlett";
+  const rota = shamila ? "/donate3" : betty ? "/donate2" : "/donate";
   const link = `https://www.21diascomdeus.life${rota}`;
   const t = (pt: string, ingles: string) => (en ? ingles : pt);
 

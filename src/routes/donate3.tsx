@@ -398,6 +398,8 @@ function Campanha() {
             src={shamilaVsl.url}
             poster={shamilaVslPoster.url}
             controls
+            autoPlay
+            muted
             playsInline
             preload="metadata"
             aria-label={t("Vídeo de apresentação da campanha da Shamila", "Shamila's campaign video")}

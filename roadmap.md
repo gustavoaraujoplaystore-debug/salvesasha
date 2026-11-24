@@ -55,3 +55,4 @@
 - [x] Criar /donate3 (Shamila) com o visual das referências e o mesmo pagamento.
 - [ ] Trocar as fotos da Shamila pelas originais; aguardando os ficheiros.
 - [x] Substituir a imagem do terço no topo de `/donate3` pelo vídeo VSL enviado.
+- [x] Iniciar o vídeo da Shamila automaticamente, sem som, ao abrir a página.

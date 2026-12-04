@@ -61,3 +61,4 @@
 - [x] Mostrar a página principal por 2 milissegundos ao entrar em `/donate3`, antes da campanha, sem mudar o endereço.
 - [x] Aumentar para 10 segundos o tempo do lembrete de navegação da Shamila.
 - [x] Fazer a entrada em `/donate3` abrir logo na campanha, sem a página principal à vista.
+- [x] Trocar o pixel Meta de /donate3 (Shamila) para o ID 915160734983527, só nessa página.

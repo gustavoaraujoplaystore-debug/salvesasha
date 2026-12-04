@@ -5,6 +5,7 @@
  */
 
 import { EUR_PARA_BRL } from "./moedas";
+import { PIXEL_SHAMILA } from "./pixels";
 
 type PedidoTracking = {
   id: string;
@@ -32,10 +33,17 @@ type PedidoTracking = {
   pago_em: string | null;
   meta_enviado_em: string | null;
   utmify_enviado_em: string | null;
+  raw_payload?: { campanha?: string | null } | null;
 };
 
 const COLUNAS =
-  "id, event_id, email, nome, status, metodo, produto, upsell, itens, total, contribuicao, preco_principal, fbp, fbc, client_ip, client_user_agent, utm_source, utm_medium, utm_campaign, utm_content, utm_term, created_at, pago_em, meta_enviado_em, utmify_enviado_em";
+  "id, event_id, email, nome, status, metodo, produto, upsell, itens, total, contribuicao, preco_principal, fbp, fbc, client_ip, client_user_agent, utm_source, utm_medium, utm_campaign, utm_content, utm_term, created_at, pago_em, meta_enviado_em, utmify_enviado_em, raw_payload";
+
+/** Campana registada no pedido: "shamila", "betty", "scarlett", ... */
+export function campanhaDoPedido(pedido: PedidoTracking) {
+  const campanha = pedido.raw_payload?.campanha;
+  return typeof campanha === "string" ? campanha : "";
+}
 
 async function sha256(valor: string) {
   const bytes = new TextEncoder().encode(valor.trim().toLowerCase());
@@ -57,12 +65,17 @@ async function enviarMetaPurchase(pedido: PedidoTracking) {
   const ehDoacao = pedido.produto === "doacao";
   const itensDoacao = pedido.itens ?? [];
   const moedaDoacao = !ehDoacao ? "BRL" : itensDoacao.includes("eur") ? "EUR" : itensDoacao.includes("usd") ? "USD" : itensDoacao.includes("cad") ? "CAD" : "BRL";
-  const pixelId = ehDoacao
-    ? (process.env["META_PIXEL_ID_NEPAL"] ?? "1196114416073991")
-    : process.env["META_PIXEL_ID"];
-  const token = ehDoacao
-    ? process.env["META_CAPI_ACCESS_TOKEN_NEPAL"]
-    : process.env["META_CAPI_ACCESS_TOKEN"];
+  const ehShamila = ehDoacao && campanhaDoPedido(pedido) === "shamila";
+  const pixelId = ehShamila
+    ? (process.env["META_PIXEL_ID_SHAMILA"] ?? PIXEL_SHAMILA)
+    : ehDoacao
+      ? (process.env["META_PIXEL_ID_NEPAL"] ?? "1196114416073991")
+      : process.env["META_PIXEL_ID"];
+  const token = ehShamila
+    ? process.env["META_CAPI_ACCESS_TOKEN_SHAMILA"]
+    : ehDoacao
+      ? process.env["META_CAPI_ACCESS_TOKEN_NEPAL"]
+      : process.env["META_CAPI_ACCESS_TOKEN"];
   if (!pixelId || !token) return false;
 
   const { fn, ln } = nomeSeparado(pedido.nome);

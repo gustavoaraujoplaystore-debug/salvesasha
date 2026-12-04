@@ -14,3 +14,6 @@
 
 ## Campaign totals
 - Keep Shamila's optional fee and total calculation in the tested currency utilities, shared by custom amounts and preset checkout actions, to prevent display/charge mismatches.
+
+## Campaign entry
+- Reuse the homepage view for Shamila's brief entry and switch locally after hydration; this preserves the campaign URL without a redirect or duplicated homepage content.

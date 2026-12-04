@@ -73,7 +73,7 @@ const faq = [
   },
 ];
 
-function Index() {
+export function Index() {
   return (
     <div className="min-h-screen">
       <SiteHeader />

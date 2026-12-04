@@ -27,6 +27,8 @@ import shamilaCartaz from "@/assets/shamila-cartaz.jpg.asset.json";
 import shamilaMae from "@/assets/shamila-mae.jpg.asset.json";
 import shamilaVsl from "@/assets/shamila-vsl.mp4.asset.json";
 import shamilaVslPoster from "@/assets/shamila-vsl-poster.jpg.asset.json";
+import { Index as PaginaPrincipal } from "./index";
+import { agendarEntradaShamila } from "@/lib/entrada-shamila";
 
 const titulo = "Ajuda a aliviar a dor da Shamila";
 const descricao =
@@ -43,8 +45,19 @@ export const Route = createFileRoute("/donate3")({
       { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
-  component: Campanha,
+  component: EntradaCampanha,
 });
+
+function EntradaCampanha() {
+  const [mostrarCampanha, setMostrarCampanha] = useState(false);
+
+  useEffect(() => {
+    const temporizador = agendarEntradaShamila(() => setMostrarCampanha(true));
+    return () => clearTimeout(temporizador);
+  }, []);
+
+  return mostrarCampanha ? <Campanha /> : <PaginaPrincipal />;
+}
 
 const opcoes = [
   { v: 30, cor: "var(--sh-plum)", titulo: ["Medicação para a dor", "Pain medication"], sub: ["Ajuda a aliviar a dor nos dias mais difíceis", "Helps ease the pain on the hardest days"] },

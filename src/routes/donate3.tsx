@@ -28,7 +28,7 @@ import shamilaMae from "@/assets/shamila-mae.jpg.asset.json";
 import shamilaVsl from "@/assets/shamila-vsl.mp4.asset.json";
 import shamilaVslPoster from "@/assets/shamila-vsl-poster.jpg.asset.json";
 import { Index as PaginaPrincipal } from "./index";
-import { agendarEntradaShamila } from "@/lib/entrada-shamila";
+import { agendarEntradaShamila, TEMPO_LEMBRETE_SHAMILA_MS } from "@/lib/entrada-shamila";
 
 const titulo = "Ajuda a aliviar a dor da Shamila";
 const descricao =
@@ -223,7 +223,7 @@ function Campanha() {
 
     const temporizador = window.setTimeout(() => {
       if (!cartao) mostrarLembrete("inatividade");
-    }, 6000);
+    }, TEMPO_LEMBRETE_SHAMILA_MS);
 
     const marcarSaidaDoCheckout = () => {
       if (!cartao || pagamentoConcluidoRef.current) return;

@@ -28,7 +28,7 @@ import shamilaMae from "@/assets/shamila-mae.jpg.asset.json";
 import shamilaVsl from "@/assets/shamila-vsl.mp4.asset.json";
 import shamilaVslPoster from "@/assets/shamila-vsl-poster.jpg.asset.json";
 import { Index as PaginaPrincipal } from "./index";
-import { agendarEntradaShamila, TEMPO_LEMBRETE_SHAMILA_MS } from "@/lib/entrada-shamila";
+import { TEMPO_LEMBRETE_SHAMILA_MS } from "@/lib/entrada-shamila";
 
 const titulo = "Ajuda a aliviar a dor da Shamila";
 const descricao =
@@ -49,14 +49,17 @@ export const Route = createFileRoute("/donate3")({
 });
 
 function EntradaCampanha() {
-  const [mostrarCampanha, setMostrarCampanha] = useState(false);
-
-  useEffect(() => {
-    const temporizador = agendarEntradaShamila(() => setMostrarCampanha(true));
-    return () => clearTimeout(temporizador);
-  }, []);
-
-  return mostrarCampanha ? <Campanha /> : <PaginaPrincipal />;
+  // A vista da página principal continua no documento entregue em /donate3
+  // (mesma vista reaproveitada, sem redirecionamento), mas não é pintada:
+  // o ecrã abre logo na campanha, sem flash que se consiga ver.
+  return (
+    <>
+      <div hidden aria-hidden="true">
+        <PaginaPrincipal />
+      </div>
+      <Campanha />
+    </>
+  );
 }
 
 const opcoes = [

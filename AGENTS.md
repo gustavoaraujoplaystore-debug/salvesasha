@@ -20,3 +20,6 @@
 
 ## Checkout localization
 - Keep country and Stripe language separate: Canadian English must preselect Canada, Brazilian Portuguese Brazil; translate product checkout presentation without changing its BRL pricing.
+
+## Campaign upsell triggers
+- Reuse the campaign upsell in an optional pre-payment dialog with tested timing guards; preserve the original checkout and acknowledge only the separately approved offer to avoid treating abandoned payments as paid.

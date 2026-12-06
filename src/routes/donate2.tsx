@@ -1,3 +1,5 @@
+import { UpsellEntradaCampanha } from "@/components/upsell-entrada-campanha";
+import { podeMostrarUpsell, TEMPO_UPSELL_INATIVIDADE_MS } from "@/lib/gatilhos-upsell";
 import { localizacaoCheckout } from "@/lib/idioma-checkout";
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
@@ -28,13 +30,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-} from "@/components/ui/dialog";
+
 import bettySorriso from "@/assets/betty-sorriso.jpg.asset.json";
 import bettyHospital from "@/assets/betty-hospital.jpg.asset.json";
 import bettyFamilia from "@/assets/betty-familia.jpg.asset.json";
@@ -128,6 +124,7 @@ function Campanha() {
   const chaveOfertaRef = useRef<string | null>(null);
   const lembretesMostradosRef = useRef({ inatividade: false, abandono: false });
   const pagamentoConcluidoRef = useRef(false);
+  const checkoutIniciadoRef = useRef(false);
   const [galeriaRef, galeriaApi] = useEmblaCarousel({
     align: "start",
     containScroll: "trimSnaps",
@@ -158,7 +155,12 @@ function Campanha() {
   }, [fnMoeda]);
 
   const mostrarLembrete = useCallback((tipo: keyof typeof CHAVES_LEMBRETE) => {
-    if (lembretesMostradosRef.current[tipo] || pagamentoConcluidoRef.current) return;
+    if (!podeMostrarUpsell(tipo, {
+      pago: pagamentoConcluidoRef.current,
+      mostrado: lembretesMostradosRef.current[tipo],
+      checkoutIniciado: checkoutIniciadoRef.current,
+      decorridoMs: TEMPO_UPSELL_INATIVIDADE_MS,
+    })) return;
     try {
       if (window.sessionStorage.getItem(CHAVES_LEMBRETE[tipo])) {
         lembretesMostradosRef.current[tipo] = true;
@@ -189,6 +191,7 @@ function Campanha() {
   }, [en, moeda]);
 
   useEffect(() => {
+    if (!moedaPronta) return;
     try {
       if (window.sessionStorage.getItem(CHAVE_SAIDA_CHECKOUT)) {
         window.sessionStorage.removeItem(CHAVE_SAIDA_CHECKOUT);
@@ -199,8 +202,8 @@ function Campanha() {
     }
 
     const temporizador = window.setTimeout(() => {
-      if (!cartao) mostrarLembrete("inatividade");
-    }, 6000);
+      if (!cartao && !checkoutIniciadoRef.current) mostrarLembrete("inatividade");
+    }, TEMPO_UPSELL_INATIVIDADE_MS);
 
     const marcarSaidaDoCheckout = () => {
       if (!cartao || pagamentoConcluidoRef.current) return;
@@ -240,7 +243,7 @@ function Campanha() {
       document.documentElement.removeEventListener("mouseleave", aoSairComRato);
       window.removeEventListener("pagehide", marcarSaidaDoCheckout);
     };
-  }, [cartao, mostrarLembrete]);
+  }, [cartao, moedaPronta, mostrarLembrete]);
 
   useEffect(() => {
     if (!galeriaApi) return;
@@ -335,6 +338,8 @@ function Campanha() {
     }
     const chaveRef = extra ? chaveExtraRef : chaveDoacaoRef;
     if (!chaveRef.current) chaveRef.current = crypto.randomUUID();
+    checkoutIniciadoRef.current = true;
+    setLembreteAberto(false);
     setCarregando(true);
     window.__lovableEvents?.track?.("project.checkout_started", { page: "donate2", items: 1 });
     const fb = getFbCookies();
@@ -392,7 +397,12 @@ function Campanha() {
   }
 
   return (
-    <div hidden={!moedaPronta} className="donation-page min-h-screen bg-card text-foreground">
+    <div hidden={!moedaPronta} onClickCapture={(evento) => {
+      const alvo = evento.target;
+      if (alvo instanceof Element && alvo.closest('a[href="#doar"], a[href="#donation-card"]')) {
+        checkoutIniciadoRef.current = true;
+      }
+    }} className="donation-page min-h-screen bg-card text-foreground">
       <header className="sticky top-0 z-50 border-b border-border bg-card/95 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-lg items-center justify-between gap-4 px-4">
           <div className="flex min-w-0 items-center gap-2.5">
@@ -862,34 +872,13 @@ function Campanha() {
         </section>
       </main>
 
-      <Dialog open={lembreteAberto} onOpenChange={setLembreteAberto}>
-        <DialogContent className="w-[calc(100%-2rem)] max-w-sm gap-0 rounded-3xl border-0 bg-card px-6 pb-5 pt-8 text-center shadow-2xl">
-          <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-cause-soft">
-            <Heart className="size-6 fill-cause text-cause" aria-hidden="true" />
-          </div>
-          <DialogTitle className="mt-4 text-xl font-extrabold tracking-tight">
-            {t("Espera um momento...", "Wait a moment...")}
-          </DialogTitle>
-          <DialogDescription className="mt-2 text-sm leading-6">
-            <span className="block">{t("Não podes dar muito? Não faz mal.", "Can't give much? That's okay.")}</span>
-            <strong className="mt-1 block font-semibold text-foreground">
-              {t("Qualquer valor ajuda a Betty a aproximar-se do tratamento.", "Any amount brings Betty closer to treatment.")}
-            </strong>
-          </DialogDescription>
-          <DialogClose asChild>
-            <a
-              href="#donation-card"
-              className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-full bg-cause px-5 py-3.5 text-sm font-extrabold text-cause-foreground shadow-md transition hover:opacity-90"
-            >
-              <Heart className="size-4 fill-current" aria-hidden="true" />
-              {t("Doa o que puderes", "Give what you can")}
-            </a>
-          </DialogClose>
-          <DialogClose className="mx-auto mt-4 text-xs text-muted-foreground underline underline-offset-4 transition hover:text-foreground">
-            {t("Não, obrigado", "No, thanks")}
-          </DialogClose>
-        </DialogContent>
-      </Dialog>
+      <UpsellEntradaCampanha
+        open={lembreteAberto}
+        onOpenChange={setLembreteAberto}
+        campanhaAtual="betty"
+        moeda={moeda}
+        criarPagamento={pagarOferta}
+      />
 
       <footer className="px-5 py-8 text-center">
         <div className="mx-auto flex max-w-md items-center justify-center gap-2 text-xs font-bold">

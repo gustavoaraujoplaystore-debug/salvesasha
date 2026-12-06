@@ -1,3 +1,5 @@
+import { UpsellEntradaCampanha } from "@/components/upsell-entrada-campanha";
+import { podeMostrarUpsell, TEMPO_UPSELL_INATIVIDADE_MS } from "@/lib/gatilhos-upsell";
 import { localizacaoCheckout } from "@/lib/idioma-checkout";
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
@@ -18,18 +20,12 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-} from "@/components/ui/dialog";
+
 import shamilaCartaz from "@/assets/shamila-cartaz.jpg.asset.json";
 import shamilaMae from "@/assets/shamila-mae.jpg.asset.json";
 import shamilaVsl from "@/assets/shamila-vsl.mp4.asset.json";
 import shamilaVslPoster from "@/assets/shamila-vsl-poster.jpg.asset.json";
-import { TEMPO_LEMBRETE_SHAMILA_MS } from "@/lib/entrada-shamila";
+
 
 const titulo = "Ajuda a aliviar a dor da Shamila";
 const descricao =
@@ -133,6 +129,7 @@ function Campanha() {
   const chaveOfertaRef = useRef<string | null>(null);
   const lembretesMostradosRef = useRef({ inatividade: false, abandono: false });
   const pagamentoConcluidoRef = useRef(false);
+  const checkoutIniciadoRef = useRef(false);
   const iniciarVideo = useCallback(() => {
     const video = videoRef.current;
     if (!video) return;
@@ -172,7 +169,12 @@ function Campanha() {
   }, [fnMoeda]);
 
   const mostrarLembrete = useCallback((tipo: keyof typeof CHAVES_LEMBRETE) => {
-    if (lembretesMostradosRef.current[tipo] || pagamentoConcluidoRef.current) return;
+    if (!podeMostrarUpsell(tipo, {
+      pago: pagamentoConcluidoRef.current,
+      mostrado: lembretesMostradosRef.current[tipo],
+      checkoutIniciado: checkoutIniciadoRef.current,
+      decorridoMs: TEMPO_UPSELL_INATIVIDADE_MS,
+    })) return;
     try {
       if (window.sessionStorage.getItem(CHAVES_LEMBRETE[tipo])) {
         lembretesMostradosRef.current[tipo] = true;
@@ -203,6 +205,7 @@ function Campanha() {
   }, [en, moeda]);
 
   useEffect(() => {
+    if (!moedaPronta) return;
     try {
       if (window.sessionStorage.getItem(CHAVE_SAIDA_CHECKOUT)) {
         window.sessionStorage.removeItem(CHAVE_SAIDA_CHECKOUT);
@@ -213,8 +216,8 @@ function Campanha() {
     }
 
     const temporizador = window.setTimeout(() => {
-      if (!cartao) mostrarLembrete("inatividade");
-    }, TEMPO_LEMBRETE_SHAMILA_MS);
+      if (!cartao && !checkoutIniciadoRef.current) mostrarLembrete("inatividade");
+    }, TEMPO_UPSELL_INATIVIDADE_MS);
 
     const marcarSaidaDoCheckout = () => {
       if (!cartao || pagamentoConcluidoRef.current) return;
@@ -254,7 +257,7 @@ function Campanha() {
       document.documentElement.removeEventListener("mouseleave", aoSairComRato);
       window.removeEventListener("pagehide", marcarSaidaDoCheckout);
     };
-  }, [cartao, mostrarLembrete]);
+  }, [cartao, moedaPronta, mostrarLembrete]);
 
   useEffect(() => {
     if (!galeriaApi) return;
@@ -348,6 +351,8 @@ function Campanha() {
     }
     const chaveRef = extra ? chaveExtraRef : chaveDoacaoRef;
     if (!chaveRef.current) chaveRef.current = crypto.randomUUID();
+    checkoutIniciadoRef.current = true;
+    setLembreteAberto(false);
     setCarregando(true);
     window.__lovableEvents?.track?.("project.checkout_started", { page: "donate3", items: 1 });
     const fb = getFbCookies();
@@ -407,7 +412,12 @@ function Campanha() {
   const tile = "relative flex min-h-56 flex-col overflow-hidden rounded-md p-3 text-left text-[var(--sh-on)] transition hover:-translate-y-0.5 hover:shadow-lg disabled:opacity-60";
 
   return (
-    <div hidden={!moedaPronta} className="shamila-page min-h-screen">
+    <div hidden={!moedaPronta} onClickCapture={(evento) => {
+      const alvo = evento.target;
+      if (alvo instanceof Element && alvo.closest('a[href="#doar"], a[href="#donation-card"]')) {
+        checkoutIniciadoRef.current = true;
+      }
+    }} className="shamila-page min-h-screen">
       <header className="sticky top-0 z-50 border-b border-border bg-card/95 backdrop-blur">
         <div className="mx-auto flex h-[74px] max-w-3xl items-center justify-between gap-4 px-4">
           <div className="mx-auto flex items-center gap-2.5">
@@ -713,20 +723,13 @@ function Campanha() {
         </section>
       </main>
 
-      <Dialog open={lembreteAberto} onOpenChange={setLembreteAberto}>
-        <DialogContent className="w-[calc(100%-2rem)] max-w-sm gap-0 rounded-xl border-0 bg-card px-6 pb-5 pt-8 text-center shadow-2xl">
-          <div className="mx-auto"><Borboleta /></div>
-          <DialogTitle className="mt-4 text-xl font-extrabold tracking-tight">{t("Espera um momento...", "Wait a moment...")}</DialogTitle>
-          <DialogDescription className="mt-2 text-sm leading-6">
-            <span className="block">{t("Não podes dar muito? Não faz mal.", "Can't give much? That's okay.")}</span>
-            <strong className="mt-1 block font-semibold text-foreground">{t("Qualquer valor ajuda a aliviar a dor da Shamila.", "Any amount helps ease Shamila's pain.")}</strong>
-          </DialogDescription>
-          <DialogClose asChild>
-            <a href="#doar" className="mt-5 inline-flex w-full items-center justify-center rounded-md bg-[var(--sh-plum)] px-5 py-3.5 text-sm font-bold text-[var(--sh-on)]">{t("Doa o que puderes", "Give what you can")}</a>
-          </DialogClose>
-          <DialogClose className="mx-auto mt-4 text-xs text-muted-foreground underline underline-offset-4">{t("Não, obrigado", "No, thanks")}</DialogClose>
-        </DialogContent>
-      </Dialog>
+      <UpsellEntradaCampanha
+        open={lembreteAberto}
+        onOpenChange={setLembreteAberto}
+        campanhaAtual="shamila"
+        moeda={moeda}
+        criarPagamento={pagarOferta}
+      />
 
       <footer className="px-5 py-8 text-center text-[11px] leading-5 text-muted-foreground">
         {t("Donativos voluntários para a família da Shamila. Pagamentos seguros processados pela Stripe.", "Voluntary donations for Shamila's family. Secure payments processed by Stripe.")}

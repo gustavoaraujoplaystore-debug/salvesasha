@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { ArrowUpRight, Heart } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { formatarMoedaCampanha, type MoedaCampanha } from "@/lib/moedas";
 import {
   VALORES_UPSELL,
@@ -17,6 +18,7 @@ type Props = {
   onEscolher: (valor: number) => void;
   onRecusar: () => void;
   ocupado?: boolean;
+  jaAjudou?: boolean;
 };
 
 function eurMeta(v: number, en: boolean) {
@@ -26,10 +28,10 @@ function eurMeta(v: number, en: boolean) {
 }
 
 /** Upsell: a história da criança que a pessoa ainda não ajudou. */
-export function UpsellOutraCrianca({ crianca, alternativa, moeda, onEscolher, onRecusar, ocupado = false }: Props) {
+export function UpsellOutraCrianca({ crianca, alternativa, moeda, onEscolher, onRecusar, ocupado = false, jaAjudou = true }: Props) {
   const en = moeda === "USD" || moeda === "CAD";
   const t = (pt: string, ingles: string) => (en ? ingles : pt);
-  const [escolhido, setEscolhido] = useState<number>(VALORES_UPSELL[1]?.valor ?? 25);
+  const [escolhido, setEscolhido] = useState<number>(valorOferta(VALORES_UPSELL[1]?.valor ?? 25, moeda));
   const percentagem = percentagemMeta(crianca);
   const falta = Math.max(0, crianca.meta - crianca.angariado);
 
@@ -85,13 +87,14 @@ export function UpsellOutraCrianca({ crianca, alternativa, moeda, onEscolher, on
             const unidades = valorOferta(opcao.valor, moeda);
             const activo = escolhido === unidades;
             return (
-              <button
+              <Button
+                variant="ghost"
                 key={opcao.valor}
                 type="button"
                 aria-pressed={activo}
                 disabled={ocupado}
                 onClick={() => setEscolhido(unidades)}
-                className={`rounded-xl border-[1.5px] px-1 py-2.5 text-center transition disabled:opacity-60 ${
+                className={`block h-auto rounded-xl border-[1.5px] px-1 py-2.5 text-center transition disabled:opacity-60 ${
                   activo ? "border-cause bg-cause-soft" : "border-border bg-background"
                 }`}
               >
@@ -99,12 +102,13 @@ export function UpsellOutraCrianca({ crianca, alternativa, moeda, onEscolher, on
                 <span className="mt-0.5 block text-[9.5px] font-bold uppercase tracking-wide text-muted-foreground">
                   {t(opcao.dias.pt, opcao.dias.en)}
                 </span>
-              </button>
+              </Button>
             );
           })}
         </div>
 
-        <button
+        <Button
+          variant="ghost"
           type="button"
           onClick={() => onEscolher(escolhido)}
           disabled={ocupado}
@@ -112,7 +116,7 @@ export function UpsellOutraCrianca({ crianca, alternativa, moeda, onEscolher, on
         >
           <Heart className="size-4 fill-current" aria-hidden="true" />
           {t(`Ajudar a ${crianca.nome} com ${formatarMoedaCampanha(escolhido, moeda)}`, `Help ${crianca.nome} with ${formatarMoedaCampanha(escolhido, moeda)}`)}
-        </button>
+        </Button>
 
         <a
           href={alternativa.url}
@@ -135,14 +139,15 @@ export function UpsellOutraCrianca({ crianca, alternativa, moeda, onEscolher, on
           <ArrowUpRight className="size-4 shrink-0 text-cause" aria-hidden="true" />
         </a>
 
-        <button
+        <Button
+          variant="ghost"
           type="button"
           onClick={onRecusar}
           disabled={ocupado}
           className="mt-1.5 min-h-10 w-full rounded-full px-5 py-2 text-xs font-bold text-muted-foreground transition hover:text-foreground disabled:opacity-60"
         >
-          {t("Já ajudei — não, obrigado", "I already helped — no thank you")}
-        </button>
+          {jaAjudou ? t("Já ajudei — não, obrigado", "I already helped — no thank you") : t("Agora não, obrigado", "Not now, thank you")}
+        </Button>
       </div>
     </div>
   );

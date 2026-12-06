@@ -9,6 +9,8 @@ import {
   useStripe,
 } from "@stripe/react-stripe-js";
 import { brl } from "@/components/site-chrome";
+import { Button } from "@/components/ui/button";
+import { ArrowLeft } from "lucide-react";
 import { registarEmailPagamento, sincronizarPedidoStripe } from "@/lib/pagamentos.functions";
 
 type Props = {
@@ -324,14 +326,16 @@ function FormularioInterno({ totalCentavos, email, pedidoId, onPago, onVoltar, l
               ? en ? `Pay · ${valor}` : `Pagar · ${valor}`
               : en ? `Pay ${valor}` : `Pagar ${valor}`}
       </button>
-      <button
+      <Button
         type="button"
+        variant="outline"
         onClick={onVoltar}
-        disabled={processando}
-        className="w-full text-center text-sm text-muted-foreground underline disabled:cursor-not-allowed disabled:opacity-50"
+        disabled={processando || carregando}
+        className="h-auto min-h-12 w-full whitespace-normal rounded-md px-4 py-3 text-center text-sm"
       >
+        <ArrowLeft aria-hidden="true" />
         {en ? "Go back and edit details" : "Voltar e alterar os dados"}
-      </button>
+      </Button>
       <p className="text-center text-xs text-muted-foreground">
         {en
           ? "Payment encrypted and processed by Stripe. You never leave this site."

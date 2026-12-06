@@ -1,5 +1,5 @@
 import { UpsellEntradaCampanha } from "@/components/upsell-entrada-campanha";
-import { podeMostrarUpsell, TEMPO_UPSELL_INATIVIDADE_MS } from "@/lib/gatilhos-upsell";
+import { deveMostrarUpsellNoRegresso, podeMostrarUpsell, TEMPO_UPSELL_INATIVIDADE_MS } from "@/lib/gatilhos-upsell";
 import { localizacaoCheckout } from "@/lib/idioma-checkout";
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
@@ -213,7 +213,13 @@ function Doacao() {
   useEffect(() => {
     if (!moedaPronta) return;
     try {
-      if (window.sessionStorage.getItem(CHAVE_SAIDA_CHECKOUT)) {
+      if (doacaoConcluida) {
+        window.sessionStorage.removeItem(CHAVE_SAIDA_CHECKOUT);
+      } else if (cartao) {
+        // Registar logo ao abrir: também cobre navegação interna e regresso pelo navegador.
+        window.sessionStorage.setItem(CHAVE_SAIDA_CHECKOUT, "1");
+      } else if (window.sessionStorage.getItem(CHAVE_SAIDA_CHECKOUT)) {
+        checkoutIniciadoRef.current = true;
         window.sessionStorage.removeItem(CHAVE_SAIDA_CHECKOUT);
         mostrarLembrete("abandono");
       }
@@ -234,20 +240,27 @@ function Doacao() {
       }
     };
 
-    const aoMudarVisibilidade = () => {
-      if (document.visibilityState === "hidden") {
-        marcarSaidaDoCheckout();
-        return;
-      }
-      if (!cartao) return;
+    const aoRegressar = () => {
+      let saidaRegistada = false;
       try {
-        if (window.sessionStorage.getItem(CHAVE_SAIDA_CHECKOUT)) {
-          window.sessionStorage.removeItem(CHAVE_SAIDA_CHECKOUT);
-          mostrarLembrete("abandono");
-        }
+        saidaRegistada = Boolean(window.sessionStorage.getItem(CHAVE_SAIDA_CHECKOUT));
       } catch {
-        mostrarLembrete("abandono");
+        // O checkout aberto também permite reconhecer o regresso sem armazenamento.
       }
+      if (!deveMostrarUpsellNoRegresso(Boolean(cartao), saidaRegistada, pagamentoConcluidoRef.current)) return;
+      mostrarLembrete("abandono");
+    };
+
+    const aoMudarVisibilidade = () => {
+      if (document.visibilityState === "hidden") marcarSaidaDoCheckout();
+      else aoRegressar();
+    };
+    const aoRestaurarPagina = (evento: PageTransitionEvent) => {
+      if (evento.persisted) aoRegressar();
+    };
+    const caminhoAtual = window.location.pathname;
+    const aoVoltarNoNavegador = () => {
+      if (window.location.pathname === caminhoAtual) aoRegressar();
     };
 
     const aoSairComRato = (evento: MouseEvent) => {
@@ -257,13 +270,19 @@ function Doacao() {
     document.addEventListener("visibilitychange", aoMudarVisibilidade);
     document.documentElement.addEventListener("mouseleave", aoSairComRato);
     window.addEventListener("pagehide", marcarSaidaDoCheckout);
+    window.addEventListener("pageshow", aoRestaurarPagina);
+    window.addEventListener("focus", aoRegressar);
+    window.addEventListener("popstate", aoVoltarNoNavegador);
     return () => {
       window.clearTimeout(temporizador);
       document.removeEventListener("visibilitychange", aoMudarVisibilidade);
       document.documentElement.removeEventListener("mouseleave", aoSairComRato);
       window.removeEventListener("pagehide", marcarSaidaDoCheckout);
+      window.removeEventListener("pageshow", aoRestaurarPagina);
+      window.removeEventListener("focus", aoRegressar);
+      window.removeEventListener("popstate", aoVoltarNoNavegador);
     };
-  }, [cartao, moedaPronta, mostrarLembrete]);
+  }, [cartao, doacaoConcluida, moedaPronta, mostrarLembrete]);
 
   useEffect(() => {
     if (!galeriaApi) return;

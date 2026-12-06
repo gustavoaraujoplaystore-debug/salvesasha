@@ -1,5 +1,7 @@
 # Tarefas
 
+- [x] Mostrar o upsell ao regressar ao checkout pelo navegador ou à aba, sem depender do botão interno, e colocar o botão de voltar numa caixa.
+
 - [x] Reformular toda a aba `/donate` no estilo das referências, usando a história e as fotografias da Scarlett.
 - [x] Preservar pagamento por cartão em dólares, valor mínimo de US$ 30 e rastreamento.
 - [x] Usar as nove fotografias enviadas na galeria e nas secções da página.

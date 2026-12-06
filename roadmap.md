@@ -65,3 +65,7 @@
 - [x] Guardar a chave CAPI do pixel novo da Shamila e validar o envio ao servidor do Meta.
 - [ ] Mostrar order bump e upsell com a Scarlett e a Betty em todas as campanhas (/donate, /donate2, /donate3); a mostrar a prévia visual ao Gustavo antes de alterar o site.
 - [x] Rever idiomas por país nas campanhas, checkout e ofertas existentes, e reutilizar a entrada invisível da Shamila nessas páginas.
+
+- [x] Order bump «Ajudar outra criança» com botões de 20/30/50 e ligação «Quero ajudar com mais» nas três campanhas.
+- [x] Upsell com história, barra da meta e valores depois do order bump nas três campanhas.
+- [x] Guardar no pedido quem recebeu a oferta e manter o pixel da página que converteu.

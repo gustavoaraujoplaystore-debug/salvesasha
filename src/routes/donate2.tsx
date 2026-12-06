@@ -17,6 +17,7 @@ import {
 import { detectarMoedaCampanha, doarCartao } from "@/lib/pagamentos.functions";
 import { CartaoForm } from "@/components/cartao-form";
 import { DoacaoAgradecimento } from "@/components/doacao-agradecimento";
+import { PosPagamentoCampanha } from "@/components/pos-pagamento-campanha";
 import { idiomaDaMoeda, eurosNaMoedaCampanha, formatarCentavosCampanha, formatarMoedaCampanha, interpretarValorMonetario, valorSugeridoNaMoedaCampanha, type MoedaCampanha } from "@/lib/moedas";
 import { dispararPurchase } from "@/lib/purchase-track";
 import { getFbCookies, trackPixelUnico } from "@/components/meta-pixel";
@@ -124,6 +125,7 @@ function Campanha() {
   const cartaoRef = useRef<HTMLElement>(null);
   const chaveDoacaoRef = useRef<string | null>(null);
   const chaveExtraRef = useRef<string | null>(null);
+  const chaveOfertaRef = useRef<string | null>(null);
   const lembretesMostradosRef = useRef({ inatividade: false, abandono: false });
   const pagamentoConcluidoRef = useRef(false);
   const [galeriaRef, galeriaApi] = useEmblaCarousel({
@@ -285,6 +287,36 @@ function Campanha() {
     } else {
       galeriaApi?.scrollPrev();
     }
+  }
+
+  /** Cria a cobrança de uma oferta (order bump ou upsell) na moeda da pessoa. */
+  async function pagarOferta(valorCentavos: number, campanha: string, ofertaPara?: string) {
+    if (!chaveOfertaRef.current) chaveOfertaRef.current = crypto.randomUUID();
+    const fb = getFbCookies();
+    const utms = lerUtms();
+    const intent = await fnCartao({
+      data: {
+        nome: nome.trim().length >= 2 ? nome.trim() : undefined,
+        valorCentavos,
+        campanha,
+        mensal: false,
+        ...(ofertaPara ? { ofertaPara } : {}),
+        ...(chaveOfertaRef.current ? { chaveIdempotencia: chaveOfertaRef.current } : {}),
+        moedaFallback: moeda,
+        ...utms,
+        ...fb,
+      },
+    });
+    if (!intent.clientSecret) throw new Error("Não foi possível iniciar o pagamento.");
+    setMoeda(intent.moeda);
+    chaveOfertaRef.current = null;
+    return {
+      clientSecret: intent.clientSecret,
+      publishableKey: intent.publishableKey,
+      pedidoId: intent.pedidoId,
+      totalCentavos: intent.totalCentavos,
+      moeda: intent.moeda,
+    };
   }
 
   async function doar(extra = false) {
@@ -523,18 +555,20 @@ function Campanha() {
             </div>
 
             {doacaoConcluida && cartao ? (
-              <DoacaoAgradecimento
+              <PosPagamentoCampanha
+                campanhaAtual="betty"
+                moeda={cartao.moeda}
                 lang={en ? "en" : "pt-PT"}
-                valorExtraFormatado={extraUsado ? undefined : formatar(valorSugeridoNaMoedaCampanha(VALOR_EXTRA, moeda))}
-                onExtra={() => void doar(true)}
-                campanha={t("a Betty e à sua família", "Betty and her family")}
-                valorFormatado={formatarCentavosCampanha(cartao.totalCentavos, cartao.moeda)}
+                pais={localizacaoCheckout(cartao.moeda).pais}
+                valorPagoCentavos={cartao.totalCentavos}
+                campanhaLabel={t("a Betty e à sua família", "Betty and her family")}
                 linkWhatsApp={en ? LINK_WHATSAPP_EN : LINK_WHATSAPP}
                 onVoltar={() => {
                   setDoacaoConcluida(false);
                   setCartao(null);
                   window.scrollTo({ top: 0, behavior: "smooth" });
                 }}
+                criarPagamento={pagarOferta}
               />
             ) : cartao ? (
               <div className="mt-6 border-t border-border pt-5">

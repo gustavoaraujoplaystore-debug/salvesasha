@@ -65,7 +65,7 @@ async function enviarMetaPurchase(pedido: PedidoTracking) {
   const ehDoacao = pedido.produto === "doacao";
   const itensDoacao = pedido.itens ?? [];
   const moedaDoacao = !ehDoacao ? "BRL" : itensDoacao.includes("eur") ? "EUR" : itensDoacao.includes("usd") ? "USD" : itensDoacao.includes("cad") ? "CAD" : "BRL";
-  const ehShamila = ehDoacao && campanhaDoPedido(pedido) === "shamila";
+  const ehShamila = ehDoacao && campanhaDoPedido(pedido).startsWith("shamila");
   const pixelId = ehShamila
     ? (process.env["META_PIXEL_ID_SHAMILA"] ?? PIXEL_SHAMILA)
     : ehDoacao

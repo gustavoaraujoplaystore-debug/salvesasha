@@ -698,6 +698,8 @@ const doacaoInput = z.object({
   moedaFallback: z.enum(MOEDAS_CAMPANHA).default("EUR"),
   /** Donativo mensal: cria uma assinatura Stripe com o mesmo valor todos os meses. */
   mensal: z.boolean().default(false),
+  /** Quem beneficia quando a oferta vem do order bump ou do upsell. */
+  ofertaPara: z.string().max(120).optional(),
   /** A mesma tentativa pode ser repetida sem criar outro pedido ou outra cobrança. */
   chaveIdempotencia: z.string().uuid().optional(),
   utm_source: z.string().max(120).optional(),
@@ -761,7 +763,7 @@ async function criarPedidoDoacao(
       produto: "doacao",
       // A moeda e o total guardados são exatamente os apresentados e cobrados.
       itens: [moeda.toLowerCase()],
-      raw_payload: { moeda_cobranca: moeda, mensal: data.mensal, campanha: data.campanha },
+      raw_payload: { moeda_cobranca: moeda, mensal: data.mensal, campanha: data.campanha, ...(data.ofertaPara ? { oferta_para: data.ofertaPara } : {}) },
       idempotency_key: chave,
       upsell: null,
       preco_principal: 0,

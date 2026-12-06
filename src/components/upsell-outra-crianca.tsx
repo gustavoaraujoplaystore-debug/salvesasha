@@ -1,0 +1,149 @@
+import { useState } from "react";
+import { ArrowUpRight, Heart } from "lucide-react";
+import { formatarMoedaCampanha, type MoedaCampanha } from "@/lib/moedas";
+import {
+  VALORES_UPSELL,
+  percentagemMeta,
+  valorOferta,
+  type Crianca,
+} from "@/lib/ofertas-campanhas";
+
+type Props = {
+  /** A criança destacada neste ecrã. */
+  crianca: Crianca;
+  /** A outra criança, como alternativa. */
+  alternativa: Crianca;
+  moeda: MoedaCampanha;
+  onEscolher: (valor: number) => void;
+  onRecusar: () => void;
+  ocupado?: boolean;
+};
+
+function eurMeta(v: number, en: boolean) {
+  return en
+    ? `€${Math.round(v).toLocaleString("en-US")}`
+    : `${Math.round(v).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".")} €`;
+}
+
+/** Upsell: a história da criança que a pessoa ainda não ajudou. */
+export function UpsellOutraCrianca({ crianca, alternativa, moeda, onEscolher, onRecusar, ocupado = false }: Props) {
+  const en = moeda === "USD" || moeda === "CAD";
+  const t = (pt: string, ingles: string) => (en ? ingles : pt);
+  const [escolhido, setEscolhido] = useState<number>(VALORES_UPSELL[1]?.valor ?? 25);
+  const percentagem = percentagemMeta(crianca);
+  const falta = Math.max(0, crianca.meta - crianca.angariado);
+
+  return (
+    <div className="mt-6 overflow-hidden rounded-2xl border border-cause/25 bg-card shadow-[var(--shadow-cause)]">
+      <div className="relative h-64">
+        <img src={crianca.hero.url} alt={t(crianca.heroAlt.pt, crianca.heroAlt.en)} className="size-full object-cover" />
+        <div className="absolute inset-0 bg-gradient-to-b from-transparent via-black/45 to-black/85" aria-hidden="true" />
+        <div className="absolute inset-x-5 bottom-4">
+          <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-white/80">
+            {t("Ainda há mais uma história", "There is one more story")}
+          </p>
+          <h3 className="mt-1.5 text-2xl font-extrabold leading-tight tracking-tight text-white">
+            {t(crianca.titulo.pt, crianca.titulo.en)}
+          </h3>
+          <p className="mt-2 text-xs leading-5 text-white/85">
+            {t(crianca.resumo.pt, crianca.resumo.en)}
+          </p>
+        </div>
+      </div>
+
+      <div className="p-5">
+        <blockquote className="border-l-[3px] border-cause pl-3">
+          <p className="text-[15px] italic leading-6 text-foreground">
+            {t(crianca.citacao.pt, crianca.citacao.en)}
+          </p>
+          <footer className="mt-1 text-[11px] text-muted-foreground">
+            {t(crianca.citacaoFonte.pt, crianca.citacaoFonte.en)}
+          </footer>
+        </blockquote>
+
+        <div className="mt-4">
+          <div className="flex items-baseline justify-between text-[11.5px]">
+            <strong className="font-extrabold">{eurMeta(crianca.angariado, en)}</strong>
+            <span className="text-muted-foreground">
+              {t(`meta ${eurMeta(crianca.meta, en)} · faltam ${eurMeta(falta, en)}`, `goal ${eurMeta(crianca.meta, en)} · ${eurMeta(falta, en)} to go`)}
+            </span>
+          </div>
+          <div
+            role="progressbar"
+            aria-valuenow={percentagem}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-label={t(`Meta de ${eurMeta(crianca.meta, en)}`, `Goal of ${eurMeta(crianca.meta, en)}`)}
+            className="mt-2 h-2 w-full overflow-hidden rounded-full bg-cause-info"
+          >
+            <div className="h-full rounded-full bg-cause transition-all duration-700" style={{ width: `${percentagem}%` }} />
+          </div>
+        </div>
+
+        <div className="mt-4 grid grid-cols-3 gap-2">
+          {VALORES_UPSELL.map((opcao) => {
+            const unidades = valorOferta(opcao.valor, moeda);
+            const activo = escolhido === unidades;
+            return (
+              <button
+                key={opcao.valor}
+                type="button"
+                aria-pressed={activo}
+                disabled={ocupado}
+                onClick={() => setEscolhido(unidades)}
+                className={`rounded-xl border-[1.5px] px-1 py-2.5 text-center transition disabled:opacity-60 ${
+                  activo ? "border-cause bg-cause-soft" : "border-border bg-background"
+                }`}
+              >
+                <span className="block text-sm font-extrabold">{formatarMoedaCampanha(unidades, moeda)}</span>
+                <span className="mt-0.5 block text-[9.5px] font-bold uppercase tracking-wide text-muted-foreground">
+                  {t(opcao.dias.pt, opcao.dias.en)}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        <button
+          type="button"
+          onClick={() => onEscolher(escolhido)}
+          disabled={ocupado}
+          className="animate-chamada-doacao mt-3.5 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-cause px-5 text-sm font-extrabold text-cause-foreground transition hover:opacity-95 disabled:opacity-60"
+        >
+          <Heart className="size-4 fill-current" aria-hidden="true" />
+          {t(`Ajudar a ${crianca.nome} com ${formatarMoedaCampanha(escolhido, moeda)}`, `Help ${crianca.nome} with ${formatarMoedaCampanha(escolhido, moeda)}`)}
+        </button>
+
+        <a
+          href={alternativa.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="mt-3.5 flex items-center gap-2.5 rounded-xl bg-cause-soft p-2.5"
+        >
+          <img
+            src={alternativa.foto.url}
+            alt={t(alternativa.fotoAlt.pt, alternativa.fotoAlt.en)}
+            loading="lazy"
+            className="size-11 shrink-0 rounded-lg object-cover"
+          />
+          <span className="min-w-0 flex-1 text-[11.5px] leading-4 text-muted-foreground">
+            <strong className="block text-[12.5px] font-extrabold text-foreground">
+              {t(`Preferes ajudar a ${alternativa.nome}?`, `Would you rather help ${alternativa.nome}?`)}
+            </strong>
+            {t(alternativa.necessidade.pt, alternativa.necessidade.en)}
+          </span>
+          <ArrowUpRight className="size-4 shrink-0 text-cause" aria-hidden="true" />
+        </a>
+
+        <button
+          type="button"
+          onClick={onRecusar}
+          disabled={ocupado}
+          className="mt-1.5 min-h-10 w-full rounded-full px-5 py-2 text-xs font-bold text-muted-foreground transition hover:text-foreground disabled:opacity-60"
+        >
+          {t("Já ajudei — não, obrigado", "I already helped — no thank you")}
+        </button>
+      </div>
+    </div>
+  );
+}

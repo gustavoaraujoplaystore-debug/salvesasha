@@ -64,3 +64,4 @@
 - [x] Trocar o pixel Meta de /donate3 (Shamila) para o ID 915160734983527, só nessa página.
 - [x] Guardar a chave CAPI do pixel novo da Shamila e validar o envio ao servidor do Meta.
 - [ ] Mostrar order bump e upsell com a Scarlett e a Betty em todas as campanhas (/donate, /donate2, /donate3); a mostrar a prévia visual ao Gustavo antes de alterar o site.
+- [x] Rever idiomas por país nas campanhas, checkout e ofertas existentes, e reutilizar a entrada invisível da Shamila nessas páginas.

@@ -1,3 +1,4 @@
+import { localizacaoCheckout } from "@/lib/idioma-checkout";
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useServerFn } from "@tanstack/react-start";
@@ -175,7 +176,7 @@ function Campanha() {
     const descricaoPagina = en
       ? "Betty is 3 years old and has stage 4 neuroblastoma. Your donation helps her family take her to treatment in Barcelona."
       : descricao;
-    document.documentElement.lang = en ? "en" : "pt-PT";
+    document.documentElement.lang = moeda === "BRL" ? "pt-BR" : en ? "en" : "pt-PT";
     document.title = tituloPagina;
     document.querySelector('meta[name="description"]')?.setAttribute("content", descricaoPagina);
     document.querySelector('meta[property="og:title"]')?.setAttribute("content", tituloPagina);
@@ -183,7 +184,7 @@ function Campanha() {
     return () => {
       document.documentElement.lang = idiomaAnterior;
     };
-  }, [en]);
+  }, [en, moeda]);
 
   useEffect(() => {
     try {
@@ -359,7 +360,7 @@ function Campanha() {
   }
 
   return (
-    <div className="donation-page min-h-screen bg-card text-foreground">
+    <div hidden={!moedaPronta} className="donation-page min-h-screen bg-card text-foreground">
       <header className="sticky top-0 z-50 border-b border-border bg-card/95 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-lg items-center justify-between gap-4 px-4">
           <div className="flex min-w-0 items-center gap-2.5">
@@ -552,7 +553,8 @@ function Campanha() {
                   publishableKey={cartao.publishableKey}
                   pedidoId={cartao.pedidoId}
                   totalCentavos={cartao.totalCentavos}
-                  lang={en ? "en" : "pt-PT"}
+                  lang={localizacaoCheckout(moeda).idioma}
+                  pais={localizacaoCheckout(moeda).pais}
                   variant="cause"
                   somenteLink
                   mostrarCarteiras

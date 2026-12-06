@@ -1,3 +1,4 @@
+import { localizacaoCheckout } from "@/lib/idioma-checkout";
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useServerFn } from "@tanstack/react-start";
@@ -27,7 +28,6 @@ import shamilaCartaz from "@/assets/shamila-cartaz.jpg.asset.json";
 import shamilaMae from "@/assets/shamila-mae.jpg.asset.json";
 import shamilaVsl from "@/assets/shamila-vsl.mp4.asset.json";
 import shamilaVslPoster from "@/assets/shamila-vsl-poster.jpg.asset.json";
-import { Index as PaginaPrincipal } from "./index";
 import { TEMPO_LEMBRETE_SHAMILA_MS } from "@/lib/entrada-shamila";
 
 const titulo = "Ajuda a aliviar a dor da Shamila";
@@ -45,22 +45,8 @@ export const Route = createFileRoute("/donate3")({
       { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
-  component: EntradaCampanha,
+  component: Campanha,
 });
-
-function EntradaCampanha() {
-  // A vista da página principal continua no documento entregue em /donate3
-  // (mesma vista reaproveitada, sem redirecionamento), mas não é pintada:
-  // o ecrã abre logo na campanha, sem flash que se consiga ver.
-  return (
-    <>
-      <div hidden aria-hidden="true">
-        <PaginaPrincipal />
-      </div>
-      <Campanha />
-    </>
-  );
-}
 
 const opcoes = [
   { v: 30, cor: "var(--sh-plum)", titulo: ["Medicação para a dor", "Pain medication"], sub: ["Ajuda a aliviar a dor nos dias mais difíceis", "Helps ease the pain on the hardest days"] },
@@ -204,7 +190,7 @@ function Campanha() {
     const descricaoPagina = en
       ? "Shamila was born with epidermolysis bullosa. Your donation helps her mother buy pain medication and wound dressings."
       : descricao;
-    document.documentElement.lang = en ? "en" : "pt-PT";
+    document.documentElement.lang = moeda === "BRL" ? "pt-BR" : en ? "en" : "pt-PT";
     document.title = tituloPagina;
     document.querySelector('meta[name="description"]')?.setAttribute("content", descricaoPagina);
     document.querySelector('meta[property="og:title"]')?.setAttribute("content", tituloPagina);
@@ -212,7 +198,7 @@ function Campanha() {
     return () => {
       document.documentElement.lang = idiomaAnterior;
     };
-  }, [en]);
+  }, [en, moeda]);
 
   useEffect(() => {
     try {
@@ -389,7 +375,7 @@ function Campanha() {
   const tile = "relative flex min-h-56 flex-col overflow-hidden rounded-md p-3 text-left text-[var(--sh-on)] transition hover:-translate-y-0.5 hover:shadow-lg disabled:opacity-60";
 
   return (
-    <div className="shamila-page min-h-screen">
+    <div hidden={!moedaPronta} className="shamila-page min-h-screen">
       <header className="sticky top-0 z-50 border-b border-border bg-card/95 backdrop-blur">
         <div className="mx-auto flex h-[74px] max-w-3xl items-center justify-between gap-4 px-4">
           <div className="mx-auto flex items-center gap-2.5">
@@ -538,7 +524,8 @@ function Campanha() {
                 publishableKey={cartao.publishableKey}
                 pedidoId={cartao.pedidoId}
                 totalCentavos={cartao.totalCentavos}
-                lang={en ? "en" : "pt-PT"}
+                lang={localizacaoCheckout(moeda).idioma}
+                pais={localizacaoCheckout(moeda).pais}
                 variant="cause"
                 somenteLink
                 mostrarCarteiras

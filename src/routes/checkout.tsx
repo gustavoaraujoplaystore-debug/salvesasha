@@ -1,3 +1,4 @@
+import { useIdiomaCheckout } from "@/hooks/use-idioma-checkout";
 import { createFileRoute, Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
@@ -24,6 +25,8 @@ export const Route = createFileRoute("/checkout")({
       },
       { property: "og:title", content: "Checkout — 21 Dias Mais Perto de Deus" },
       { property: "og:description", content: "Produtos digitais com acesso após a confirmação do pagamento." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   validateSearch: z.object({
@@ -41,6 +44,15 @@ const IMAGENS: Record<ProdutoId, string> = {
 };
 
 function Checkout() {
+  const { t, lang, pais, en } = useIdiomaCheckout();
+  useEffect(() => {
+    const title = en ? "Checkout — 21 Days Closer to God" : "Checkout — 21 Dias Mais Perto de Deus";
+    const description = en ? "Complete your digital product purchase with secure payment." : "Finaliza a compra dos produtos digitais com pagamento seguro.";
+    document.title = title;
+    document.querySelector('meta[name="description"]')?.setAttribute("content", description);
+    document.querySelector('meta[property="og:title"]')?.setAttribute("content", title);
+    document.querySelector('meta[property="og:description"]')?.setAttribute("content", description);
+  }, [en]);
   const { upsell = "none", produto } = useSearch({ from: "/checkout" });
   const [itens, setItens] = useState<ProdutoId[]>(produto ? [produto] : ["21dias"]);
   const [nome, setNome] = useState("");
@@ -96,16 +108,16 @@ function Checkout() {
   async function pagar() {
     setErro(null);
     if (itens.length === 0) {
-      setErro("Escolha pelo menos um produto para continuar.");
+      setErro(t("Escolha pelo menos um produto para continuar."));
       return;
     }
     if (doacaoInvalida) {
-      setErro("Digite uma contribuição válida de até R$ 1.000,00, com no máximo duas casas decimais.");
+      setErro(t("Digite uma contribuição válida de até R$ 1.000,00, com no máximo duas casas decimais."));
       return;
     }
     const emailLimpo = email.trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(emailLimpo)) {
-      setErro("Digite um e-mail válido (ex.: voce@email.com).");
+      setErro(t("Digite um e-mail válido (ex.: voce@email.com)."));
       return;
     }
     setCarregando(true);
@@ -140,32 +152,30 @@ function Checkout() {
           totalCentavos: intent.totalCentavos,
         });
       } else {
-        setErro("Não foi possível iniciar o pagamento.");
+        setErro(t("Não foi possível iniciar o pagamento."));
       }
     } catch (e) {
-      setErro((e as Error)?.message ?? "Erro ao iniciar pagamento.");
+      setErro(en ? t("Erro ao iniciar pagamento.") : ((e as Error)?.message ?? t("Erro ao iniciar pagamento.")));
     } finally {
       setCarregando(false);
     }
   }
 
   const rotuloBotao = carregando
-    ? "Processando..."
-    : `Finalizar compra · ${brl(total)}`;
+    ? t("Processando...")
+    : `${t("Finalizar compra")} · ${brl(total)}`;
 
   return (
     <div className="min-h-screen">
       <SiteHeader />
       <main className="mx-auto grid max-w-5xl gap-8 px-5 pt-10 pb-28 md:grid-cols-[1.2fr_1fr] md:py-12">
         <section>
-          <h1 className="text-3xl">Finalize sua compra</h1>
-          <p className="mt-2 text-muted-foreground">
-            Produtos 100% digitais. O acesso é liberado após a confirmação do pagamento.
-          </p>
+          <h1 className="text-3xl">{t("Finalize sua compra")}</h1>
+          <p className="mt-2 text-muted-foreground">{t("Produtos 100% digitais. O acesso é liberado após a confirmação do pagamento.")}</p>
 
           {/* Vitrine */}
           <div className="mt-8">
-            <h2 className="font-display text-xl text-primary">Escolha sua experiência</h2>
+            <h2 className="font-display text-xl text-primary">{t("Escolha sua experiência")}</h2>
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
               {PRODUTOS_VITRINE.map((p) => {
                 const ativo = itens.includes(p.id);
@@ -178,7 +188,7 @@ function Checkout() {
                   >
                     <img
                       src={IMAGENS[p.id]}
-                      alt={p.nome}
+                      alt={t(p.nome)}
                       loading="lazy"
                       width={1024}
                       height={1024}
@@ -186,9 +196,9 @@ function Checkout() {
                     />
                     <div className="space-y-2 p-4">
                       <h3 className="text-base leading-snug">
-                        {p.emoji} {p.nome}
+                        {p.emoji} {t(p.nome)}
                       </h3>
-                      <p className="text-xs text-muted-foreground">{p.descricao}</p>
+                      <p className="text-xs text-muted-foreground">{t(p.descricao)}</p>
                       <p className="font-display text-xl text-primary">
                         {brl(p.precoCentavos / 100)}
                       </p>
@@ -202,7 +212,7 @@ function Checkout() {
                             : "bg-primary text-primary-foreground hover:opacity-90"
                         }`}
                       >
-                        {ativo ? "ADICIONADO ✓" : "ADICIONAR"}
+                        {ativo ? t("ADICIONADO ✓") : t("ADICIONAR")}
                       </button>
                     </div>
                   </div>
@@ -212,22 +222,18 @@ function Checkout() {
           </div>
 
           <div className="card-soft mt-6 space-y-4 p-6">
-            <h2 className="text-xl">Seus dados</h2>
-            <label className="block text-sm">
-              Nome completo
-              <input
+            <h2 className="text-xl">{t("Seus dados")}</h2>
+            <label className="block text-sm">{t("Nome completo")}<input
                 className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2"
                 autoComplete="name"
                 autoCapitalize="words"
                 enterKeyHint="next"
-                placeholder="Seu nome"
+                placeholder={t("Seu nome")}
                 value={nome}
                 onChange={(e) => setNome(e.target.value)}
               />
             </label>
-            <label className="block text-sm">
-              E-mail para receber o acesso
-              <input
+            <label className="block text-sm">{t("E-mail para receber o acesso")}<input
                 type="email"
                 className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2"
                 autoComplete="email"
@@ -236,7 +242,7 @@ function Checkout() {
                 autoCorrect="off"
                 spellCheck={false}
                 enterKeyHint="done"
-                placeholder="voce@email.com"
+                placeholder={t("voce@email.com")}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
               />
@@ -244,18 +250,18 @@ function Checkout() {
           </div>
 
           <div className="card-soft mt-6 p-6">
-            <h2 className="text-xl">Forma de pagamento</h2>
+            <h2 className="text-xl">{t("Forma de pagamento")}</h2>
             <div className="mt-4 rounded-lg border border-gold bg-accent px-4 py-3">
-              <span className="block font-medium">Cartão ou Stripe Link</span>
-              <span className="block text-xs text-muted-foreground">
-                Pagamento rápido e seguro
-              </span>
+              <span className="block font-medium">{t("Cartão ou Stripe Link")}</span>
+              <span className="block text-xs text-muted-foreground">{t("Pagamento rápido e seguro")}</span>
             </div>
 
             {cartao ? (
               <div className="mt-6 border-t border-border pt-6">
-                <h3 className="mb-4 text-lg">Cartão ou Stripe Link</h3>
+                <h3 className="mb-4 text-lg">{t("Cartão ou Stripe Link")}</h3>
                 <CartaoForm
+            lang={lang}
+            pais={pais}
                   clientSecret={cartao.clientSecret}
                   publishableKey={cartao.publishableKey}
                   pedidoId={cartao.pedidoId}
@@ -271,11 +277,8 @@ function Checkout() {
           </div>
 
           <div className="card-soft mt-6 p-6">
-            <h2 className="text-xl">❤️ Quer aumentar seu impacto?</h2>
-            <p className="mt-2 text-sm text-muted-foreground">
-              Contribuição voluntária e opcional. Ela é separada do preço do produto e não é
-              obrigatória para concluir a compra.
-            </p>
+            <h2 className="text-xl">{t("❤️ Quer aumentar seu impacto?")}</h2>
+            <p className="mt-2 text-sm text-muted-foreground">{t("Contribuição voluntária e opcional. Ela é separada do preço do produto e não é obrigatória para concluir a compra.")}</p>
             <div className="mt-4 flex flex-wrap gap-2">
               {opcoes.map((v) => (
                 <button
@@ -289,7 +292,7 @@ function Checkout() {
                     !usarOutro && contribuicao === v ? "border-gold bg-accent" : "border-border"
                   }`}
                 >
-                  {v === 0 ? "Nenhuma" : brl(v)}
+                  {v === 0 ? t("Nenhuma") : brl(v)}
                 </button>
               ))}
               <button
@@ -298,16 +301,14 @@ function Checkout() {
                 className={`rounded-full border px-4 py-2 text-sm transition ${
                   usarOutro ? "border-gold bg-accent" : "border-border"
                 }`}
-              >
-                Outro valor
-              </button>
+              >{t("Outro valor")}</button>
             </div>
             {usarOutro ? (
               <input
                 inputMode="decimal"
                 value={outro}
                 onChange={(e) => setOutro(e.target.value)}
-                placeholder="Ex.: 15,00"
+                placeholder={t("Ex.: 15,00")}
                 className="mt-3 w-40 rounded-md border border-input bg-background px-3 py-2"
               />
             ) : null}
@@ -316,13 +317,11 @@ function Checkout() {
 
         <aside className="h-fit md:sticky md:top-24">
           <div className="card-soft p-6">
-            <h2 className="text-xl">Seu pedido</h2>
+            <h2 className="text-xl">{t("Seu pedido")}</h2>
 
             <ul className="mt-4 space-y-3">
               {itens.length === 0 ? (
-                <li className="rounded-lg bg-accent px-4 py-3 text-sm text-muted-foreground">
-                  Nenhum produto selecionado. Escolha uma experiência acima.
-                </li>
+                <li className="rounded-lg bg-accent px-4 py-3 text-sm text-muted-foreground">{t("Nenhum produto selecionado. Escolha uma experiência acima.")}</li>
               ) : null}
               {itens.map((id) => (
                 <li key={id} className="flex items-center gap-3">
@@ -335,14 +334,12 @@ function Checkout() {
                     className="h-12 w-12 rounded-md object-cover"
                   />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm">{CATALOGO[id].nome}</p>
+                    <p className="truncate text-sm">{t(CATALOGO[id].nome)}</p>
                     <button
                       type="button"
                       onClick={() => alternar(id)}
                       className="text-xs text-muted-foreground underline hover:text-primary"
-                    >
-                      Remover
-                    </button>
+                    >{t("Remover")}</button>
                   </div>
                   <span className="text-sm font-medium">{brl(CATALOGO[id].precoCentavos / 100)}</span>
                 </li>
@@ -352,20 +349,20 @@ function Checkout() {
             <dl className="mt-5 space-y-2 border-t border-border pt-4 text-sm">
               {upsellPreco > 0 ? (
                 <div className="flex justify-between">
-                  <dt>{upsell === "oracao30" ? "30 Dias de Oração" : "Diário de Gratidão e Reflexão"}</dt>
+                  <dt>{t(upsell === "oracao30" ? "30 Dias de Oração" : "Diário de Gratidão e Reflexão")}</dt>
                   <dd>{brl(upsellPreco)}</dd>
                 </div>
               ) : null}
               <div className="flex justify-between text-muted-foreground">
-                <dt>Subtotal</dt>
+                <dt>{t("Subtotal")}</dt>
                 <dd>{brl(subtotal)}</dd>
               </div>
               <div className="flex justify-between text-muted-foreground">
-                <dt>Contribuição voluntária</dt>
+                <dt>{t("Contribuição voluntária")}</dt>
                 <dd>{brl(donation)}</dd>
               </div>
               <div className="mt-3 flex justify-between border-t border-border pt-3 text-base font-semibold">
-                <dt>Total</dt>
+                <dt>{t("Total")}</dt>
                 <dd>{brl(total)}</dd>
               </div>
             </dl>
@@ -373,9 +370,7 @@ function Checkout() {
             {erro ? <p className="mt-4 text-sm text-red-600">{erro}</p> : null}
 
             {cartao ? (
-              <p className="mt-6 rounded-lg bg-accent px-4 py-3 text-sm">
-                Preencha os dados do cartão ao lado para concluir com segurança, sem sair do site.
-              </p>
+              <p className="mt-6 rounded-lg bg-accent px-4 py-3 text-sm">{t("Preencha os dados do cartão ao lado para concluir com segurança, sem sair do site.")}</p>
             ) : (
               <button
                 type="button"
@@ -386,22 +381,14 @@ function Checkout() {
                 {rotuloBotao}
               </button>
             )}
-            <p className="mt-3 text-xs text-muted-foreground">
-              Cartão processado com segurança pela Stripe dentro deste site.
-            </p>
+            <p className="mt-3 text-xs text-muted-foreground">{t("Cartão processado com segurança pela Stripe dentro deste site.")}</p>
             <p className="mt-4 text-xs text-muted-foreground">
-              Ao continuar você concorda com os{" "}
-              <Link to="/termos" className="underline">
-                termos
-              </Link>
+              {t("Ao continuar você concorda com os")}{" "}
+              <Link to="/termos" className="underline">{t("termos")}</Link>
               ,{" "}
-              <Link to="/privacidade" className="underline">
-                privacidade
-              </Link>{" "}
-              e{" "}
-              <Link to="/reembolso" className="underline">
-                reembolso
-              </Link>
+              <Link to="/privacidade" className="underline">{t("privacidade")}</Link>{" "}
+              {t("e")}{" "}
+              <Link to="/reembolso" className="underline">{t("reembolso")}</Link>
               .
             </p>
           </div>

@@ -1,3 +1,4 @@
+import { useIdiomaCheckout } from "@/hooks/use-idioma-checkout";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -11,6 +12,7 @@ export function brl(valor: number) {
 }
 
 export function SiteHeader() {
+  const { t, lang, en } = useIdiomaCheckout();
   const [autenticado, setAutenticado] = useState(false);
 
   useEffect(() => {
@@ -29,24 +31,14 @@ export function SiteHeader() {
       <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-3">
         <Link to="/" className="font-display text-base leading-tight font-semibold text-primary">
           21 Dias
-          <span className="block text-[0.65rem] tracking-[0.18em] text-muted-foreground uppercase">
-            Mais perto de Deus
-          </span>
+          <span className="block text-[0.65rem] tracking-[0.18em] text-muted-foreground uppercase">{t("Mais perto de Deus")}</span>
         </Link>
         <nav className="hidden items-center gap-6 text-sm text-muted-foreground md:flex">
-          <Link to="/" hash="como-funciona" className="hover:text-primary">
-            Como funciona
-          </Link>
-          <Link to="/" hash="conteudo" className="hover:text-primary">
-            Os 21 dias
-          </Link>
-          <Link to="/transparencia" className="hover:text-primary">
-            Transparência
-          </Link>
+          <Link to="/" hash="como-funciona" className="hover:text-primary">{t("Como funciona")}</Link>
+          <Link to="/" hash="conteudo" className="hover:text-primary">{t("Os 21 dias")}</Link>
+          <Link to="/transparencia" className="hover:text-primary">{t("Transparência")}</Link>
           {autenticado ? (
-            <Link to="/app" className="hover:text-primary">
-              Minha jornada
-            </Link>
+            <Link to="/app" className="hover:text-primary">{t("Minha jornada")}</Link>
           ) : null}
         </nav>
         <div className="flex items-center gap-3">
@@ -55,20 +47,14 @@ export function SiteHeader() {
               type="button"
               onClick={() => supabase.auth.signOut()}
               className="text-sm text-muted-foreground hover:text-primary"
-            >
-              Sair
-            </button>
+            >{t("Sair")}</button>
           ) : (
-            <Link to="/entrar" className="text-sm text-muted-foreground hover:text-primary">
-              Entrar
-            </Link>
+            <Link to="/entrar" className="text-sm text-muted-foreground hover:text-primary">{t("Entrar")}</Link>
           )}
           <Link
             to="/checkout"
             className="rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition hover:opacity-90"
-          >
-            Começar
-          </Link>
+          >{t("Começar")}</Link>
         </div>
       </div>
     </header>
@@ -76,38 +62,23 @@ export function SiteHeader() {
 }
 
 export function SiteFooter() {
+  const { t } = useIdiomaCheckout();
   return (
     <footer className="mt-24 border-t border-border bg-secondary/60">
       <div className="mx-auto grid max-w-6xl gap-8 px-5 py-12 text-sm md:grid-cols-3">
         <div>
-          <p className="font-display text-lg text-primary">21 Dias Mais Perto de Deus</p>
-          <p className="mt-2 text-muted-foreground">
-            Um momento por dia para fortalecer sua caminhada com Deus.
-          </p>
+          <p className="font-display text-lg text-primary">{t("21 Dias Mais Perto de Deus")}</p>
+          <p className="mt-2 text-muted-foreground">{t("Um momento por dia para fortalecer sua caminhada com Deus.")}</p>
         </div>
         <div className="flex flex-col gap-2 text-muted-foreground">
-          <Link to="/transparencia" className="hover:text-primary">
-            Transparência da campanha
-          </Link>
-          <Link to="/termos" className="hover:text-primary">
-            Termos de uso
-          </Link>
-          <Link to="/privacidade" className="hover:text-primary">
-            Política de privacidade
-          </Link>
-          <Link to="/reembolso" className="hover:text-primary">
-            Política de reembolso
-          </Link>
+          <Link to="/transparencia" className="hover:text-primary">{t("Transparência da campanha")}</Link>
+          <Link to="/termos" className="hover:text-primary">{t("Termos de uso")}</Link>
+          <Link to="/privacidade" className="hover:text-primary">{t("Política de privacidade")}</Link>
+          <Link to="/reembolso" className="hover:text-primary">{t("Política de reembolso")}</Link>
         </div>
         <div className="text-muted-foreground">
-          <p>
-            Produto digital. A compra do e-book não é uma doação. A contribuição para a causa é
-            voluntária, opcional e cobrada separadamente.
-          </p>
-          <p className="mt-3">
-            Este material é um recurso de reflexão e devoção pessoal e não substitui aconselhamento
-            pastoral, psicológico, médico ou profissional.
-          </p>
+          <p>{t("Produto digital. A compra do e-book não é uma doação. A contribuição para a causa é voluntária, opcional e cobrada separadamente.")}</p>
+          <p className="mt-3">{t("Este material é um recurso de reflexão e devoção pessoal e não substitui aconselhamento pastoral, psicológico, médico ou profissional.")}</p>
         </div>
       </div>
     </footer>

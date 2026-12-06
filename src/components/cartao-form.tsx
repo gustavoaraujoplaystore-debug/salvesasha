@@ -17,6 +17,7 @@ type Props = {
   pedidoId: string;
   totalCentavos: number;
   email?: string;
+  pais?: "PT" | "BR" | "US" | "CA";
   lang?: "pt" | "pt-PT" | "en";
   valorFormatado?: string;
   variant?: "default" | "cause";
@@ -68,7 +69,7 @@ export function CartaoForm(props: Props) {
   );
 }
 
-function FormularioInterno({ totalCentavos, email, pedidoId, onPago, onVoltar, lang, valorFormatado, variant, pagamentoRapidoDestacado = false, somenteLink = false, mostrarCarteiras = false, permitirPix = false }: Props) {
+function FormularioInterno({ totalCentavos, email, pedidoId, onPago, onVoltar, lang, pais, valorFormatado, variant, pagamentoRapidoDestacado = false, somenteLink = false, mostrarCarteiras = false, permitirPix = false }: Props) {
   const en = lang === "en";
   const ptPT = lang === "pt-PT";
   const valor = valorFormatado ?? brl(totalCentavos / 100);
@@ -203,7 +204,7 @@ function FormularioInterno({ totalCentavos, email, pedidoId, onPago, onVoltar, l
         <div className="flex items-center gap-3 text-xs text-muted-foreground">
           <span className="h-px flex-1 bg-border" />
           {somenteLink
-            ? permitirPix ? "ou paga com Link ou Pix" : en ? "or pay with Link" : ptPT ? "ou paga com Link" : "ou pague com Link"
+            ? permitirPix ? en ? "or pay with Link or Pix" : ptPT ? "ou paga com Link ou Pix" : "ou pague com Link ou Pix" : en ? "or pay with Link" : ptPT ? "ou paga com Link" : "ou pague com Link"
             : en ? "or pay with card" : ptPT ? "ou paga com cartão" : "ou pague com cartão"}
           <span className="h-px flex-1 bg-border" />
         </div>
@@ -293,7 +294,7 @@ function FormularioInterno({ totalCentavos, email, pedidoId, onPago, onVoltar, l
           defaultValues: {
             billingDetails: {
               ...(email ? { email } : {}),
-              address: { country: en ? "US" : ptPT ? "PT" : "BR" },
+              address: { country: pais ?? (en ? "US" : ptPT ? "PT" : "BR") },
             },
           },
         }}

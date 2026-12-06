@@ -1,3 +1,4 @@
+import { localizacaoCheckout } from "@/lib/idioma-checkout";
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useServerFn } from "@tanstack/react-start";
@@ -193,7 +194,7 @@ function Doacao() {
     const descricaoPagina = en
       ? "Scarlett is 5 years old and needs reconstructive care and rehabilitation. Your voluntary donation supports her recovery in Ukraine."
       : "A Scarlett tem 5 anos e precisa de cuidados reconstrutivos e reabilitação. O teu donativo voluntário apoia a recuperação dela na Ucrânia.";
-    document.documentElement.lang = en ? "en" : "pt-PT";
+    document.documentElement.lang = moeda === "BRL" ? "pt-BR" : en ? "en" : "pt-PT";
     document.title = tituloPagina;
     document.querySelector('meta[name="description"]')?.setAttribute("content", descricaoPagina);
     document.querySelector('meta[property="og:title"]')?.setAttribute("content", en ? "Help Scarlett Smile Without Pain" : "Ajuda a Scarlett a Sorrir Sem Dor");
@@ -203,7 +204,7 @@ function Doacao() {
     return () => {
       document.documentElement.lang = idiomaAnterior;
     };
-  }, [en]);
+  }, [en, moeda]);
 
   useEffect(() => {
     try {
@@ -378,7 +379,7 @@ function Doacao() {
   }
 
   return (
-    <div className="donation-page min-h-screen bg-card text-foreground">
+    <div hidden={!moedaPronta} className="donation-page min-h-screen bg-card text-foreground">
       <header className="sticky top-0 z-50 border-b border-border bg-card/95 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-lg items-center justify-between gap-4 px-4">
           <div className="flex min-w-0 items-center gap-2.5">
@@ -577,7 +578,8 @@ function Doacao() {
                   publishableKey={cartao.publishableKey}
                   pedidoId={cartao.pedidoId}
                   totalCentavos={cartao.totalCentavos}
-                  lang={en ? "en" : "pt-PT"}
+                  lang={localizacaoCheckout(moeda).idioma}
+                  pais={localizacaoCheckout(moeda).pais}
                   variant="cause"
                   somenteLink
                   permitirPix={moeda === "BRL" && !mensal}

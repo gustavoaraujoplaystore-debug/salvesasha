@@ -16,4 +16,7 @@
 - Keep Shamila's optional fee and total calculation in the tested currency utilities, shared by custom amounts and preset checkout actions, to prevent display/charge mismatches.
 
 ## Campaign entry
-- Reuse the homepage view inside Shamila's page but never paint it: the campaign must be the first thing drawn on screen, so no flash of the main site is visible; this preserves the campaign URL without a redirect or duplicated homepage content.
+- Reuse the homepage through the shared invisible entry wrapper for campaign and payment pages; never paint or announce it, preserving each URL and preventing a visible homepage flash.
+
+## Checkout localization
+- Keep country and Stripe language separate: Canadian English must preselect Canada, Brazilian Portuguese Brazil; translate product checkout presentation without changing its BRL pricing.

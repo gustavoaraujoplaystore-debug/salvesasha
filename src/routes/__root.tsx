@@ -1,9 +1,13 @@
+import { EntradaDiscreta } from "@/components/entrada-discreta";
+import { IdiomaCheckoutProvider } from "@/hooks/use-idioma-checkout";
+import { usaEntradaDiscreta } from "@/lib/idioma-checkout";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
   Link,
   createRootRouteWithContext,
   useRouter,
+  useLocation,
   HeadContent,
   Scripts,
 } from "@tanstack/react-router";
@@ -135,6 +139,10 @@ function RootShell({ children }: { children: ReactNode }) {
 }
 
 function RootComponent() {
+  const pathname = useLocation({ select: location => location.pathname });
+  const pagina = <Outlet />;
+  const experiencia = ["/checkout", "/upsell-1", "/upsell-2"].includes(pathname)
+    ? <IdiomaCheckoutProvider>{pagina}</IdiomaCheckoutProvider> : pagina;
   const { queryClient, supabase } = Route.useRouteContext();
   const garantir = useServerFn(garantirAcessosAposCadastro);
   const { pixelId } = Route.useLoaderData() ?? { pixelId: null };
@@ -162,7 +170,7 @@ function RootComponent() {
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <MetaPixel pixelId={pixelId} />
       <UtmifyPixel />
-      <Outlet />
+      {usaEntradaDiscreta(pathname) ? <EntradaDiscreta>{experiencia}</EntradaDiscreta> : experiencia}
       <Toaster />
     </QueryClientProvider>
   );

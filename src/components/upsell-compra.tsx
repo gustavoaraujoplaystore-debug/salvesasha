@@ -1,3 +1,4 @@
+import { useIdiomaCheckout } from "@/hooks/use-idioma-checkout";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { brl } from "@/components/site-chrome";
@@ -24,6 +25,7 @@ type Cartao = {
 };
 
 export function UpsellCompra({ produto, precoCentavos, rotuloComprar, pedido, proximoPasso }: Props) {
+  const { t, lang, pais, en } = useIdiomaCheckout();
   const navigate = useNavigate();
   const [elegivel, setElegivel] = useState<boolean | null>(pedido ? null : false);
   const [jaPossui, setJaPossui] = useState(false);
@@ -70,7 +72,7 @@ export function UpsellCompra({ produto, precoCentavos, rotuloComprar, pedido, pr
         return;
       }
       if (r.status === "processando") {
-        setErro("O pagamento está em processamento. Aguarde a confirmação antes de tentar novamente.");
+        setErro(t("O pagamento está em processamento. Aguarde a confirmação antes de tentar novamente."));
         void dispararPurchase(r.pedidoId);
         return;
       }
@@ -82,7 +84,7 @@ export function UpsellCompra({ produto, precoCentavos, rotuloComprar, pedido, pr
         email: r.email,
       });
     } catch (e) {
-      setErro(e instanceof Error ? e.message : "Não foi possível concluir agora.");
+      setErro(en ? t("Não foi possível concluir agora.") : e instanceof Error ? e.message : t("Não foi possível concluir agora."));
     } finally {
       setCarregando(false);
     }
@@ -91,16 +93,12 @@ export function UpsellCompra({ produto, precoCentavos, rotuloComprar, pedido, pr
   if (jaPossui) {
     return (
       <div className="card-soft mt-8 p-6">
-        <p className="text-sm text-muted-foreground">
-          Este complemento já está liberado na sua conta.
-        </p>
+        <p className="text-sm text-muted-foreground">{t("Este complemento já está liberado na sua conta.")}</p>
         <button
           type="button"
           onClick={seguir}
           className="mt-4 rounded-full bg-primary px-7 py-3.5 font-semibold text-primary-foreground"
-        >
-          Continuar
-        </button>
+        >{t("Continuar")}</button>
       </div>
     );
   }
@@ -119,26 +117,26 @@ export function UpsellCompra({ produto, precoCentavos, rotuloComprar, pedido, pr
         <Link
           to="/app"
           className="rounded-full border border-border px-7 py-3.5 text-center text-muted-foreground"
-        >
-          Não, obrigado
-        </Link>
+        >{t("Não, obrigado")}</Link>
       </div>
     );
   }
 
   if (elegivel === null) {
-    return <p className="mt-8 text-sm text-muted-foreground">Carregando sua oferta...</p>;
+    return <p className="mt-8 text-sm text-muted-foreground">{t("Carregando sua oferta...")}</p>;
   }
 
   if (cartao) {
     return (
       <div className="card-soft mt-8 p-6">
-        <h2 className="text-xl">Confirme o pagamento do complemento</h2>
+        <h2 className="text-xl">{t("Confirme o pagamento do complemento")}</h2>
         <p className="mt-2 text-sm text-muted-foreground">
-          Valor: {brl(cartao.totalCentavos / 100)}
+          {t("Valor")}: {brl(cartao.totalCentavos / 100)}
         </p>
         <div className="mt-5">
           <CartaoForm
+            lang={lang}
+            pais={pais}
             clientSecret={cartao.clientSecret}
             publishableKey={cartao.publishableKey}
             pedidoId={cartao.pedidoId}
@@ -164,19 +162,15 @@ export function UpsellCompra({ produto, precoCentavos, rotuloComprar, pedido, pr
           disabled={carregando}
           className="rounded-full bg-primary px-7 py-3.5 text-center font-semibold text-primary-foreground disabled:opacity-60"
         >
-          {carregando ? "Processando..." : `${rotuloComprar} — ${brl(precoCentavos / 100)}`}
+          {carregando ? t("Processando...") : `${rotuloComprar} — ${brl(precoCentavos / 100)}`}
         </button>
         <button
           type="button"
           onClick={seguir}
           className="rounded-full border border-border px-7 py-3.5 text-center text-muted-foreground"
-        >
-          Não, obrigado
-        </button>
+        >{t("Não, obrigado")}</button>
       </div>
-      <p className="mt-3 text-sm text-muted-foreground">
-        Compra em 1 clique no mesmo cartão da sua compra. Recusar não afeta o seu acesso.
-      </p>
+      <p className="mt-3 text-sm text-muted-foreground">{t("Compra em 1 clique no mesmo cartão da sua compra. Recusar não afeta o seu acesso.")}</p>
       {erro ? <p className="mt-3 text-sm text-red-600">{erro}</p> : null}
     </div>
   );

@@ -3,13 +3,15 @@ import { test } from "node:test";
 import { deveMostrarUpsellNoRegresso, podeMostrarUpsell, TEMPO_UPSELL_INATIVIDADE_MS } from "./gatilhos-upsell";
 
 const estado = { pago: false, mostrado: false, checkoutIniciado: false, decorridoMs: 40_000 };
-test("regressar ao checkout sem usar o botão também permite a oferta", () => {
-  assert.equal(deveMostrarUpsellNoRegresso(true, false, false), true);
-  assert.equal(deveMostrarUpsellNoRegresso(false, true, false), true);
+test("regresso após saída real permite a oferta sem usar o botão", () => {
+  assert.equal(deveMostrarUpsellNoRegresso(true, false), true);
 });
-test("o regresso não oferece um abandono após aprovação ou sem checkout anterior", () => {
-  assert.equal(deveMostrarUpsellNoRegresso(true, true, true), false);
-  assert.equal(deveMostrarUpsellNoRegresso(false, false, false), false);
+test("focar a página após escrever nos campos Stripe não é abandono", () => {
+  assert.equal(deveMostrarUpsellNoRegresso(false, false), false);
+});
+test("o regresso após aprovação nunca oferece abandono", () => {
+  assert.equal(deveMostrarUpsellNoRegresso(true, true), false);
+  assert.equal(deveMostrarUpsellNoRegresso(false, true), false);
 });
 test("a oferta de inatividade só aparece aos 40 segundos", () => {
   assert.equal(TEMPO_UPSELL_INATIVIDADE_MS, 40_000);

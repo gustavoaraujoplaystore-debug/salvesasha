@@ -225,8 +225,11 @@ function Campanha() {
       if (!cartao && !checkoutIniciadoRef.current) mostrarLembrete("inatividade");
     }, TEMPO_UPSELL_INATIVIDADE_MS);
 
+    // Entrada persistida não é uma saída: focar os campos Stripe não abandona a página.
+    let saiuDaPagina = false;
     const marcarSaidaDoCheckout = () => {
       if (!cartao || pagamentoConcluidoRef.current) return;
+      saiuDaPagina = true;
       try {
         window.sessionStorage.setItem(CHAVE_SAIDA_CHECKOUT, "1");
       } catch {
@@ -235,13 +238,9 @@ function Campanha() {
     };
 
     const aoRegressar = () => {
-      let saidaRegistada = false;
-      try {
-        saidaRegistada = Boolean(window.sessionStorage.getItem(CHAVE_SAIDA_CHECKOUT));
-      } catch {
-        // O checkout aberto também permite reconhecer o regresso sem armazenamento.
-      }
-      if (!deveMostrarUpsellNoRegresso(Boolean(cartao), saidaRegistada, pagamentoConcluidoRef.current)) return;
+      if (document.visibilityState !== "visible") return;
+      if (!deveMostrarUpsellNoRegresso(saiuDaPagina, pagamentoConcluidoRef.current)) return;
+      saiuDaPagina = false;
       mostrarLembrete("abandono");
     };
 

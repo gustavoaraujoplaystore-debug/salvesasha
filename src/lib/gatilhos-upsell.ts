@@ -1,7 +1,7 @@
 export const TEMPO_UPSELL_INATIVIDADE_MS = 40_000;
 
-export function deveMostrarUpsellNoRegresso(checkoutAberto: boolean, saidaRegistada: boolean, pago: boolean) {
-  return !pago && (checkoutAberto || saidaRegistada);
+export function deveMostrarUpsellNoRegresso(saidaRegistada: boolean, pago: boolean) {
+  return !pago && saidaRegistada;
 }
 
 export function podeMostrarUpsell(

@@ -9,7 +9,7 @@
 export const PIXEL_DOACAO = "1189001563482428";
 
 /** Pixel da campanha da Shamila (/donate3). Troca-se apenas este valor. */
-export const PIXEL_SHAMILA = "11890015634824287";
+export const PIXEL_SHAMILA = "1189001563482428";
 
 /** Páginas de donativo: só carregam o pixel da campanha, nunca o principal. */
 export const PAGINAS_DOACAO = ["/donate", "/donate2", "/donate3"] as const;

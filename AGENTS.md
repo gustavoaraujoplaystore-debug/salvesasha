@@ -18,6 +18,9 @@
 ## Campaign entry
 - Reuse the homepage through the shared invisible entry wrapper for campaign and payment pages; never paint or announce it, preserving each URL and preventing a visible homepage flash.
 
+## Public landing pages
+- Keep the nutrition homepage separate from the devotional page at `/deus`; devotional navigation points to `/deus` so existing product payments and access remain unchanged.
+
 ## Checkout localization
 - Keep country and Stripe language separate: Canadian English must preselect Canada, Brazilian Portuguese Brazil; translate product checkout presentation without changing its BRL pricing.
 

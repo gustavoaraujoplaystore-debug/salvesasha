@@ -72,3 +72,5 @@
 - [x] Upsell com história, barra da meta e valores depois do order bump nas três campanhas.
 - [x] Guardar no pedido quem recebeu a oferta e manter o pixel da página que converteu.
 - [x] Acrescentar o upsell nas três campanhas ao fechar o checkout e após 40 segundos sem iniciar o checkout, mantendo a sequência após aprovação.
+
+- [x] Trocar a página principal por «21 dias para se alimentar mais saudável», preservando a página devocional em `/deus` e os pagamentos existentes.

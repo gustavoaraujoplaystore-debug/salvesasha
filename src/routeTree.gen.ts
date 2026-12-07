@@ -14,6 +14,7 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as AtualizarSenhaRouteImport } from './routes/atualizar-senha'
 import { Route as CadastrarRouteImport } from './routes/cadastrar'
 import { Route as CheckoutRouteImport } from './routes/checkout'
+import { Route as DeusRouteImport } from './routes/deus'
 import { Route as DonateRouteImport } from './routes/donate'
 import { Route as Donate2RouteImport } from './routes/donate2'
 import { Route as Donate3RouteImport } from './routes/donate3'
@@ -59,6 +60,11 @@ const CadastrarRoute = CadastrarRouteImport.update({
 const CheckoutRoute = CheckoutRouteImport.update({
   id: '/checkout',
   path: '/checkout',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DeusRoute = DeusRouteImport.update({
+  id: '/deus',
+  path: '/deus',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DonateRoute = DonateRouteImport.update({
@@ -181,6 +187,7 @@ export interface FileRoutesByFullPath {
   '/atualizar-senha': typeof AtualizarSenhaRoute
   '/cadastrar': typeof CadastrarRoute
   '/checkout': typeof CheckoutRoute
+  '/deus': typeof DeusRoute
   '/donate': typeof DonateRoute
   '/donate2': typeof Donate2Route
   '/donate3': typeof Donate3Route
@@ -209,6 +216,7 @@ export interface FileRoutesByTo {
   '/atualizar-senha': typeof AtualizarSenhaRoute
   '/cadastrar': typeof CadastrarRoute
   '/checkout': typeof CheckoutRoute
+  '/deus': typeof DeusRoute
   '/donate': typeof DonateRoute
   '/donate2': typeof Donate2Route
   '/donate3': typeof Donate3Route
@@ -238,6 +246,7 @@ export interface FileRoutesById {
   '/atualizar-senha': typeof AtualizarSenhaRoute
   '/cadastrar': typeof CadastrarRoute
   '/checkout': typeof CheckoutRoute
+  '/deus': typeof DeusRoute
   '/donate': typeof DonateRoute
   '/donate2': typeof Donate2Route
   '/donate3': typeof Donate3Route
@@ -268,6 +277,7 @@ export interface FileRouteTypes {
     | '/atualizar-senha'
     | '/cadastrar'
     | '/checkout'
+    | '/deus'
     | '/donate'
     | '/donate2'
     | '/donate3'
@@ -296,6 +306,7 @@ export interface FileRouteTypes {
     | '/atualizar-senha'
     | '/cadastrar'
     | '/checkout'
+    | '/deus'
     | '/donate'
     | '/donate2'
     | '/donate3'
@@ -324,6 +335,7 @@ export interface FileRouteTypes {
     | '/atualizar-senha'
     | '/cadastrar'
     | '/checkout'
+    | '/deus'
     | '/donate'
     | '/donate2'
     | '/donate3'
@@ -354,6 +366,7 @@ export interface RootRouteChildren {
   AtualizarSenhaRoute: typeof AtualizarSenhaRoute
   CadastrarRoute: typeof CadastrarRoute
   CheckoutRoute: typeof CheckoutRoute
+  DeusRoute: typeof DeusRoute
   DonateRoute: typeof DonateRoute
   Donate2Route: typeof Donate2Route
   Donate3Route: typeof Donate3Route
@@ -407,6 +420,13 @@ declare module '@tanstack/react-router' {
       path: '/checkout'
       fullPath: '/checkout'
       preLoaderRoute: typeof CheckoutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/deus': {
+      id: '/deus'
+      path: '/deus'
+      fullPath: '/deus'
+      preLoaderRoute: typeof DeusRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/donate': {
@@ -602,6 +622,7 @@ const rootRouteChildren: RootRouteChildren = {
   AtualizarSenhaRoute: AtualizarSenhaRoute,
   CadastrarRoute: CadastrarRoute,
   CheckoutRoute: CheckoutRoute,
+  DeusRoute: DeusRoute,
   DonateRoute: DonateRoute,
   Donate2Route: Donate2Route,
   Donate3Route: Donate3Route,

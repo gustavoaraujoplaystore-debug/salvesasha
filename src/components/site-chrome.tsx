@@ -29,13 +29,13 @@ export function SiteHeader() {
   return (
     <header className="sticky top-0 z-40 border-b border-border/70 bg-background/85 backdrop-blur">
       <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-3">
-        <Link to="/" className="font-display text-base leading-tight font-semibold text-primary">
+        <Link to="/deus" className="font-display text-base leading-tight font-semibold text-primary">
           21 Dias
           <span className="block text-[0.65rem] tracking-[0.18em] text-muted-foreground uppercase">{t("Mais perto de Deus")}</span>
         </Link>
         <nav className="hidden items-center gap-6 text-sm text-muted-foreground md:flex">
-          <Link to="/" hash="como-funciona" className="hover:text-primary">{t("Como funciona")}</Link>
-          <Link to="/" hash="conteudo" className="hover:text-primary">{t("Os 21 dias")}</Link>
+          <Link to="/deus" hash="como-funciona" className="hover:text-primary">{t("Como funciona")}</Link>
+          <Link to="/deus" hash="conteudo" className="hover:text-primary">{t("Os 21 dias")}</Link>
           <Link to="/transparencia" className="hover:text-primary">{t("Transparência")}</Link>
           {autenticado ? (
             <Link to="/app" className="hover:text-primary">{t("Minha jornada")}</Link>

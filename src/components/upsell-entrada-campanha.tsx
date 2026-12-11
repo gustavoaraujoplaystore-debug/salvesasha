@@ -1,6 +1,6 @@
 import { useTraducaoCampanha } from "@/hooks/use-idioma-checkout";
 import { useRef, useState } from "react";
-import { CartaoForm } from "@/components/cartao-form";
+import { CartaoForm } from "@/components/cartao-form-lazy";
 import { UpsellOutraCrianca } from "@/components/upsell-outra-crianca";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";

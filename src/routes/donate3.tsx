@@ -9,7 +9,7 @@ import { useServerFn } from "@tanstack/react-start";
 import useEmblaCarousel from "embla-carousel-react";
 import { ArrowLeft, ArrowRight, ArrowUpRight, Check, ChevronDown, Link2, LockKeyhole, MessageCircle, MessageSquareText, Play } from "lucide-react";
 import { detectarMoedaCampanha, doarCartao } from "@/lib/pagamentos.functions";
-import { CartaoForm } from "@/components/cartao-form";
+import { CartaoForm } from "@/components/cartao-form-lazy";
 import { DoacaoAgradecimento } from "@/components/doacao-agradecimento";
 import { PosPagamentoCampanha } from "@/components/pos-pagamento-campanha";
 import { calcularDonativoShamila, idiomaDaMoeda, formatarCentavosCampanha, formatarMoedaCampanha, interpretarValorMonetario, valorSugeridoNaMoedaCampanha, type MoedaCampanha } from "@/lib/moedas";
@@ -23,10 +23,10 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 
-import shamilaCartaz from "@/assets/shamila-cartaz.jpg.asset.json";
-import shamilaMae from "@/assets/shamila-mae.jpg.asset.json";
+import shamilaCartaz from "@/assets/shamila-cartaz.webp.asset.json";
+import shamilaMae from "@/assets/shamila-mae.webp.asset.json";
 import shamilaVsl from "@/assets/shamila-vsl.mp4.asset.json";
-import shamilaVslPoster from "@/assets/shamila-vsl-poster.jpg.asset.json";
+import shamilaVslPoster from "@/assets/shamila-vsl-poster.webp.asset.json";
 
 
 const titulo = "Ajuda a aliviar a dor da Shamila";

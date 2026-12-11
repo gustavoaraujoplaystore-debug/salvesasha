@@ -34,3 +34,4 @@
 ## Campaign page loading
 - Resolve campaign country and currency in the root loader during server render and seed `IdiomaCheckoutProvider` with it, so pages paint from the HTML; the browser lookup is only the fallback.
 - Campaign galleries use the resized `-grande` and `-mini` image assets; only the first photo loads eagerly, and the hidden homepage copy must not load its hero image.
+- Campaign-path files import the payment form from `cartao-form-lazy` so Stripe loads only on first interaction; fonts are self-hosted `@fontsource-variable` imports in `styles.css`, and the Meta and Utmify scripts load through `aposCarregar`, keeping third parties off first paint.

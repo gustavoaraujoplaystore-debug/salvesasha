@@ -1,7 +1,7 @@
 import type { IdiomaCampanha, PaisCampanha } from "@/lib/pais-campanha";
 import { useTraducaoCampanha } from "@/hooks/use-idioma-checkout";
 import { useState } from "react";
-import { CartaoForm } from "@/components/cartao-form";
+import { CartaoForm } from "@/components/cartao-form-lazy";
 import { DoacaoAgradecimento } from "@/components/doacao-agradecimento";
 import { OfertaOutrasCriancas, type EscolhaOferta } from "@/components/oferta-outras-criancas";
 import { UpsellOutraCrianca } from "@/components/upsell-outra-crianca";

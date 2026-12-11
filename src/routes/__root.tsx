@@ -1,3 +1,4 @@
+import { PrecarregarPagamento } from "@/components/cartao-form-lazy";
 import { EntradaDiscreta } from "@/components/entrada-discreta";
 import { IdiomaCheckoutProvider } from "@/hooks/use-idioma-checkout";
 import { usaEntradaDiscreta } from "@/lib/idioma-checkout";
@@ -104,12 +105,6 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient; supa
     ],
     links: [
       { rel: "stylesheet", href: appCss },
-      { rel: "preconnect", href: "https://fonts.googleapis.com" },
-      { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-      {
-        rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,700;1,9..144,500&family=Inter:wght@400;500;600;700;800&family=Karla:wght@400;500;600&family=Nunito+Sans:wght@400;600;700;800&display=swap",
-      },
       { rel: "icon", href: "/favicon.png", type: "image/png" },
     ],
   }),
@@ -144,7 +139,7 @@ function RootComponent() {
   const pagina = <Outlet />;
   const { pixelId, local } = Route.useLoaderData() ?? { pixelId: null, local: null };
   const experiencia = ["/checkout", "/upsell-1", "/upsell-2", "/donate", "/donate2", "/donate3", "/retentar", "/obrigado"].includes(pathname)
-    ? <IdiomaCheckoutProvider inicial={local}>{pagina}</IdiomaCheckoutProvider> : pagina;
+    ? <IdiomaCheckoutProvider inicial={local}><PrecarregarPagamento />{pagina}</IdiomaCheckoutProvider> : pagina;
   const { queryClient, supabase } = Route.useRouteContext();
   const garantir = useServerFn(garantirAcessosAposCadastro);
 

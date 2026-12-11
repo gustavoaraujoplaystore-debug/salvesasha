@@ -3,6 +3,7 @@ import { useRouterState } from "@tanstack/react-router";
 
 import { capturarUtms } from "@/lib/utm";
 import { pixelDaPagina } from "@/lib/pixels";
+import { aposCarregar } from "@/lib/apos-carregar";
 
 /** Reexportado para manter os imports existentes. */
 export { PIXEL_DOACAO, PIXEL_SHAMILA } from "@/lib/pixels";
@@ -43,8 +44,11 @@ function carregarPixel(pixelId: string) {
     t = b.createElement(e) as HTMLScriptElement;
     t.async = true;
     t.src = v;
-    s = b.getElementsByTagName(e)[0];
-    s.parentNode.insertBefore(t, s);
+    // Events queue in the stub above; the script itself waits for the page to finish loading.
+    aposCarregar(() => {
+      s = b.getElementsByTagName(e)[0];
+      s.parentNode.insertBefore(t, s);
+    });
   })(window, document, "script", "https://connect.facebook.net/en_US/fbevents.js");
   /* eslint-enable */
   const fbq = window.fbq as ((...args: unknown[]) => void) | undefined;

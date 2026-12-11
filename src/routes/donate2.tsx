@@ -21,7 +21,7 @@ import { detectarMoedaCampanha, doarCartao } from "@/lib/pagamentos.functions";
 import { CartaoForm } from "@/components/cartao-form";
 import { DoacaoAgradecimento } from "@/components/doacao-agradecimento";
 import { PosPagamentoCampanha } from "@/components/pos-pagamento-campanha";
-import { calcularDonativoCampanha, formatarCentavosCampanha, formatarMoedaCampanha, interpretarValorMonetario, valorSugeridoNaMoedaCampanha, type MoedaCampanha } from "@/lib/moedas";
+import { VALORES_SUGERIDOS_BETTY, calcularDonativoCampanha, formatarCentavosCampanha, formatarMoedaCampanha, interpretarValorMonetario, valorSugeridoNaMoedaCampanha, type MoedaCampanha } from "@/lib/moedas";
 import { dispararPurchase } from "@/lib/purchase-track";
 import { getFbCookies, trackPixelUnico } from "@/components/meta-pixel";
 import { lerUtms } from "@/lib/utm";
@@ -54,7 +54,7 @@ export const Route = createFileRoute("/donate2")({
   component: Campanha,
 });
 
-const valoresSugeridos = [15, 25, 50, 100];
+const valoresSugeridos = VALORES_SUGERIDOS_BETTY;
 const VALOR_EXTRA = 15; // valor redondo na moeda local; convertido apenas em BRL
 // A nova campanha começa com os números de angariação a zero.
 const ANGIARIADO = 300;

@@ -1,6 +1,9 @@
 /** Conversão fixa usada tanto na cobrança quanto no acompanhamento das campanhas. */
 export const EUR_PARA_BRL = 6;
 
+/** Sugestões da Betty, sem repetir o primeiro valor. */
+export const VALORES_SUGERIDOS_BETTY = [25, 50, 100] as const;
+
 /** Converte centavos de euro para centavos de real sem alterar o valor apresentado. */
 export function euroCentavosParaRealCentavos(valorCentavos: number) {
   return Math.round(valorCentavos * EUR_PARA_BRL);

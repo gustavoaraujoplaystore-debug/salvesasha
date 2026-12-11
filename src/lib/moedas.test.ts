@@ -1,6 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { calcularDonativoShamila, euroCentavosParaRealCentavos, eurosNaMoedaCampanha, formatarCentavosCampanha, interpretarValorMonetario, metodosPagamentoCampanha, valorSugeridoNaMoedaCampanha } from "./moedas";
+import { VALORES_SUGERIDOS_BETTY, calcularDonativoShamila, euroCentavosParaRealCentavos, eurosNaMoedaCampanha, formatarCentavosCampanha, interpretarValorMonetario, metodosPagamentoCampanha, valorSugeridoNaMoedaCampanha } from "./moedas";
+
+test("o primeiro donativo sugerido da Betty é 25 euros, sem valores repetidos", () => {
+  assert.equal(valorSugeridoNaMoedaCampanha(VALORES_SUGERIDOS_BETTY[0], "EUR"), 25);
+  assert.equal(new Set(VALORES_SUGERIDOS_BETTY).size, VALORES_SUGERIDOS_BETTY.length);
+});
 
 test("Shamila adiciona automaticamente 8% ao valor escolhido na moeda local", () => {
   assert.deepEqual(calcularDonativoShamila(30, true), { taxaCentavos: 240, totalCentavos: 3240 });

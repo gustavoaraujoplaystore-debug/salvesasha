@@ -32,6 +32,7 @@
 
 
 ## Campaign page loading
+- Private Telegram transaction notices resolve the campaign separately from ad UTM attribution and use the stored request-country code, never currency, so missing attribution or country stays explicit.
 - Resolve campaign country and currency in the root loader during server render and seed `IdiomaCheckoutProvider` with it, so pages paint from the HTML; the browser lookup is only the fallback.
 - Campaign galleries use the resized `-grande` and `-mini` image assets; only the first photo loads eagerly, and the hidden homepage copy must not load its hero image.
 - Campaign-path files import the payment form from `cartao-form-lazy` so Stripe loads only on first interaction; fonts are self-hosted `@fontsource-variable` imports in `styles.css`, and the Meta and Utmify scripts load through `aposCarregar`, keeping third parties off first paint.

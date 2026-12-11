@@ -1,4 +1,5 @@
 // Avisos no Telegram do administrador para cada mudança de transação.
+import { dadosNotificacao, nomePaisNotificacao } from './dados-notificacao';
 const GATEWAY_URL = "https://connector-gateway.lovable.dev/telegram";
 
 type Tipo = "pendente" | "aprovada" | "falhou";
@@ -19,7 +20,8 @@ async function descobrirChatId(headers: Record<string, string>) {
   if (!res.ok) return null;
   const json = (await res.json()) as { result?: { message?: { chat?: { id: number; type: string } } }[] };
   const chats = (json.result ?? []).map((u) => u.message?.chat).filter((c) => c?.type === "private");
-  return chats.length ? String(chats[chats.length - 1]!.id) : null;
+  const ultimo = chats.at(-1);
+  return ultimo ? String(ultimo.id) : null;
 }
 
 function escapar(texto: string) {
@@ -38,6 +40,7 @@ export async function notificarTransacao(pedidoId: string, tipo: Tipo) {
       .eq("id", pedidoId)
       .maybeSingle();
     if (!p) return;
+    const atribuicao = dadosNotificacao(p.raw_payload, p.utm_campaign);
     const moeda = (p.raw_payload as { moeda_cobranca?: string } | null)?.moeda_cobranca ?? "BRL";
     const valor = new Intl.NumberFormat(({ EUR: "pt-PT", USD: "en-US", CAD: "en-CA" } as Record<string, string>)[moeda] ?? "pt-BR", { style: "currency", currency: moeda }).format(p.total / 100);
     const email = p.email.endsWith("@doacao.sem-email") ? "sem e-mail" : p.email;
@@ -46,7 +49,10 @@ export async function notificarTransacao(pedidoId: string, tipo: Tipo) {
       `💰 ${escapar(valor)}`,
       `📦 ${escapar(p.produto)}${p.itens?.length ? ` (${escapar(p.itens.join(", "))})` : ""}`,
       `👤 ${escapar(p.nome ?? "-")} · ${escapar(email)}`,
-      `💳 ${escapar(p.metodo ?? "-")}${p.utm_campaign ? ` · ${escapar(p.utm_campaign)}` : ""}`,
+      `🎯 Campanha: ${escapar(atribuicao.campanha ?? 'Não identificada')}`,
+      `📣 Campanha do anúncio: ${escapar(atribuicao.anuncio ?? 'Não informada no link')}`,
+      `🌍 País do visitante: ${escapar(nomePaisNotificacao(atribuicao.pais))}`,
+      `💳 ${escapar(p.metodo ?? "-")}`,
       `🆔 <code>${p.id}</code>`,
     ];
     const headers = cabecalhos(lovableKey, telegramKey);

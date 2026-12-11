@@ -1,3 +1,5 @@
+import { criarTradutor } from './tradutor-campanhas';
+
 const textos: Record<string, string> = {
   "Brazilian reais": "reales brasileños",
   "US dollars": "dólares estadounidenses",
@@ -284,7 +286,14 @@ Object.assign(textos, {
   "Original amount": "Importe original",
   "conversion €1 = R$ 6.00": "conversión 1 € = R$ 6,00",
   "Loading...": "Cargando...",
-  "Continue to payment": "Continuar al pago"
+  "Continue to payment": "Continuar al pago",
+  "Shamila holding a handwritten sign asking for help to buy pain medication.": "Shamila sosteniendo un cartel escrito a mano que pide ayuda para comprar medicamentos para el dolor.",
+  "Scarlett smiling at the camera": "Scarlett sonriendo a la cámara",
+  "Scarlett sitting at a table in a black sweater": "Scarlett sentada junto a una mesa con un jersey negro",
+  "Scarlett smiling in her blue adapted chair": "Scarlett sonriendo en su silla adaptada azul",
+  "Scarlett sitting on a sofa in a colorful sweater": "Scarlett sentada en un sofá con un jersey de colores",
+  "Scarlett smiling in blue pajamas": "Scarlett sonriendo con un pijama azul",
+  "Scarlett resting in a caregiver's arms": "Scarlett descansando en brazos de una persona cuidadora",
 });
 
 const patrones: [string, string][] = [
@@ -357,17 +366,8 @@ patrones.push(
   ['Secure payment with Link or card in {0}, without leaving this page.', 'Pago seguro con Link o tarjeta en {0}, sin salir de esta página.'],
   ["See {0}'s story and help if you can: {1}", 'Conoce la historia de {0} y ayuda si puedes: {1}'],
 );
-const expresiones = patrones.map(([original, traduccion]) => ({
-  expresion: new RegExp('^' + original.split(/\{\d+\}/).map(s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('(.*?)') + '$'),
-  traduccion,
-}));
+export const CLAVES_ESPANOL = Object.keys(textos);
+export const PATRONES_ESPANOL = patrones.map(([original]) => original);
 
 /** Translate render-time strings, never mutate React-owned DOM or payment values. */
-export function traducirEspanol(texto: string): string {
-  if (textos[texto]) return textos[texto];
-  for (const { expresion, traduccion } of expresiones) {
-    const partes = texto.match(expresion);
-    if (partes) return traduccion.replace(/\{(\d+)\}/g, (_, n: string) => partes[Number(n) + 1] ?? '');
-  }
-  return texto;
-}
+export const traducirEspanol = criarTradutor(textos, patrones);

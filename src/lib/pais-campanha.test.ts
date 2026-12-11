@@ -36,3 +36,19 @@ test('país conhecido prevalece sobre idioma e os outros quatro países mantêm 
   assert.equal(moedaDoPais('CA'), 'CAD');
   assert.equal(moedaDoPais('PT'), 'EUR');
 });
+test('França é detetada pelo país e cobra em EUR com francês e país FR', () => {
+  const pais = resolverPaisCampanha('FR', 'US');
+  assert.equal(pais, 'FR');
+  assert.equal(moedaDoPais(pais), 'EUR');
+  assert.deepEqual(localizacaoCheckout('EUR', pais), { pais: 'FR', idioma: 'fr' });
+});
+test('sem país disponível, francês usa França, mas francês do Canadá mantém o Canadá', () => {
+  assert.equal(paisDoIdioma(['fr-FR', 'en-US']), 'FR');
+  assert.equal(paisDoIdioma(['fr-CA']), 'CA');
+  assert.deepEqual(localizacaoCheckout('EUR', 'ES'), { pais: 'ES', idioma: 'es' });
+  assert.deepEqual(localizacaoCheckout('EUR', 'PT'), { pais: 'PT', idioma: 'pt-PT' });
+});
+test('França mantém mensalidades por cartão e não disponibiliza Pix', () => {
+  assert.deepEqual(metodosPagamentoCampanha(moedaDoPais('FR')), ['card']);
+  assert.deepEqual(metodosPagamentoCampanha(moedaDoPais('FR'), true), ['card']);
+});

@@ -5,7 +5,7 @@ import { localizacaoCheckout } from '@/lib/idioma-checkout';
 import type { MoedaCampanha } from '@/lib/moedas';
 import { textosCheckout, textosCheckoutPortugal } from '@/lib/textos-checkout';
 import { paisDoIdioma, moedaDoPais, type PaisCampanha, type IdiomaCampanha } from '@/lib/pais-campanha';
-import { traducirEspanol } from '@/lib/espanol-campanas';
+import { traduzirCampanha, usaTextoIngles } from '@/lib/traducao-campanhas';
 
 const Contexto = createContext<{ moeda: MoedaCampanha; pais: PaisCampanha; pronto: boolean }>({ moeda: 'BRL', pais: 'BR', pronto: false });
 export function IdiomaCheckoutProvider({ children }: { children: ReactNode }) {
@@ -34,14 +34,14 @@ export function useIdiomaCheckout() {
   const { moeda, pais: paisDetetado, pronto } = useContext(Contexto);
   const { idioma, pais } = localizacaoCheckout(moeda, paisDetetado);
   const en = idioma === 'en';
-  return { moeda, pronto, lang: idioma, pais, en, t: (texto: string) => idioma === 'es' ? traducirEspanol(textosCheckout[texto] ?? texto) : en ? textosCheckout[texto] ?? texto : moeda === 'EUR' ? textosCheckoutPortugal[texto] ?? texto : texto };
+  return { moeda, pronto, lang: idioma, pais, en, t: (texto: string) => idioma === 'es' || idioma === 'fr' ? traduzirCampanha(idioma, textosCheckout[texto] ?? texto) : en ? textosCheckout[texto] ?? texto : moeda === 'EUR' ? textosCheckoutPortugal[texto] ?? texto : texto };
 }
 
 export function useTraducaoCampanha(moeda: MoedaCampanha, idioma?: IdiomaCampanha) {
   const contexto = useContext(Contexto);
   const local = localizacaoCheckout(moeda, contexto.pais);
   const lang = idioma ?? (local.idioma === 'pt' ? 'pt-PT' : local.idioma);
-  const en = lang === 'en' || lang === 'es';
-  const traduzir = (texto: string) => lang === 'es' ? traducirEspanol(texto) : texto;
+  const en = usaTextoIngles(lang);
+  const traduzir = (texto: string) => traduzirCampanha(lang, texto);
   return { en, lang, pais: local.pais, pronto: contexto.pronto, moedaContexto: contexto.moeda, traduzir, t: (pt: string, ingles: string) => traduzir(en ? ingles : pt) };
 }

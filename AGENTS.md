@@ -23,6 +23,7 @@
 
 ## Checkout localization
 - Resolve visitor country separately from payment currency and share render-time translations across campaign and offer screens, so euro payments can preselect Spain without changing Portugal.
+- Translate campaign languages other than Portuguese and English from the English copy through `traduzirCampanha`, one dictionary per language with a key-parity test, so a new language cannot silently miss strings.
 - Keep country and Stripe language separate: Canadian English must preselect Canada, Brazilian Portuguese Brazil; translate product checkout presentation without changing its BRL pricing.
 
 ## Campaign upsell triggers

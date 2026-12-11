@@ -110,7 +110,7 @@ function Campanha() {
   const [moeda, setMoeda] = useState<MoedaCampanha>("EUR");
   const [moedaPronta, setMoedaPronta] = useState(false);
   const { en, t, traduzir, lang, pais, pronto, moedaContexto } = useTraducaoCampanha(moeda);
-  const meta = (v: number) => lang === "es" ? Math.round(v).toLocaleString("es-ES", { style: "currency", currency: "EUR", maximumFractionDigits: 0 }) : en ? `€${Math.round(v).toLocaleString("en-US")}` : eurMeta(v);
+  const meta = (v: number) => lang === "es" || lang === "fr" ? Math.round(v).toLocaleString(lang === "fr" ? "fr-FR" : "es-ES", { style: "currency", currency: "EUR", maximumFractionDigits: 0 }) : en ? `€${Math.round(v).toLocaleString("en-US")}` : eurMeta(v);
   const nomeMoeda = { BRL: t("reais", "Brazilian reais"), EUR: t("euros", "euros"), USD: t("dólares americanos", "US dollars"), CAD: t("dólares canadianos", "Canadian dollars") } as const;
   const simboloMoeda = { BRL: "R$", EUR: "€", USD: "US$", CAD: "CA$" } as const;
   const [doacaoConcluida, setDoacaoConcluida] = useState(false);
@@ -549,7 +549,7 @@ function Campanha() {
               pais={pais}
               valorPagoCentavos={cartao.totalCentavos}
               campanhaLabel={t("a Shamila e a sua família", "Shamila and her family")}
-              linkWhatsApp={lang === "es" ? `https://wa.me/?text=${encodeURIComponent(`Conoce la historia de Shamila y ayuda si puedes: ${LINK_DOACAO}`)}` : en ? LINK_WHATSAPP_EN : LINK_WHATSAPP}
+              linkWhatsApp={lang === "es" || lang === "fr" ? `https://wa.me/?text=${encodeURIComponent(traduzir(`See Shamila's story and help if you can: ${LINK_DOACAO}`))}` : en ? LINK_WHATSAPP_EN : LINK_WHATSAPP}
               onVoltar={() => { setDoacaoConcluida(false); setCartao(null); }}
               criarPagamento={pagarOferta}
             />
@@ -621,7 +621,7 @@ function Campanha() {
                   <div className="mt-3 flex gap-2">
                     <span className="relative flex-1">
                       <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">{simboloMoeda[moeda]}</span>
-                      <input inputMode="decimal" autoFocus value={outro} onChange={(e) => setOutro(e.target.value)} placeholder={en && lang !== "es" ? "0.00" : "0,00"} aria-label={t("Valor personalizado", "Custom amount")} className="w-full rounded-md border border-input bg-card py-3 pl-12 pr-3" />
+                      <input inputMode="decimal" autoFocus value={outro} onChange={(e) => setOutro(e.target.value)} placeholder={lang === "en" ? "0.00" : "0,00"} aria-label={t("Valor personalizado", "Custom amount")} className="w-full rounded-md border border-input bg-card py-3 pl-12 pr-3" />
                     </span>
                     <button type="button" onClick={() => void doar()} disabled={carregando || !moedaPronta} className="rounded-md bg-[var(--sh-plum)] px-4 font-bold text-[var(--sh-on)] disabled:opacity-60">
                       {carregando ? t("A processar...", "Processing...") : `${t("Doar", "Donate")} ${formatar(valorTotal)}`}
@@ -713,7 +713,7 @@ function Campanha() {
               <AccordionContent className="leading-6 text-muted-foreground">
                 {t("Sim. Partilhar esta página ajuda a história da Shamila a chegar a mais pessoas.", "Yes. Sharing this page helps Shamila's story reach more people.")}
                 <span className="mt-3 flex gap-2">
-                  <a href={lang === "es" ? `https://wa.me/?text=${encodeURIComponent(`Conoce la historia de Shamila y ayuda si puedes: ${LINK_DOACAO}`)}` : en ? LINK_WHATSAPP_EN : LINK_WHATSAPP} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-md border border-input px-3 py-2 text-xs font-bold"><MessageCircle className="size-4" />WhatsApp</a>
+                  <a href={lang === "es" || lang === "fr" ? `https://wa.me/?text=${encodeURIComponent(traduzir(`See Shamila's story and help if you can: ${LINK_DOACAO}`))}` : en ? LINK_WHATSAPP_EN : LINK_WHATSAPP} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-md border border-input px-3 py-2 text-xs font-bold"><MessageCircle className="size-4" />WhatsApp</a>
                   <button type="button" onClick={copiarLink} className="inline-flex items-center gap-1.5 rounded-md border border-input px-3 py-2 text-xs font-bold">{copiado ? <Check className="size-4" /> : <Link2 className="size-4" />}{copiado ? t("Ligação copiada", "Link copied") : t("Copiar ligação", "Copy link")}</button>
                 </span>
                 {erroCopia ? <span className="mt-2 block text-xs text-destructive">{t("Não foi possível copiar a ligação.", "We couldn't copy the link.")}</span> : null}

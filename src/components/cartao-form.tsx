@@ -1,4 +1,4 @@
-import { traducirEspanol } from "@/lib/espanol-campanas";
+import { traduzirCampanha, usaTextoIngles } from "@/lib/traducao-campanhas";
 import { useEffect, useMemo, useState } from "react";
 import { loadStripe } from "@stripe/stripe-js";
 import {
@@ -20,8 +20,8 @@ type Props = {
   pedidoId: string;
   totalCentavos: number;
   email?: string;
-  pais?: "PT" | "BR" | "US" | "CA" | "ES";
-  lang?: "pt" | "pt-PT" | "en" | "es";
+  pais?: "PT" | "BR" | "US" | "CA" | "ES" | "FR";
+  lang?: "pt" | "pt-PT" | "en" | "es" | "fr";
   valorFormatado?: string;
   variant?: "default" | "cause";
   pagamentoRapidoDestacado?: boolean;
@@ -35,7 +35,7 @@ type Props = {
 export function CartaoForm(props: Props) {
   const stripePromise = useMemo(
     () => loadStripe(props.publishableKey, {
-      locale: props.lang === "es" ? "es" : props.lang === "en" ? "en" : props.lang === "pt-PT" ? "pt" : "pt-BR",
+      locale: props.lang === "es" ? "es" : props.lang === "fr" ? "fr" : props.lang === "en" ? "en" : props.lang === "pt-PT" ? "pt" : "pt-BR",
     }),
     [props.publishableKey, props.lang],
   );
@@ -73,8 +73,8 @@ export function CartaoForm(props: Props) {
 }
 
 function FormularioInterno({ totalCentavos, email, pedidoId, onPago, onVoltar, lang, pais, valorFormatado, variant, pagamentoRapidoDestacado = false, somenteLink = false, mostrarCarteiras = false, permitirPix = false }: Props) {
-  const en = lang === "en" || lang === "es";
-  const traduzir = (texto: string) => lang === "es" ? traducirEspanol(texto) : texto;
+  const en = usaTextoIngles(lang);
+  const traduzir = (texto: string) => traduzirCampanha(lang, texto);
   const ptPT = lang === "pt-PT";
   const valor = valorFormatado ?? brl(totalCentavos / 100);
   const stripe = useStripe();
@@ -298,7 +298,7 @@ function FormularioInterno({ totalCentavos, email, pedidoId, onPago, onVoltar, l
           defaultValues: {
             billingDetails: {
               ...(email ? { email } : {}),
-              address: { country: pais ?? (lang === "es" ? "ES" : en ? "US" : ptPT ? "PT" : "BR") },
+              address: { country: pais ?? (lang === "es" ? "ES" : lang === "fr" ? "FR" : en ? "US" : ptPT ? "PT" : "BR") },
             },
           },
         }}

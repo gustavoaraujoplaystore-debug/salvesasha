@@ -5,6 +5,7 @@ export function localizacaoCheckout(moeda: MoedaCampanha, paisDetetado?: PaisCam
   const pais = { EUR: 'PT', BRL: 'BR', USD: 'US', CAD: 'CA' } as const;
   const idioma = { EUR: 'pt-PT', BRL: 'pt', USD: 'en', CAD: 'en' } as const;
   if (paisDetetado === 'ES' && moeda === 'EUR') return { pais: 'ES' as const, idioma: 'es' as const };
+  if (paisDetetado === 'FR' && moeda === 'EUR') return { pais: 'FR' as const, idioma: 'fr' as const };
   return { pais: pais[moeda], idioma: idioma[moeda] };
 }
 

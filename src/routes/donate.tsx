@@ -123,7 +123,7 @@ function Doacao() {
   const [moeda, setMoeda] = useState<MoedaCampanha>("EUR");
   const [moedaPronta, setMoedaPronta] = useState(false);
   const { en, t, traduzir, lang, pais, pronto, moedaContexto } = useTraducaoCampanha(moeda);
-  const meta = (v: number) => lang === "es" ? Math.round(v).toLocaleString("es-ES", { style: "currency", currency: "EUR", maximumFractionDigits: 0 }) : en ? `€${Math.round(v).toLocaleString("en-US")}` : eurMeta(v);
+  const meta = (v: number) => lang === "es" || lang === "fr" ? Math.round(v).toLocaleString(lang === "fr" ? "fr-FR" : "es-ES", { style: "currency", currency: "EUR", maximumFractionDigits: 0 }) : en ? `€${Math.round(v).toLocaleString("en-US")}` : eurMeta(v);
   const nomeMoeda = { BRL: t("reais", "Brazilian reais"), EUR: t("euros", "euros"), USD: t("dólares americanos", "US dollars"), CAD: t("dólares canadianos", "Canadian dollars") } as const;
   const simboloMoeda = { BRL: "R$", EUR: "€", USD: "US$", CAD: "CA$" } as const;
   const [doacaoConcluida, setDoacaoConcluida] = useState(false);
@@ -561,7 +561,7 @@ function Doacao() {
                 {meta(ANGIARIADO)}
               </p>
               <p className="mt-2 text-sm text-muted-foreground">
-                {t("angariados de uma meta de", "raised of a")} {meta(META)}{en && lang !== "es" ? " goal" : ""}
+                {t("angariados de uma meta de", "raised of a")} {meta(META)}{lang === "en" ? " goal" : ""}
               </p>
               <div
                 role="progressbar"
@@ -597,7 +597,7 @@ function Doacao() {
                 pais={pais}
                 valorPagoCentavos={cartao.totalCentavos}
                 campanhaLabel={t("a Scarlett", "Scarlett")}
-                linkWhatsApp={lang === "es" ? `https://wa.me/?text=${encodeURIComponent(`Conoce la historia de Scarlett y ayuda si puedes: ${LINK_DOACAO}`)}` : en ? LINK_WHATSAPP_EN : LINK_WHATSAPP}
+                linkWhatsApp={lang === "es" || lang === "fr" ? `https://wa.me/?text=${encodeURIComponent(traduzir(`See Scarlett's story and help if you can: ${LINK_DOACAO}`))}` : en ? LINK_WHATSAPP_EN : LINK_WHATSAPP}
                 onVoltar={() => {
                   setDoacaoConcluida(false);
                   setCartao(null);
@@ -701,7 +701,7 @@ function Doacao() {
                         autoFocus
                         value={outro}
                         onChange={(e) => setOutro(e.target.value)}
-                        placeholder={en && lang !== "es" ? "0.00" : "0,00"}
+                        placeholder={lang === "en" ? "0.00" : "0,00"}
                         aria-label={t(`Valor personalizado do donativo em ${nomeMoeda[moeda]}`, `Custom donation amount in ${nomeMoeda[moeda]}`)}
                         className={`w-full rounded-xl border border-input bg-card py-3 pr-4 ${moeda === "EUR" ? "pl-8" : moeda === "BRL" ? "pl-12" : "pl-14"}`}
                       />
@@ -768,7 +768,7 @@ function Doacao() {
               <p className="text-xs font-bold">{t("Não podes doar agora? Partilhar também ajuda.", "Can't donate right now? Sharing helps too.")}</p>
               <div className="mt-3 grid grid-cols-2 gap-2.5">
                 <a
-                  href={lang === "es" ? `https://wa.me/?text=${encodeURIComponent(`Conoce la historia de Scarlett y ayuda si puedes: ${LINK_DOACAO}`)}` : en ? LINK_WHATSAPP_EN : LINK_WHATSAPP}
+                  href={lang === "es" || lang === "fr" ? `https://wa.me/?text=${encodeURIComponent(traduzir(`See Scarlett's story and help if you can: ${LINK_DOACAO}`))}` : en ? LINK_WHATSAPP_EN : LINK_WHATSAPP}
                   target="_blank"
                   rel="noreferrer"
                   className="inline-flex items-center justify-center gap-2 rounded-full border border-input px-3 py-2.5 text-xs font-bold transition hover:bg-cause-soft"

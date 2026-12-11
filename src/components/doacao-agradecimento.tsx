@@ -1,4 +1,4 @@
-import { traducirEspanol } from "@/lib/espanol-campanas";
+import { traduzirCampanha, usaTextoIngles } from "@/lib/traducao-campanhas";
 import { Check, Heart, MessageCircle, Pill } from "lucide-react";
 
 export function DoacaoAgradecimento({
@@ -10,7 +10,7 @@ export function DoacaoAgradecimento({
   onExtra,
   lang = "pt-PT",
 }: {
-  lang?: "pt-PT" | "en" | "es";
+  lang?: "pt-PT" | "en" | "es" | "fr";
   valorExtraFormatado?: string | undefined;
   onExtra?: () => void;
   campanha: string;
@@ -18,8 +18,8 @@ export function DoacaoAgradecimento({
   linkWhatsApp: string;
   onVoltar: () => void;
 }) {
-  const en = lang === "en" || lang === "es";
-  const traduzir = (texto: string) => lang === "es" ? traducirEspanol(texto) : texto;
+  const en = usaTextoIngles(lang);
+  const traduzir = (texto: string) => traduzirCampanha(lang, texto);
   return (
     <div className="mt-6 overflow-hidden rounded-2xl border border-cause/20 bg-cause-soft/60 px-5 py-8 text-center" role="status" aria-live="polite">
       <div className="relative mx-auto flex size-20 items-center justify-center">

@@ -19,8 +19,8 @@ export type PagamentoOferta = {
 type Props = {
   campanhaAtual: CampanhaId;
   moeda: MoedaCampanha;
-  lang: "pt-PT" | "en" | "es";
-  pais: "PT" | "BR" | "US" | "CA" | "ES";
+  lang: "pt-PT" | "en" | "es" | "fr";
+  pais: "PT" | "BR" | "US" | "CA" | "ES" | "FR";
   valorPagoCentavos: number;
   /** Quem a pessoa acabou de ajudar, na frase de agradecimento. */
   campanhaLabel: string;

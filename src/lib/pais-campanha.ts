@@ -35,3 +35,9 @@ export function resolverPaisCampanha(codigo: string | undefined, fallback: PaisC
   const pais = codigo?.toUpperCase();
   return PAISES_CAMPANHA.find(p => p === pais) ?? fallback;
 }
+
+/** Country for a request: the edge country when it is a campaign country, otherwise the browser's first language. */
+export function paisDoPedido(codigoPais: string | undefined, acceptLanguage: string | undefined): PaisCampanha {
+  const idioma = (acceptLanguage ?? '').split(',')[0]?.split(';')[0]?.trim() ?? '';
+  return resolverPaisCampanha(codigoPais, paisDoIdioma([idioma]));
+}

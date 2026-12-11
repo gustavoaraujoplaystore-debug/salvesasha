@@ -1,5 +1,5 @@
 import { LOCALE_DO_IDIOMA, idiomaTraduzido } from "@/lib/pais-campanha";
-import { useTraducaoCampanha } from "@/hooks/use-idioma-checkout";
+import { useLocalInicial, useTraducaoCampanha } from "@/hooks/use-idioma-checkout";
 import { UpsellEntradaCampanha } from "@/components/upsell-entrada-campanha";
 import { deveMostrarUpsellNoRegresso, podeMostrarUpsell, TEMPO_UPSELL_INATIVIDADE_MS } from "@/lib/gatilhos-upsell";
 import { localizacaoCheckout } from "@/lib/idioma-checkout";
@@ -34,15 +34,24 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 
-import yuriiSmile from "@/assets/yurii-smile.webp.asset.json";
-import yuriiRedShirt from "@/assets/yurii-red-shirt.jpg.asset.json";
-import yuriiBlackShirt from "@/assets/yurii-black-shirt.jpg.asset.json";
-import yuriiWheelchair from "@/assets/yurii-wheelchair.jpg.asset.json";
-import yuriiColorfulShirt from "@/assets/yurii-colorful-shirt.jpg.asset.json";
-import yuriiBluePajamas from "@/assets/yurii-blue-pajamas.jpg.asset.json";
-import yuriiHospital from "@/assets/yurii-hospital.jpg.asset.json";
-import yuriiGreenShirt from "@/assets/yurii-green-shirt.jpg.asset.json";
-import yuriiResting from "@/assets/yurii-resting.jpg.asset.json";
+import yuriiSmile from "@/assets/yurii-smile-grande.webp.asset.json";
+import yuriiSmileMini from "@/assets/yurii-smile-mini.webp.asset.json";
+import yuriiRedShirt from "@/assets/yurii-red-shirt-grande.webp.asset.json";
+import yuriiRedShirtMini from "@/assets/yurii-red-shirt-mini.webp.asset.json";
+import yuriiBlackShirt from "@/assets/yurii-black-shirt-grande.webp.asset.json";
+import yuriiBlackShirtMini from "@/assets/yurii-black-shirt-mini.webp.asset.json";
+import yuriiWheelchair from "@/assets/yurii-wheelchair-grande.webp.asset.json";
+import yuriiWheelchairMini from "@/assets/yurii-wheelchair-mini.webp.asset.json";
+import yuriiColorfulShirt from "@/assets/yurii-colorful-shirt-grande.webp.asset.json";
+import yuriiColorfulShirtMini from "@/assets/yurii-colorful-shirt-mini.webp.asset.json";
+import yuriiBluePajamas from "@/assets/yurii-blue-pajamas-grande.webp.asset.json";
+import yuriiBluePajamasMini from "@/assets/yurii-blue-pajamas-mini.webp.asset.json";
+import yuriiHospital from "@/assets/yurii-hospital-grande.webp.asset.json";
+import yuriiHospitalMini from "@/assets/yurii-hospital-mini.webp.asset.json";
+import yuriiGreenShirt from "@/assets/yurii-green-shirt-grande.webp.asset.json";
+import yuriiGreenShirtMini from "@/assets/yurii-green-shirt-mini.webp.asset.json";
+import yuriiResting from "@/assets/yurii-resting-grande.webp.asset.json";
+import yuriiRestingMini from "@/assets/yurii-resting-mini.webp.asset.json";
 
 export const Route = createFileRoute("/donate")({
   head: () => ({
@@ -89,15 +98,15 @@ const LINK_WHATSAPP_EN = `https://wa.me/?text=${encodeURIComponent(
 )}`;
 
 const fotos = [
-  { imagem: yuriiSmile, alt: "A Scarlett a sorrir para a câmara", altEn: "Scarlett smiling at the camera" },
-  { imagem: yuriiRedShirt, alt: "A Scarlett a sorrir com uma camisola vermelha entre os brinquedos", altEn: "Scarlett smiling in a red sweater among her toys" },
-  { imagem: yuriiBlackShirt, alt: "A Scarlett sentada junto a uma mesa com uma camisola preta", altEn: "Scarlett sitting at a table in a black sweater" },
-  { imagem: yuriiWheelchair, alt: "A Scarlett a sorrir na sua cadeira adaptada azul", altEn: "Scarlett smiling in her blue adapted chair" },
-  { imagem: yuriiColorfulShirt, alt: "A Scarlett sentada num sofá com uma camisola colorida", altEn: "Scarlett sitting on a sofa in a colorful sweater" },
-  { imagem: yuriiBluePajamas, alt: "A Scarlett a sorrir com um pijama azul", altEn: "Scarlett smiling in blue pajamas" },
-  { imagem: yuriiHospital, alt: "A Scarlett a receber cuidados no hospital", altEn: "Scarlett receiving care in the hospital" },
-  { imagem: yuriiGreenShirt, alt: "A Scarlett a sorrir em casa com uma camisola verde", altEn: "Scarlett smiling at home in a green sweater" },
-  { imagem: yuriiResting, alt: "A Scarlett a descansar ao colo de um cuidador", altEn: "Scarlett resting in a caregiver's arms" },
+  { imagem: yuriiSmile, miniatura: yuriiSmileMini, alt: "A Scarlett a sorrir para a câmara", altEn: "Scarlett smiling at the camera" },
+  { imagem: yuriiRedShirt, miniatura: yuriiRedShirtMini, alt: "A Scarlett a sorrir com uma camisola vermelha entre os brinquedos", altEn: "Scarlett smiling in a red sweater among her toys" },
+  { imagem: yuriiBlackShirt, miniatura: yuriiBlackShirtMini, alt: "A Scarlett sentada junto a uma mesa com uma camisola preta", altEn: "Scarlett sitting at a table in a black sweater" },
+  { imagem: yuriiWheelchair, miniatura: yuriiWheelchairMini, alt: "A Scarlett a sorrir na sua cadeira adaptada azul", altEn: "Scarlett smiling in her blue adapted chair" },
+  { imagem: yuriiColorfulShirt, miniatura: yuriiColorfulShirtMini, alt: "A Scarlett sentada num sofá com uma camisola colorida", altEn: "Scarlett sitting on a sofa in a colorful sweater" },
+  { imagem: yuriiBluePajamas, miniatura: yuriiBluePajamasMini, alt: "A Scarlett a sorrir com um pijama azul", altEn: "Scarlett smiling in blue pajamas" },
+  { imagem: yuriiHospital, miniatura: yuriiHospitalMini, alt: "A Scarlett a receber cuidados no hospital", altEn: "Scarlett receiving care in the hospital" },
+  { imagem: yuriiGreenShirt, miniatura: yuriiGreenShirtMini, alt: "A Scarlett a sorrir em casa com uma camisola verde", altEn: "Scarlett smiling at home in a green sweater" },
+  { imagem: yuriiResting, miniatura: yuriiRestingMini, alt: "A Scarlett a descansar ao colo de um cuidador", altEn: "Scarlett resting in a caregiver's arms" },
 ];
 
 // Valores da meta sem cêntimos, com ponto a separar milhares: 1.131 €
@@ -121,8 +130,9 @@ function Doacao() {
   const [copiado, setCopiado] = useState(false);
   const [erroCopia, setErroCopia] = useState(false);
   const [lembreteAberto, setLembreteAberto] = useState(false);
-  const [moeda, setMoeda] = useState<MoedaCampanha>("EUR");
-  const [moedaPronta, setMoedaPronta] = useState(false);
+  const localInicial = useLocalInicial();
+  const [moeda, setMoeda] = useState<MoedaCampanha>(localInicial.moeda);
+  const [moedaPronta, setMoedaPronta] = useState(localInicial.pronto);
   const { en, t, traduzir, lang, pais, pronto, moedaContexto } = useTraducaoCampanha(moeda);
   const meta = (v: number) => idiomaTraduzido(lang) ? Math.round(v).toLocaleString(LOCALE_DO_IDIOMA[lang], { style: "currency", currency: "EUR", maximumFractionDigits: 0 }) : en ? `€${Math.round(v).toLocaleString("en-US")}` : eurMeta(v);
   const nomeMoeda = { BRL: t("reais", "Brazilian reais"), EUR: t("euros", "euros"), USD: t("dólares americanos", "US dollars"), CAD: t("dólares canadianos", "Canadian dollars") } as const;
@@ -491,7 +501,8 @@ function Doacao() {
                         alt={traduzir(en ? foto.altEn : foto.alt)}
                         draggable={false}
                         decoding="async"
-                        loading={indice < 2 ? "eager" : "lazy"}
+                        loading={indice === 0 ? "eager" : "lazy"}
+                        fetchPriority={indice === 0 ? "high" : "auto"}
                         className="absolute inset-0 h-full w-full object-contain"
                       />
                     </div>
@@ -532,7 +543,7 @@ function Doacao() {
                     fotoAtual === indice ? "border-cause" : "border-transparent opacity-75"
                   }`}
                 >
-                  <img src={foto.imagem.url} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
+                  <img src={foto.miniatura.url} alt="" width={200} height={200} loading="lazy" decoding="async" className="h-full w-full object-cover" />
                 </button>
               ))}
             </div>

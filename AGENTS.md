@@ -29,3 +29,8 @@
 ## Campaign upsell triggers
 - Reuse the campaign upsell in an optional pre-payment dialog with tested timing guards; preserve the original checkout and acknowledge only the separately approved offer to avoid treating abandoned payments as paid.
 - Persist unpaid checkout entry for navigation returns, but require a separate exit recorded by visibilitychange hidden or pagehide before reacting to window focus; Stripe iframe focus is not abandonment. Clear the entry after approval so returning never implies abandonment of a paid order.
+
+
+## Campaign page loading
+- Resolve campaign country and currency in the root loader during server render and seed `IdiomaCheckoutProvider` with it, so pages paint from the HTML; the browser lookup is only the fallback.
+- Campaign galleries use the resized `-grande` and `-mini` image assets; only the first photo loads eagerly, and the hidden homepage copy must not load its hero image.

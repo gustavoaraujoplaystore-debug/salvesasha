@@ -1,5 +1,5 @@
 import { LOCALE_DO_IDIOMA, idiomaTraduzido } from "@/lib/pais-campanha";
-import { useTraducaoCampanha } from "@/hooks/use-idioma-checkout";
+import { useLocalInicial, useTraducaoCampanha } from "@/hooks/use-idioma-checkout";
 import { UpsellEntradaCampanha } from "@/components/upsell-entrada-campanha";
 import { deveMostrarUpsellNoRegresso, podeMostrarUpsell, TEMPO_UPSELL_INATIVIDADE_MS } from "@/lib/gatilhos-upsell";
 import { localizacaoCheckout } from "@/lib/idioma-checkout";
@@ -33,9 +33,12 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 
-import bettySorriso from "@/assets/betty-sorriso.jpg.asset.json";
-import bettyHospital from "@/assets/betty-hospital.jpg.asset.json";
-import bettyFamilia from "@/assets/betty-familia.jpg.asset.json";
+import bettySorriso from "@/assets/betty-sorriso-grande.webp.asset.json";
+import bettySorrisoMini from "@/assets/betty-sorriso-mini.webp.asset.json";
+import bettyHospital from "@/assets/betty-hospital-grande.webp.asset.json";
+import bettyHospitalMini from "@/assets/betty-hospital-mini.webp.asset.json";
+import bettyFamilia from "@/assets/betty-familia-grande.webp.asset.json";
+import bettyFamiliaMini from "@/assets/betty-familia-mini.webp.asset.json";
 
 const titulo = "Ajuda a Betty na luta contra o cancro";
 const descricao =
@@ -77,9 +80,9 @@ const LINK_WHATSAPP_EN = `https://wa.me/?text=${encodeURIComponent(
 )}`;
 
 const fotos = [
-  { imagem: bettySorriso, alt: "A Betty a sorrir para a câmara", altEn: "Betty smiling at the camera" },
-  { imagem: bettyHospital, alt: "A Betty a descansar na cama do hospital", altEn: "Betty resting in her hospital bed" },
-  { imagem: bettyFamilia, alt: "A Betty a descansar ao colo da mãe, junto da família", altEn: "Betty resting in her mother's arms with her family" },
+  { imagem: bettySorriso, miniatura: bettySorrisoMini, alt: "A Betty a sorrir para a câmara", altEn: "Betty smiling at the camera" },
+  { imagem: bettyHospital, miniatura: bettyHospitalMini, alt: "A Betty a descansar na cama do hospital", altEn: "Betty resting in her hospital bed" },
+  { imagem: bettyFamilia, miniatura: bettyFamiliaMini, alt: "A Betty a descansar ao colo da mãe, junto da família", altEn: "Betty resting in her mother's arms with her family" },
 ];
 
 function eurMeta(v: number) {
@@ -102,8 +105,9 @@ function Campanha() {
   const [fundoAnterior, setFundoAnterior] = useState(0);
   const fotoAtualRef = useRef(0);
   const [lembreteAberto, setLembreteAberto] = useState(false);
-  const [moeda, setMoeda] = useState<MoedaCampanha>("EUR");
-  const [moedaPronta, setMoedaPronta] = useState(false);
+  const localInicial = useLocalInicial();
+  const [moeda, setMoeda] = useState<MoedaCampanha>(localInicial.moeda);
+  const [moedaPronta, setMoedaPronta] = useState(localInicial.pronto);
   const { en, t, traduzir, lang, pais, pronto, moedaContexto } = useTraducaoCampanha(moeda);
   const meta = (v: number) => idiomaTraduzido(lang) ? Math.round(v).toLocaleString(LOCALE_DO_IDIOMA[lang], { style: "currency", currency: "EUR", maximumFractionDigits: 0 }) : en ? `€${Math.round(v).toLocaleString("en-US")}` : eurMeta(v);
   const nomeMoeda = { BRL: t("reais", "Brazilian reais"), EUR: t("euros", "euros"), USD: t("dólares americanos", "US dollars"), CAD: t("dólares canadianos", "Canadian dollars") } as const;
@@ -469,6 +473,7 @@ function Campanha() {
                         draggable={false}
                         decoding="async"
                         loading={indice === 0 ? "eager" : "lazy"}
+                        fetchPriority={indice === 0 ? "high" : "auto"}
                         className="absolute inset-0 h-full w-full object-contain"
                       />
                     </div>
@@ -509,7 +514,7 @@ function Campanha() {
                     fotoAtual === indice ? "border-cause" : "border-transparent opacity-75"
                   }`}
                 >
-                  <img src={foto.imagem.url} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
+                  <img src={foto.miniatura.url} alt="" width={200} height={200} loading="lazy" decoding="async" className="h-full w-full object-cover" />
                 </button>
               ))}
             </div>

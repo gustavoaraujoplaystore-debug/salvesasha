@@ -23,7 +23,8 @@ export const Route = createFileRoute("/")({
   component: Index,
 });
 
-export function Index() {
+/** `discreta`: rendered inside the invisible entry wrapper, where its hero must not compete with the campaign's. */
+export function Index({ discreta = false }: { discreta?: boolean } = {}) {
   const guia = useRef<HTMLElement>(null);
   const comecar = () => guia.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   return (
@@ -50,7 +51,7 @@ export function Index() {
 
       <main>
         <section className="healthy-hero border-b border-border">
-          <img src={meal.url} alt="Prato colorido com vegetais, grãos e alimentos frescos" fetchPriority="high" />
+          <img src={meal.url} alt="Prato colorido com vegetais, grãos e alimentos frescos" {...(discreta ? { loading: "lazy" as const } : { fetchPriority: "high" as const })} />
           <div className="mx-auto max-w-6xl px-5 py-16 md:py-24">
             <div className="max-w-xl animate-rise">
               <p className="healthy-eyebrow flex items-center gap-2 text-xs font-bold uppercase">

@@ -18,7 +18,7 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { Toaster } from "@/components/ui/sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { garantirAcessosAposCadastro } from "@/lib/pagamentos.functions";
+import { detectarLocalDoPedido, garantirAcessosAposCadastro } from "@/lib/pagamentos.functions";
 import { MetaPixel } from "@/components/meta-pixel";
 import { UtmifyPixel } from "@/components/utmify-pixel";
 
@@ -116,7 +116,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient; supa
   loader: async () => {
     const { getPixelId } = await import("@/lib/tracking.functions");
     const { pixelId } = await getPixelId({ data: undefined });
-    return { pixelId };
+    const local = await detectarLocalDoPedido().catch(() => null);
+    return { pixelId, local };
   },
   shellComponent: RootShell,
   component: RootComponent,
@@ -141,11 +142,11 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const pathname = useLocation({ select: location => location.pathname });
   const pagina = <Outlet />;
+  const { pixelId, local } = Route.useLoaderData() ?? { pixelId: null, local: null };
   const experiencia = ["/checkout", "/upsell-1", "/upsell-2", "/donate", "/donate2", "/donate3", "/retentar", "/obrigado"].includes(pathname)
-    ? <IdiomaCheckoutProvider>{pagina}</IdiomaCheckoutProvider> : pagina;
+    ? <IdiomaCheckoutProvider inicial={local}>{pagina}</IdiomaCheckoutProvider> : pagina;
   const { queryClient, supabase } = Route.useRouteContext();
   const garantir = useServerFn(garantirAcessosAposCadastro);
-  const { pixelId } = Route.useLoaderData() ?? { pixelId: null };
 
   useEffect(() => {
     const {

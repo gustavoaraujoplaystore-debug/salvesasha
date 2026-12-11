@@ -1,5 +1,5 @@
 import { LOCALE_DO_IDIOMA, idiomaTraduzido } from "@/lib/pais-campanha";
-import { useTraducaoCampanha } from "@/hooks/use-idioma-checkout";
+import { useLocalInicial, useTraducaoCampanha } from "@/hooks/use-idioma-checkout";
 import { UpsellEntradaCampanha } from "@/components/upsell-entrada-campanha";
 import { deveMostrarUpsellNoRegresso, podeMostrarUpsell, TEMPO_UPSELL_INATIVIDADE_MS } from "@/lib/gatilhos-upsell";
 import { localizacaoCheckout } from "@/lib/idioma-checkout";
@@ -43,6 +43,7 @@ export const Route = createFileRoute("/donate3")({
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
+    links: [{ rel: "preload", as: "image", href: shamilaVslPoster.url, fetchPriority: "high" }],
   }),
   component: Campanha,
 });
@@ -108,8 +109,9 @@ function Campanha() {
   const [, setFundoAnterior] = useState(0);
   const fotoAtualRef = useRef(0);
   const [lembreteAberto, setLembreteAberto] = useState(false);
-  const [moeda, setMoeda] = useState<MoedaCampanha>("EUR");
-  const [moedaPronta, setMoedaPronta] = useState(false);
+  const localInicial = useLocalInicial();
+  const [moeda, setMoeda] = useState<MoedaCampanha>(localInicial.moeda);
+  const [moedaPronta, setMoedaPronta] = useState(localInicial.pronto);
   const { en, t, traduzir, lang, pais, pronto, moedaContexto } = useTraducaoCampanha(moeda);
   const meta = (v: number) => idiomaTraduzido(lang) ? Math.round(v).toLocaleString(LOCALE_DO_IDIOMA[lang], { style: "currency", currency: "EUR", maximumFractionDigits: 0 }) : en ? `€${Math.round(v).toLocaleString("en-US")}` : eurMeta(v);
   const nomeMoeda = { BRL: t("reais", "Brazilian reais"), EUR: t("euros", "euros"), USD: t("dólares americanos", "US dollars"), CAD: t("dólares canadianos", "Canadian dollars") } as const;
@@ -457,7 +459,7 @@ function Campanha() {
               poster={shamilaVslPoster.url}
               controls
               playsInline
-              preload="metadata"
+              preload="none"
               aria-label={t("Vídeo de apresentação da campanha da Shamila", "Shamila's campaign video")}
               className="w-full bg-card"
               onPlay={() => setVideoIniciado(true)}
@@ -504,7 +506,7 @@ function Campanha() {
                 <div className="flex touch-pan-y select-none">
                   {fotos.map((foto, indice) => (
                     <div key={foto.imagem.url} aria-hidden={fotoAtual !== indice} className="min-w-0 flex-[0_0_100%]">
-                      <img src={foto.imagem.url} alt={traduzir(en ? foto.altEn : foto.alt)} draggable={false} className="aspect-[0.9] w-full bg-card object-cover" />
+                      <img src={foto.imagem.url} alt={traduzir(en ? foto.altEn : foto.alt)} draggable={false} loading="lazy" decoding="async" className="aspect-[0.9] w-full bg-card object-cover" />
                     </div>
                   ))}
                 </div>

@@ -6,7 +6,7 @@ import type Stripe from "stripe";
 import { CATALOGO, liberadosPor, precoCentavos, type ProdutoId } from "@/content/produtos";
 import { MOEDAS_CAMPANHA, eMoedaCampanha, metodosPagamentoCampanha, type MoedaCampanha } from "@/lib/moedas";
 
-import { PAISES_CAMPANHA, resolverPaisCampanha, moedaDoPais, type PaisCampanha } from "@/lib/pais-campanha";
+import { PAISES_CAMPANHA, paisDoPedido, resolverPaisCampanha, moedaDoPais, type PaisCampanha } from "@/lib/pais-campanha";
 
 const PRECO_BASE = 1990; // centavos
 const PRECO_UPSELL_1 = 1490;
@@ -729,6 +729,12 @@ export const detectarMoedaCampanha = createServerFn({ method: "GET" })
     const pais = resolverPaisCampanha(getRequestHeader("cf-ipcountry"), data.paisFallback ?? paisPorMoeda[data.fallback]);
     return { moeda: moedaDoPais(pais), pais };
   });
+
+/** Resolved while the page is rendered, so campaign pages paint in the right language without waiting for the browser. */
+export const detectarLocalDoPedido = createServerFn({ method: "GET" }).handler(async () => {
+  const pais = paisDoPedido(getRequestHeader("cf-ipcountry"), getRequestHeader("accept-language"));
+  return { moeda: moedaDoPais(pais), pais };
+});
 
 async function criarPedidoDoacao(
   data: z.infer<typeof doacaoInput>,

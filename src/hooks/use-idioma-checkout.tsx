@@ -8,12 +8,14 @@ import { idiomaTraduzido, paisDoIdioma, moedaDoPais, type PaisCampanha, type Idi
 import { traduzirCampanha, usaTextoIngles } from '@/lib/traducao-campanhas';
 
 const Contexto = createContext<{ moeda: MoedaCampanha; pais: PaisCampanha; pronto: boolean }>({ moeda: 'BRL', pais: 'BR', pronto: false });
-export function IdiomaCheckoutProvider({ children }: { children: ReactNode }) {
+/** `inicial` comes from the server render; without it the browser asks after loading. */
+export function IdiomaCheckoutProvider({ children, inicial }: { children: ReactNode; inicial?: { moeda: MoedaCampanha; pais: PaisCampanha } | null }) {
   const detectar = useServerFn(detectarMoedaCampanha);
-  const [moeda, setMoeda] = useState<MoedaCampanha>('BRL');
-  const [pais, setPais] = useState<PaisCampanha>('BR');
-  const [pronto, setPronto] = useState(false);
+  const [moeda, setMoeda] = useState<MoedaCampanha>(inicial?.moeda ?? 'BRL');
+  const [pais, setPais] = useState<PaisCampanha>(inicial?.pais ?? 'BR');
+  const [pronto, setPronto] = useState(Boolean(inicial));
   useEffect(() => {
+    if (inicial) return;
     let ativo = true;
     const paisFallback = paisDoIdioma(navigator.languages?.length ? navigator.languages : [navigator.language]);
     const fallback = moedaDoPais(paisFallback);
@@ -21,7 +23,7 @@ export function IdiomaCheckoutProvider({ children }: { children: ReactNode }) {
       .catch(() => { if (ativo) { setMoeda(fallback); setPais(paisFallback); } })
       .finally(() => { if (ativo) setPronto(true); });
     return () => { ativo = false; };
-  }, [detectar]);
+  }, [detectar, inicial]);
   useEffect(() => {
     if (!pronto) return;
     const anterior = document.documentElement.lang;
@@ -35,6 +37,12 @@ export function useIdiomaCheckout() {
   const { idioma, pais } = localizacaoCheckout(moeda, paisDetetado);
   const en = idioma === 'en';
   return { moeda, pronto, lang: idioma, pais, en, t: (texto: string) => idiomaTraduzido(idioma) ? traduzirCampanha(idioma, textosCheckout[texto] ?? texto) : en ? textosCheckout[texto] ?? texto : moeda === 'EUR' ? textosCheckoutPortugal[texto] ?? texto : texto };
+}
+
+/** Starting currency for a campaign page, already known on the first render when the server resolved it. */
+export function useLocalInicial() {
+  const { moeda, pronto } = useContext(Contexto);
+  return { moeda: pronto ? moeda : 'EUR' as MoedaCampanha, pronto };
 }
 
 export function useTraducaoCampanha(moeda: MoedaCampanha, idioma?: IdiomaCampanha) {

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { moedaDoPais, paisDoIdioma, resolverPaisCampanha } from './pais-campanha';
+import { moedaDoPais, paisDoIdioma, paisDoPedido, resolverPaisCampanha } from './pais-campanha';
 import { localizacaoCheckout } from './idioma-checkout';
 import { calcularDonativoCampanha, metodosPagamentoCampanha } from './moedas';
 
@@ -67,4 +67,11 @@ test('sem país disponível, alemão usa Alemanha e italiano usa Itália, sem mu
   assert.equal(resolverPaisCampanha('AT', paisDoIdioma(['de-AT'])), 'DE');
   assert.deepEqual(localizacaoCheckout('EUR', 'PT'), { pais: 'PT', idioma: 'pt-PT' });
   assert.deepEqual(localizacaoCheckout('USD', 'DE'), { pais: 'US', idioma: 'en' });
+});
+
+test('o país do pedido vem da rede e, sem ele, do primeiro idioma do navegador', () => {
+  assert.equal(paisDoPedido('FR', 'pt-BR,pt;q=0.9'), 'FR');
+  assert.equal(paisDoPedido(undefined, 'de-DE,de;q=0.9,en;q=0.8'), 'DE');
+  assert.equal(paisDoPedido('XX', 'pt-BR,pt;q=0.9'), 'BR');
+  assert.equal(paisDoPedido(undefined, undefined), 'PT');
 });

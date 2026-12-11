@@ -1,3 +1,4 @@
+import { useTraducaoCampanha } from "@/hooks/use-idioma-checkout";
 import type { MoedaCampanha } from "@/lib/moedas";
 import { createFileRoute, useSearch } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
@@ -51,17 +52,16 @@ function RetentarPagamento() {
   const [pago, setPago] = useState(false);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState<string | null>(null);
-  const en = contexto?.produto === "doacao" && idiomaDaMoeda(contexto.moeda) === "en";
-  const t = (pt: string, ingles: string) => (en ? ingles : pt);
+  const { en, lang, pais, t, traduzir } = useTraducaoCampanha(contexto?.moeda ?? "EUR");
 
   useEffect(() => {
     if (contexto?.produto !== "doacao") return;
     const idiomaAnterior = document.documentElement.lang;
-    const tituloPagina = en ? "Complete payment — 21 Dias com Deus" : titulo;
-    const descricaoPagina = en
+    const tituloPagina = traduzir(en ? "Complete payment — 21 Dias com Deus" : titulo);
+    const descricaoPagina = traduzir(en
       ? "Securely complete a payment that was not finished."
-      : "Nova tentativa segura de um pagamento que não foi concluído.";
-    document.documentElement.lang = en ? "en" : "pt-PT";
+      : "Nova tentativa segura de um pagamento que não foi concluído.");
+    document.documentElement.lang = lang;
     document.title = tituloPagina;
     document.querySelector('meta[name="description"]')?.setAttribute("content", descricaoPagina);
     document.querySelector('meta[property="og:title"]')?.setAttribute("content", tituloPagina);
@@ -69,7 +69,7 @@ function RetentarPagamento() {
     return () => {
       document.documentElement.lang = idiomaAnterior;
     };
-  }, [contexto, en]);
+  }, [contexto, en, lang]);
 
   useEffect(() => {
     if (!token) {
@@ -119,7 +119,7 @@ function RetentarPagamento() {
         });
       }
     } catch (e) {
-      setErro(en ? "We couldn't open the payment. Please try again." : e instanceof Error ? e.message : "Não foi possível abrir o pagamento.");
+      setErro(traduzir(en ? "We couldn't open the payment. Please try again." : e instanceof Error ? e.message : "Não foi possível abrir o pagamento."));
     } finally {
       setCarregando(false);
     }
@@ -177,7 +177,8 @@ function RetentarPagamento() {
                     publishableKey={cartao.publishableKey}
                     pedidoId={cartao.pedidoId}
                     totalCentavos={cartao.totalCobrancaCentavos}
-                    lang={cartao.produto === "doacao" ? (en ? "en" : "pt-PT") : "pt"}
+                    lang={cartao.produto === "doacao" ? lang : "pt"}
+                    pais={pais}
                     variant={cartao.produto === "doacao" ? "cause" : "default"}
                     somenteLink={cartao.produto === "doacao"}
                     permitirPix={cartao.produto === "doacao" && cartao.moedaCobranca === "BRL"}

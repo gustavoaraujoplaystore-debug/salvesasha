@@ -1,3 +1,4 @@
+import { useTraducaoCampanha } from "@/hooks/use-idioma-checkout";
 import { UpsellEntradaCampanha } from "@/components/upsell-entrada-campanha";
 import { deveMostrarUpsellNoRegresso, podeMostrarUpsell, TEMPO_UPSELL_INATIVIDADE_MS } from "@/lib/gatilhos-upsell";
 import { localizacaoCheckout } from "@/lib/idioma-checkout";
@@ -20,7 +21,7 @@ import { detectarMoedaCampanha, doarCartao } from "@/lib/pagamentos.functions";
 import { CartaoForm } from "@/components/cartao-form";
 import { DoacaoAgradecimento } from "@/components/doacao-agradecimento";
 import { PosPagamentoCampanha } from "@/components/pos-pagamento-campanha";
-import { idiomaDaMoeda, eurosNaMoedaCampanha, formatarCentavosCampanha, formatarMoedaCampanha, interpretarValorMonetario, valorSugeridoNaMoedaCampanha, type MoedaCampanha } from "@/lib/moedas";
+import { calcularDonativoCampanha, formatarCentavosCampanha, formatarMoedaCampanha, interpretarValorMonetario, valorSugeridoNaMoedaCampanha, type MoedaCampanha } from "@/lib/moedas";
 import { dispararPurchase } from "@/lib/purchase-track";
 import { getFbCookies, trackPixelUnico } from "@/components/meta-pixel";
 import { lerUtms } from "@/lib/utm";
@@ -55,7 +56,6 @@ export const Route = createFileRoute("/donate2")({
 
 const valoresSugeridos = [15, 25, 50, 100];
 const VALOR_EXTRA = 15; // valor redondo na moeda local; convertido apenas em BRL
-const TAXA_CARTAO = 4.99;
 // A nova campanha começa com os números de angariação a zero.
 const ANGIARIADO = 300;
 const META = 2200;
@@ -103,13 +103,11 @@ function Campanha() {
   const [lembreteAberto, setLembreteAberto] = useState(false);
   const [moeda, setMoeda] = useState<MoedaCampanha>("EUR");
   const [moedaPronta, setMoedaPronta] = useState(false);
-  const en = idiomaDaMoeda(moeda) === "en";
-  const t = (pt: string, ingles: string) => (en ? ingles : pt);
-  const meta = (v: number) => (en ? `€${Math.round(v).toLocaleString("en-US")}` : eurMeta(v));
+  const { en, t, traduzir, lang, pais, pronto, moedaContexto } = useTraducaoCampanha(moeda);
+  const meta = (v: number) => lang === "es" ? Math.round(v).toLocaleString("es-ES", { style: "currency", currency: "EUR", maximumFractionDigits: 0 }) : en ? `€${Math.round(v).toLocaleString("en-US")}` : eurMeta(v);
   const nomeMoeda = { BRL: t("reais", "Brazilian reais"), EUR: t("euros", "euros"), USD: t("dólares americanos", "US dollars"), CAD: t("dólares canadianos", "Canadian dollars") } as const;
   const simboloMoeda = { BRL: "R$", EUR: "€", USD: "US$", CAD: "CA$" } as const;
   const [doacaoConcluida, setDoacaoConcluida] = useState(false);
-  const fnMoeda = useServerFn(detectarMoedaCampanha);
   const fnCartao = useServerFn(doarCartao);
   const [cartao, setCartao] = useState<{
     clientSecret: string;
@@ -133,26 +131,9 @@ function Campanha() {
   });
 
   useEffect(() => {
-    let ativo = true;
-    const idiomas = navigator.languages?.length ? navigator.languages : [navigator.language];
-    const principal = (idiomas[0] ?? "").toLowerCase();
-    const fallback: MoedaCampanha = idiomas.some((idioma) => idioma.toLowerCase().startsWith("pt-br"))
-      ? "BRL"
-      : principal.startsWith("en-ca") ? "CAD" : principal.startsWith("en") ? "USD" : "EUR";
-    fnMoeda({ data: { fallback } })
-      .then((resultado) => {
-        if (ativo) setMoeda(resultado.moeda);
-      })
-      .catch(() => {
-        if (ativo) setMoeda(fallback);
-      })
-      .finally(() => {
-        if (ativo) setMoedaPronta(true);
-      });
-    return () => {
-      ativo = false;
-    };
-  }, [fnMoeda]);
+    setMoeda(moedaContexto);
+    setMoedaPronta(pronto);
+  }, [moedaContexto, pronto]);
 
   const mostrarLembrete = useCallback((tipo: keyof typeof CHAVES_LEMBRETE) => {
     if (!podeMostrarUpsell(tipo, {
@@ -176,11 +157,11 @@ function Campanha() {
 
   useEffect(() => {
     const idiomaAnterior = document.documentElement.lang;
-    const tituloPagina = en ? "Help Betty in her fight against cancer" : titulo;
-    const descricaoPagina = en
+    const tituloPagina = traduzir(en ? "Help Betty in her fight against cancer" : titulo);
+    const descricaoPagina = traduzir(en
       ? "Betty is 3 years old and has stage 4 neuroblastoma. Your donation helps her family take her to treatment in Barcelona."
-      : descricao;
-    document.documentElement.lang = moeda === "BRL" ? "pt-BR" : en ? "en" : "pt-PT";
+      : descricao);
+    document.documentElement.lang = moeda === "BRL" ? "pt-BR" : lang;
     document.title = tituloPagina;
     document.querySelector('meta[name="description"]')?.setAttribute("content", descricaoPagina);
     document.querySelector('meta[property="og:title"]')?.setAttribute("content", tituloPagina);
@@ -188,7 +169,7 @@ function Campanha() {
     return () => {
       document.documentElement.lang = idiomaAnterior;
     };
-  }, [en, moeda]);
+  }, [en, moeda, lang]);
 
   useEffect(() => {
     if (!moedaPronta) return;
@@ -292,8 +273,8 @@ function Campanha() {
   const valorEscolhido = usarOutro
     ? Number.isFinite(valorPersonalizado) ? Math.max(0, valorPersonalizado) : 0
     : valorSugeridoNaMoedaCampanha(valor, moeda);
-  const valorTotal = valorEscolhido + (cobrirTaxas ? eurosNaMoedaCampanha(TAXA_CARTAO, moeda) : 0);
-  const valorCentavos = Math.round(valorTotal * 100);
+  const { taxaCentavos, totalCentavos: valorCentavos } = calcularDonativoCampanha(valorEscolhido, cobrirTaxas);
+  const valorTotal = valorCentavos / 100;
   const fotoSelecionada = fotos[fotoAtual] ?? fotos[0]!;
 
   function escolherFoto(indice: number) {
@@ -397,7 +378,7 @@ function Campanha() {
       }
     } catch (e) {
       const mensagem = t("Ocorreu um erro ao iniciar o donativo.", "Something went wrong while starting your donation.");
-      setErro(en ? mensagem : ((e as Error)?.message ?? mensagem));
+      setErro(traduzir(en ? mensagem : ((e as Error)?.message ?? mensagem)));
     } finally {
       setCarregando(false);
     }
@@ -483,7 +464,7 @@ function Campanha() {
                     >
                       <img
                         src={foto.imagem.url}
-                        alt={en ? foto.altEn : foto.alt}
+                        alt={traduzir(en ? foto.altEn : foto.alt)}
                         draggable={false}
                         decoding="async"
                         loading={indice === 0 ? "eager" : "lazy"}
@@ -494,7 +475,7 @@ function Campanha() {
                 </div>
               </div>
               <p aria-live="polite" className="sr-only">
-                {t("Fotografia", "Photo")} {fotoAtual + 1} {t("de", "of")} {fotos.length}: {en ? fotoSelecionada.altEn : fotoSelecionada.alt}
+                {t("Fotografia", "Photo")} {fotoAtual + 1} {t("de", "of")} {fotos.length}: {traduzir(en ? fotoSelecionada.altEn : fotoSelecionada.alt)}
               </p>
               <div className="absolute inset-x-0 bottom-3 z-10 flex justify-center gap-1.5">
                 {fotos.map((foto, indice) => (
@@ -554,7 +535,7 @@ function Campanha() {
                 {meta(ANGIARIADO)}
               </p>
               <p className="mt-2 text-sm text-muted-foreground">
-                {t("angariados de uma meta de", "raised of a")} {meta(META)}{en ? " goal" : ""}
+                {t("angariados de uma meta de", "raised of a")} {meta(META)}{en && lang !== "es" ? " goal" : ""}
               </p>
               <div
                 role="progressbar"
@@ -586,11 +567,11 @@ function Campanha() {
               <PosPagamentoCampanha
                 campanhaAtual="betty"
                 moeda={cartao.moeda}
-                lang={en ? "en" : "pt-PT"}
-                pais={localizacaoCheckout(cartao.moeda).pais}
+                lang={lang}
+                pais={pais}
                 valorPagoCentavos={cartao.totalCentavos}
                 campanhaLabel={t("a Betty e à sua família", "Betty and her family")}
-                linkWhatsApp={en ? LINK_WHATSAPP_EN : LINK_WHATSAPP}
+                linkWhatsApp={lang === "es" ? `https://wa.me/?text=${encodeURIComponent(`Conoce la historia de Betty y ayuda si puedes: ${LINK_DOACAO}`)}` : en ? LINK_WHATSAPP_EN : LINK_WHATSAPP}
                 onVoltar={() => {
                   setDoacaoConcluida(false);
                   setCartao(null);
@@ -615,8 +596,8 @@ function Campanha() {
                   publishableKey={cartao.publishableKey}
                   pedidoId={cartao.pedidoId}
                   totalCentavos={cartao.totalCentavos}
-                  lang={localizacaoCheckout(moeda).idioma}
-                  pais={localizacaoCheckout(moeda).pais}
+                  lang={lang}
+                  pais={pais}
                   variant="cause"
                   somenteLink
                   mostrarCarteiras
@@ -695,7 +676,7 @@ function Campanha() {
                         autoFocus
                         value={outro}
                         onChange={(e) => setOutro(e.target.value)}
-                        placeholder={en ? "0.00" : "0,00"}
+                        placeholder={en && lang !== "es" ? "0.00" : "0,00"}
                         aria-label={t(`Valor personalizado do donativo em ${nomeMoeda[moeda]}`, `Custom donation amount in ${nomeMoeda[moeda]}`)}
                         className={`w-full rounded-xl border border-input bg-card py-3 pr-4 ${moeda === "EUR" ? "pl-8" : moeda === "BRL" ? "pl-12" : "pl-14"}`}
                       />
@@ -711,7 +692,7 @@ function Campanha() {
                     className="mt-0.5 size-4 shrink-0 accent-[var(--cause)]"
                   />
                   <span>
-                    <strong>{t(`Adicionar ${formatar(eurosNaMoedaCampanha(TAXA_CARTAO, moeda))} para cobrir as taxas do cartão`, `Add ${formatar(eurosNaMoedaCampanha(TAXA_CARTAO, moeda))} to cover card fees`)}</strong>
+                    <strong>{t(`Adicionar ${formatarCentavosCampanha(taxaCentavos, moeda)} para cobrir a taxa`, `Add ${formatarCentavosCampanha(taxaCentavos, moeda)} to cover the fee`)}</strong>
                     <span className="block text-muted-foreground">{t("Assim todo o teu donativo chega à Betty e à sua família.", "That way your whole donation reaches Betty and her family.")}</span>
                   </span>
                 </label>
@@ -751,9 +732,9 @@ function Campanha() {
                   <LockKeyhole className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
                   {moeda === "BRL"
                     ? "Pagamento seguro com Pix, Link ou cartão em reais (1 € = R$ 6,00), sem saíres desta página."
-                    : en
+                    : traduzir(en
                       ? `Secure payment with Link or card in ${nomeMoeda[moeda]}, without leaving this page.`
-                      : "Pagamento seguro com Link ou cartão em euros, sem saíres desta página."}
+                      : "Pagamento seguro com Link ou cartão em euros, sem saíres desta página.")}
                 </p>
               </div>
             )}
@@ -762,7 +743,7 @@ function Campanha() {
               <p className="text-xs font-bold">{t("Não podes doar agora? Partilhar também ajuda.", "Can't donate right now? Sharing helps too.")}</p>
               <div className="mt-3 grid grid-cols-2 gap-2.5">
                 <a
-                  href={en ? LINK_WHATSAPP_EN : LINK_WHATSAPP}
+                  href={lang === "es" ? `https://wa.me/?text=${encodeURIComponent(`Conoce la historia de Betty y ayuda si puedes: ${LINK_DOACAO}`)}` : en ? LINK_WHATSAPP_EN : LINK_WHATSAPP}
                   target="_blank"
                   rel="noreferrer"
                   className="inline-flex items-center justify-center gap-2 rounded-full border border-input px-3 py-2.5 text-xs font-bold transition hover:bg-cause-soft"

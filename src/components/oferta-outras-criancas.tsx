@@ -1,3 +1,4 @@
+import { useTraducaoCampanha } from "@/hooks/use-idioma-checkout";
 import { useState } from "react";
 import { Check, Heart } from "lucide-react";
 import { formatarMoedaCampanha, type MoedaCampanha } from "@/lib/moedas";
@@ -21,8 +22,7 @@ type Props = {
 
 /** Order bump: ajudar outra criança, com valores escolhidos e pagamento único. */
 export function OfertaOutrasCriancas({ criancas, moeda, onAvancar, onRecusar, ocupado = false }: Props) {
-  const en = moeda === "USD" || moeda === "CAD";
-  const t = (pt: string, ingles: string) => (en ? ingles : pt);
+  const { en, t, traduzir } = useTraducaoCampanha(moeda);
   const [ligadas, setLigadas] = useState<Record<string, boolean>>(() =>
     Object.fromEntries(criancas.map((c) => [c.id, true])),
   );

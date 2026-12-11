@@ -74,3 +74,6 @@
 - [x] Acrescentar o upsell nas três campanhas ao fechar o checkout e após 40 segundos sem iniciar o checkout, mantendo a sequência após aprovação.
 
 - [x] Trocar a página principal por «21 dias para se alimentar mais saudável», preservando a página devocional em `/deus` e os pagamentos existentes.
+
+- [x] Aplicar taxa opcional de 8% na Betty, com o mesmo cálculo da Shamila.
+- [x] Incluir Espanha em EUR e espanhol nas campanhas, pagamentos e ofertas, e verificar os outros países.

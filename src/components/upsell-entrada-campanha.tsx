@@ -1,3 +1,4 @@
+import { useTraducaoCampanha } from "@/hooks/use-idioma-checkout";
 import { useRef, useState } from "react";
 import { CartaoForm } from "@/components/cartao-form";
 import { UpsellOutraCrianca } from "@/components/upsell-outra-crianca";
@@ -26,8 +27,7 @@ export function UpsellEntradaCampanha({ open, onOpenChange, campanhaAtual, moeda
   const [ocupado, setOcupado] = useState(false);
   const ocupadoRef = useRef(false);
   const [erro, setErro] = useState(false);
-  const en = moeda === "USD" || moeda === "CAD";
-  const t = (pt: string, ingles: string) => en ? ingles : pt;
+  const { en, t, traduzir, lang, pais } = useTraducaoCampanha(moeda);
 
   async function escolher(valor: number) {
     if (ocupadoRef.current) return;
@@ -50,11 +50,11 @@ export function UpsellEntradaCampanha({ open, onOpenChange, campanhaAtual, moeda
         <DialogTitle className="pr-8">{t("Ajudar outra criança", "Help another child")}</DialogTitle>
         <DialogDescription>{t("Se quiseres, podes apoiar esta história também.", "If you wish, you can support this story too.")}</DialogDescription>
         {pagamento ? pago ? (
-          <DoacaoAgradecimento lang={en ? "en" : "pt-PT"} campanha={alvo.nome} valorFormatado={formatarCentavosCampanha(pagamento.totalCentavos, pagamento.moeda)} linkWhatsApp={`https://wa.me/?text=${encodeURIComponent(alvo.url)}`} onVoltar={() => onOpenChange(false)} />
+          <DoacaoAgradecimento lang={lang} campanha={alvo.nome} valorFormatado={formatarCentavosCampanha(pagamento.totalCentavos, pagamento.moeda)} linkWhatsApp={`https://wa.me/?text=${encodeURIComponent(alvo.url)}`} onVoltar={() => onOpenChange(false)} />
         ) : (
           <div>
             <p className="mb-4 font-semibold">{alvo.nome} · {formatarCentavosCampanha(pagamento.totalCentavos, pagamento.moeda)}</p>
-            <CartaoForm clientSecret={pagamento.clientSecret} publishableKey={pagamento.publishableKey} pedidoId={pagamento.pedidoId} totalCentavos={pagamento.totalCentavos} valorFormatado={formatarCentavosCampanha(pagamento.totalCentavos, pagamento.moeda)} lang={localizacaoCheckout(pagamento.moeda).idioma} pais={localizacaoCheckout(pagamento.moeda).pais} variant="cause" somenteLink mostrarCarteiras permitirPix={pagamento.moeda === "BRL"} onPago={(pedidoId) => { void dispararPurchase(pedidoId); setPago(true); }} onVoltar={() => setPagamento(null)} />
+            <CartaoForm clientSecret={pagamento.clientSecret} publishableKey={pagamento.publishableKey} pedidoId={pagamento.pedidoId} totalCentavos={pagamento.totalCentavos} valorFormatado={formatarCentavosCampanha(pagamento.totalCentavos, pagamento.moeda)} lang={lang} pais={pais} variant="cause" somenteLink mostrarCarteiras permitirPix={pagamento.moeda === "BRL"} onPago={(pedidoId) => { void dispararPurchase(pedidoId); setPago(true); }} onVoltar={() => setPagamento(null)} />
           </div>
         ) : (
           <UpsellOutraCrianca crianca={alvo} alternativa={alternativa} moeda={moeda} onEscolher={(valor) => void escolher(valor)} onRecusar={() => onOpenChange(false)} ocupado={ocupado} jaAjudou={false} />

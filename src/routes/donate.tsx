@@ -1,3 +1,4 @@
+import { useTraducaoCampanha } from "@/hooks/use-idioma-checkout";
 import { UpsellEntradaCampanha } from "@/components/upsell-entrada-campanha";
 import { deveMostrarUpsellNoRegresso, podeMostrarUpsell, TEMPO_UPSELL_INATIVIDADE_MS } from "@/lib/gatilhos-upsell";
 import { localizacaoCheckout } from "@/lib/idioma-checkout";
@@ -121,13 +122,11 @@ function Doacao() {
   const [lembreteAberto, setLembreteAberto] = useState(false);
   const [moeda, setMoeda] = useState<MoedaCampanha>("EUR");
   const [moedaPronta, setMoedaPronta] = useState(false);
-  const en = idiomaDaMoeda(moeda) === "en";
-  const t = (pt: string, ingles: string) => (en ? ingles : pt);
-  const meta = (v: number) => (en ? `€${Math.round(v).toLocaleString("en-US")}` : eurMeta(v));
+  const { en, t, traduzir, lang, pais, pronto, moedaContexto } = useTraducaoCampanha(moeda);
+  const meta = (v: number) => lang === "es" ? Math.round(v).toLocaleString("es-ES", { style: "currency", currency: "EUR", maximumFractionDigits: 0 }) : en ? `€${Math.round(v).toLocaleString("en-US")}` : eurMeta(v);
   const nomeMoeda = { BRL: t("reais", "Brazilian reais"), EUR: t("euros", "euros"), USD: t("dólares americanos", "US dollars"), CAD: t("dólares canadianos", "Canadian dollars") } as const;
   const simboloMoeda = { BRL: "R$", EUR: "€", USD: "US$", CAD: "CA$" } as const;
   const [doacaoConcluida, setDoacaoConcluida] = useState(false);
-  const fnMoeda = useServerFn(detectarMoedaCampanha);
   const fnCartao = useServerFn(doarCartao);
   const [cartao, setCartao] = useState<{
     clientSecret: string;
@@ -151,26 +150,9 @@ function Doacao() {
   });
 
   useEffect(() => {
-    let ativo = true;
-    const idiomas = navigator.languages?.length ? navigator.languages : [navigator.language];
-    const principal = (idiomas[0] ?? "").toLowerCase();
-    const fallback: MoedaCampanha = idiomas.some((idioma) => idioma.toLowerCase().startsWith("pt-br"))
-      ? "BRL"
-      : principal.startsWith("en-ca") ? "CAD" : principal.startsWith("en") ? "USD" : "EUR";
-    fnMoeda({ data: { fallback } })
-      .then((resultado) => {
-        if (ativo) setMoeda(resultado.moeda);
-      })
-      .catch(() => {
-        if (ativo) setMoeda(fallback);
-      })
-      .finally(() => {
-        if (ativo) setMoedaPronta(true);
-      });
-    return () => {
-      ativo = false;
-    };
-  }, [fnMoeda]);
+    setMoeda(moedaContexto);
+    setMoedaPronta(pronto);
+  }, [moedaContexto, pronto]);
 
   const mostrarLembrete = useCallback((tipo: keyof typeof CHAVES_LEMBRETE) => {
     if (!podeMostrarUpsell(tipo, {
@@ -194,21 +176,21 @@ function Doacao() {
 
   useEffect(() => {
     const idiomaAnterior = document.documentElement.lang;
-    const tituloPagina = en ? "Support Scarlett — Help Her Recovery" : "Apoio à Scarlett — Ajuda a Sua Recuperação";
-    const descricaoPagina = en
+    const tituloPagina = traduzir(en ? "Support Scarlett — Help Her Recovery" : "Apoio à Scarlett — Ajuda a Sua Recuperação");
+    const descricaoPagina = traduzir(en
       ? "Scarlett is 5 years old and needs reconstructive care and rehabilitation. Your voluntary donation supports her recovery in Ukraine."
-      : "A Scarlett tem 5 anos e precisa de cuidados reconstrutivos e reabilitação. O teu donativo voluntário apoia a recuperação dela na Ucrânia.";
-    document.documentElement.lang = moeda === "BRL" ? "pt-BR" : en ? "en" : "pt-PT";
+      : "A Scarlett tem 5 anos e precisa de cuidados reconstrutivos e reabilitação. O teu donativo voluntário apoia a recuperação dela na Ucrânia.");
+    document.documentElement.lang = moeda === "BRL" ? "pt-BR" : lang;
     document.title = tituloPagina;
     document.querySelector('meta[name="description"]')?.setAttribute("content", descricaoPagina);
-    document.querySelector('meta[property="og:title"]')?.setAttribute("content", en ? "Help Scarlett Smile Without Pain" : "Ajuda a Scarlett a Sorrir Sem Dor");
-    document.querySelector('meta[property="og:description"]')?.setAttribute("content", en
+    document.querySelector('meta[property="og:title"]')?.setAttribute("content", traduzir(en ? "Help Scarlett Smile Without Pain" : "Ajuda a Scarlett a Sorrir Sem Dor"));
+    document.querySelector('meta[property="og:description"]')?.setAttribute("content", traduzir(en
       ? "The first surgery is free, but Scarlett's recovery isn't. Your donation helps with treatments, rehabilitation and wound care."
-      : "A primeira operação é gratuita, mas a recuperação da Scarlett não. O teu donativo ajuda com tratamentos, reabilitação e cuidados das feridas.");
+      : "A primeira operação é gratuita, mas a recuperação da Scarlett não. O teu donativo ajuda com tratamentos, reabilitação e cuidados das feridas."));
     return () => {
       document.documentElement.lang = idiomaAnterior;
     };
-  }, [en, moeda]);
+  }, [en, moeda, lang]);
 
   useEffect(() => {
     if (!moedaPronta) return;
@@ -416,7 +398,7 @@ function Doacao() {
       }
     } catch (e) {
       const mensagem = t("Ocorreu um erro ao iniciar o donativo.", "Something went wrong while starting your donation.");
-      setErro(en ? mensagem : ((e as Error)?.message ?? mensagem));
+      setErro(traduzir(en ? mensagem : ((e as Error)?.message ?? mensagem)));
     } finally {
       setCarregando(false);
     }
@@ -505,7 +487,7 @@ function Doacao() {
                     >
                       <img
                         src={foto.imagem.url}
-                        alt={en ? foto.altEn : foto.alt}
+                        alt={traduzir(en ? foto.altEn : foto.alt)}
                         draggable={false}
                         decoding="async"
                         loading={indice < 2 ? "eager" : "lazy"}
@@ -516,7 +498,7 @@ function Doacao() {
                 </div>
               </div>
               <p aria-live="polite" className="sr-only">
-                {t("Fotografia", "Photo")} {fotoAtual + 1} {t("de", "of")} {fotos.length}: {en ? fotoSelecionada.altEn : fotoSelecionada.alt}
+                {t("Fotografia", "Photo")} {fotoAtual + 1} {t("de", "of")} {fotos.length}: {traduzir(en ? fotoSelecionada.altEn : fotoSelecionada.alt)}
               </p>
               <div className="absolute inset-x-0 bottom-3 z-10 flex justify-center gap-1.5">
                 {fotos.map((foto, indice) => (
@@ -579,7 +561,7 @@ function Doacao() {
                 {meta(ANGIARIADO)}
               </p>
               <p className="mt-2 text-sm text-muted-foreground">
-                {t("angariados de uma meta de", "raised of a")} {meta(META)}{en ? " goal" : ""}
+                {t("angariados de uma meta de", "raised of a")} {meta(META)}{en && lang !== "es" ? " goal" : ""}
               </p>
               <div
                 role="progressbar"
@@ -611,11 +593,11 @@ function Doacao() {
               <PosPagamentoCampanha
                 campanhaAtual="scarlett"
                 moeda={cartao.moeda}
-                lang={en ? "en" : "pt-PT"}
-                pais={localizacaoCheckout(cartao.moeda).pais}
+                lang={lang}
+                pais={pais}
                 valorPagoCentavos={cartao.totalCentavos}
                 campanhaLabel={t("a Scarlett", "Scarlett")}
-                linkWhatsApp={en ? LINK_WHATSAPP_EN : LINK_WHATSAPP}
+                linkWhatsApp={lang === "es" ? `https://wa.me/?text=${encodeURIComponent(`Conoce la historia de Scarlett y ayuda si puedes: ${LINK_DOACAO}`)}` : en ? LINK_WHATSAPP_EN : LINK_WHATSAPP}
                 onVoltar={() => {
                   setDoacaoConcluida(false);
                   setCartao(null);
@@ -640,8 +622,8 @@ function Doacao() {
                   publishableKey={cartao.publishableKey}
                   pedidoId={cartao.pedidoId}
                   totalCentavos={cartao.totalCentavos}
-                  lang={localizacaoCheckout(moeda).idioma}
-                  pais={localizacaoCheckout(moeda).pais}
+                  lang={lang}
+                  pais={pais}
                   variant="cause"
                   somenteLink
                   permitirPix={moeda === "BRL" && !mensal}
@@ -719,7 +701,7 @@ function Doacao() {
                         autoFocus
                         value={outro}
                         onChange={(e) => setOutro(e.target.value)}
-                        placeholder={en ? "0.00" : "0,00"}
+                        placeholder={en && lang !== "es" ? "0.00" : "0,00"}
                         aria-label={t(`Valor personalizado do donativo em ${nomeMoeda[moeda]}`, `Custom donation amount in ${nomeMoeda[moeda]}`)}
                         className={`w-full rounded-xl border border-input bg-card py-3 pr-4 ${moeda === "EUR" ? "pl-8" : moeda === "BRL" ? "pl-12" : "pl-14"}`}
                       />
@@ -775,9 +757,9 @@ function Doacao() {
                   <LockKeyhole className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
                   {moeda === "BRL"
                     ? "Pagamento seguro com Pix, Link ou cartão em reais (1 € = R$ 6,00), sem saíres desta página."
-                    : en
+                    : traduzir(en
                       ? `Secure payment with Link or card in ${nomeMoeda[moeda]}, without leaving this page.`
-                      : "Pagamento seguro com Link ou cartão em euros, sem saíres desta página."}
+                      : "Pagamento seguro com Link ou cartão em euros, sem saíres desta página.")}
                 </p>
               </div>
             )}
@@ -786,7 +768,7 @@ function Doacao() {
               <p className="text-xs font-bold">{t("Não podes doar agora? Partilhar também ajuda.", "Can't donate right now? Sharing helps too.")}</p>
               <div className="mt-3 grid grid-cols-2 gap-2.5">
                 <a
-                  href={en ? LINK_WHATSAPP_EN : LINK_WHATSAPP}
+                  href={lang === "es" ? `https://wa.me/?text=${encodeURIComponent(`Conoce la historia de Scarlett y ayuda si puedes: ${LINK_DOACAO}`)}` : en ? LINK_WHATSAPP_EN : LINK_WHATSAPP}
                   target="_blank"
                   rel="noreferrer"
                   className="inline-flex items-center justify-center gap-2 rounded-full border border-input px-3 py-2.5 text-xs font-bold transition hover:bg-cause-soft"

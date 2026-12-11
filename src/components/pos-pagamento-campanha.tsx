@@ -1,3 +1,4 @@
+import { useTraducaoCampanha } from "@/hooks/use-idioma-checkout";
 import { useState } from "react";
 import { CartaoForm } from "@/components/cartao-form";
 import { DoacaoAgradecimento } from "@/components/doacao-agradecimento";
@@ -18,8 +19,8 @@ export type PagamentoOferta = {
 type Props = {
   campanhaAtual: CampanhaId;
   moeda: MoedaCampanha;
-  lang: "pt-PT" | "en";
-  pais: "PT" | "BR" | "US" | "CA";
+  lang: "pt-PT" | "en" | "es";
+  pais: "PT" | "BR" | "US" | "CA" | "ES";
   valorPagoCentavos: number;
   /** Quem a pessoa acabou de ajudar, na frase de agradecimento. */
   campanhaLabel: string;
@@ -43,8 +44,7 @@ export function PosPagamentoCampanha({
   onVoltar,
   criarPagamento,
 }: Props) {
-  const en = lang === "en";
-  const t = (pt: string, ingles: string) => (en ? ingles : pt);
+  const { en, t, traduzir } = useTraducaoCampanha(moeda, lang);
   const outras = outrasCriancas(campanhaAtual);
   const [etapa, setEtapa] = useState<Etapa>("bump");
   const [ajudadas, setAjudadas] = useState<CampanhaId[]>([]);
@@ -110,7 +110,7 @@ export function PosPagamentoCampanha({
         </p>
         <div className="mt-4">
           <CartaoForm
-            lang={lang === "en" ? "en" : "pt-PT"}
+            lang={lang}
             pais={pais}
             clientSecret={oferta.clientSecret}
             publishableKey={oferta.publishableKey}

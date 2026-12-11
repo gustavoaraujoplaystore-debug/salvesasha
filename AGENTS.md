@@ -13,7 +13,7 @@
 - Reuse the original order and Stripe PaymentIntent for retries; only off-session-authorized cards may be charged directly, while all other customers use expiring signed links, preventing duplicate or unauthorized charges.
 
 ## Campaign totals
-- Keep Shamila's optional fee and total calculation in the tested currency utilities, shared by custom amounts and preset checkout actions, to prevent display/charge mismatches.
+- Keep campaign percentage fees and total calculation in the tested currency utilities, shared by custom amounts and preset checkout actions, to prevent display/charge mismatches.
 
 ## Campaign entry
 - Reuse the homepage through the shared invisible entry wrapper for campaign and payment pages; never paint or announce it, preserving each URL and preventing a visible homepage flash.
@@ -22,6 +22,7 @@
 - Keep the nutrition homepage separate from the devotional page at `/deus`; devotional navigation points to `/deus` so existing product payments and access remain unchanged.
 
 ## Checkout localization
+- Resolve visitor country separately from payment currency and share render-time translations across campaign and offer screens, so euro payments can preselect Spain without changing Portugal.
 - Keep country and Stripe language separate: Canadian English must preselect Canada, Brazilian Portuguese Brazil; translate product checkout presentation without changing its BRL pricing.
 
 ## Campaign upsell triggers

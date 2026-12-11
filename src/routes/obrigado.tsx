@@ -1,3 +1,4 @@
+import { useTraducaoCampanha } from "@/hooks/use-idioma-checkout";
 import { createFileRoute, Link, useSearch } from "@tanstack/react-router";
 import { z } from "zod";
 import { dispararPurchase } from "@/lib/purchase-track";
@@ -18,6 +19,8 @@ export const Route = createFileRoute("/obrigado")({
       { property: "og:title", content: "Confirmação do pedido" },
       { property: "og:description", content: "Acompanhe a confirmação do seu pedido." },
       { name: "robots", content: "noindex" },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   validateSearch: z.object({ pedido: z.string().optional(), concluido: z.string().optional() }),
@@ -34,19 +37,18 @@ type ResultadoPedido = {
 
 function RetornoDoacao({ resultado, status, onVerificar }: { resultado: ResultadoPedido; status: StatusPedido; onVerificar: () => void }) {
   const moeda = resultado.moeda ?? "EUR";
-  const en = idiomaDaMoeda(moeda) === "en";
+  const { en, lang, t, traduzir } = useTraducaoCampanha(moeda);
   const betty = resultado.campanha === "betty" || resultado.campanha === "doacao-betty";
   const shamila = resultado.campanha === "shamila" || resultado.campanha === "doacao-shamila";
   const nome = shamila ? "Shamila" : betty ? "Betty" : "Scarlett";
   const rota = shamila ? "/donate3" : betty ? "/donate2" : "/donate";
   const link = `https://www.21diascomdeus.life${rota}`;
-  const t = (pt: string, ingles: string) => (en ? ingles : pt);
 
   useEffect(() => {
     const idiomaAnterior = document.documentElement.lang;
-    const titulo = en ? "Donation confirmation — 21 Dias com Deus" : "Confirmação do donativo — 21 Dias com Deus";
-    const descricao = en ? "Check your donation confirmation and return to the campaign." : "Consulta a confirmação do donativo e volta à campanha.";
-    document.documentElement.lang = en ? "en" : "pt-PT";
+    const titulo = traduzir(en ? "Donation confirmation — 21 Dias com Deus" : "Confirmação do donativo — 21 Dias com Deus");
+    const descricao = traduzir(en ? "Check your donation confirmation and return to the campaign." : "Consulta a confirmação do donativo e volta à campanha.");
+    document.documentElement.lang = lang;
     document.title = titulo;
     document.querySelector('meta[name="description"]')?.setAttribute("content", descricao);
     document.querySelector('meta[property="og:title"]')?.setAttribute("content", titulo);
@@ -54,17 +56,17 @@ function RetornoDoacao({ resultado, status, onVerificar }: { resultado: Resultad
     return () => {
       document.documentElement.lang = idiomaAnterior;
     };
-  }, [en]);
+  }, [en, lang]);
 
   return (
     <div className="donation-page min-h-screen bg-card">
       <main className="mx-auto max-w-md px-4 py-10">
         {status === "pago" ? (
           <DoacaoAgradecimento
-            lang={en ? "en" : "pt-PT"}
+            lang={lang}
             campanha={betty ? t("a Betty e à sua família", "Betty and her family") : t("a Scarlett", "Scarlett")}
             valorFormatado={formatarCentavosCampanha(resultado.total ?? 0, moeda)}
-            linkWhatsApp={`https://wa.me/?text=${encodeURIComponent(en ? `See ${nome}'s story and help if you can: ${link}` : `Vê a história da ${nome} e ajuda se puderes: ${link}`)}`}
+            linkWhatsApp={`https://wa.me/?text=${encodeURIComponent(traduzir(en ? `See ${nome}'s story and help if you can: ${link}` : `Vê a história da ${nome} e ajuda se puderes: ${link}`))}`}
             onVoltar={() => window.location.assign(rota)}
           />
         ) : (

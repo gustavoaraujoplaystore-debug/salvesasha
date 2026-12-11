@@ -141,7 +141,7 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const pathname = useLocation({ select: location => location.pathname });
   const pagina = <Outlet />;
-  const experiencia = ["/checkout", "/upsell-1", "/upsell-2"].includes(pathname)
+  const experiencia = ["/checkout", "/upsell-1", "/upsell-2", "/donate", "/donate2", "/donate3", "/retentar", "/obrigado"].includes(pathname)
     ? <IdiomaCheckoutProvider>{pagina}</IdiomaCheckoutProvider> : pagina;
   const { queryClient, supabase } = Route.useRouteContext();
   const garantir = useServerFn(garantirAcessosAposCadastro);

@@ -1,3 +1,4 @@
+import { useTraducaoCampanha } from "@/hooks/use-idioma-checkout";
 import { useState } from "react";
 import { ArrowUpRight, Heart } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -29,8 +30,7 @@ function eurMeta(v: number, en: boolean) {
 
 /** Upsell: a história da criança que a pessoa ainda não ajudou. */
 export function UpsellOutraCrianca({ crianca, alternativa, moeda, onEscolher, onRecusar, ocupado = false, jaAjudou = true }: Props) {
-  const en = moeda === "USD" || moeda === "CAD";
-  const t = (pt: string, ingles: string) => (en ? ingles : pt);
+  const { en, t, traduzir } = useTraducaoCampanha(moeda);
   const [escolhido, setEscolhido] = useState<number>(valorOferta(VALORES_UPSELL[1]?.valor ?? 25, moeda));
   const percentagem = percentagemMeta(crianca);
   const falta = Math.max(0, crianca.meta - crianca.angariado);

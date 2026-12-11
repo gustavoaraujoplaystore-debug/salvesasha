@@ -1,0 +1,38 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { moedaDoPais, paisDoIdioma, resolverPaisCampanha } from './pais-campanha';
+import { localizacaoCheckout } from './idioma-checkout';
+import { calcularDonativoCampanha, metodosPagamentoCampanha } from './moedas';
+
+test('Espanha é detetada pelo país e cobra em EUR com espanhol e país ES', () => {
+  const pais = resolverPaisCampanha('ES', 'US');
+  assert.equal(pais, 'ES');
+  assert.equal(moedaDoPais(pais), 'EUR');
+  assert.deepEqual(localizacaoCheckout('EUR', pais), { pais: 'ES', idioma: 'es' });
+});
+test('sem país disponível, espanhol usa Espanha sem confundir euros portugueses', () => {
+  assert.equal(paisDoIdioma(['es-ES', 'en-US']), 'ES');
+  assert.equal(resolverPaisCampanha(undefined, paisDoIdioma(['es-ES'])), 'ES');
+  assert.deepEqual(localizacaoCheckout('EUR', 'PT'), { pais: 'PT', idioma: 'pt-PT' });
+});
+test('Espanha mantém mensalidades por cartão e não disponibiliza Pix', () => {
+  assert.deepEqual(metodosPagamentoCampanha(moedaDoPais('ES')), ['card']);
+  assert.deepEqual(metodosPagamentoCampanha(moedaDoPais('ES'), true), ['card']);
+});
+test('Betty acrescenta 8%: 25 euros passam a 27 euros e 50 passam a 54', () => {
+  assert.deepEqual(calcularDonativoCampanha(25, true), { taxaCentavos: 200, totalCentavos: 2700 });
+  assert.deepEqual(calcularDonativoCampanha(50, true), { taxaCentavos: 400, totalCentavos: 5400 });
+});
+test('Betty sem cobertura de taxas mantém exatamente o valor escolhido', () => {
+  assert.deepEqual(calcularDonativoCampanha(50, false), { taxaCentavos: 400, totalCentavos: 5000 });
+});
+test('Betty arredonda a taxa de 8% a cêntimos também em valores personalizados', () => {
+  assert.deepEqual(calcularDonativoCampanha(12.34, true), { taxaCentavos: 99, totalCentavos: 1333 });
+});
+test('país conhecido prevalece sobre idioma e os outros quatro países mantêm moedas', () => {
+  assert.equal(resolverPaisCampanha('BR', 'ES'), 'BR');
+  assert.equal(moedaDoPais('BR'), 'BRL');
+  assert.equal(moedaDoPais('US'), 'USD');
+  assert.equal(moedaDoPais('CA'), 'CAD');
+  assert.equal(moedaDoPais('PT'), 'EUR');
+});

@@ -7,6 +7,10 @@ test("o primeiro donativo sugerido da Betty é 25 euros, sem valores repetidos",
   assert.equal(new Set(VALORES_SUGERIDOS_BETTY).size, VALORES_SUGERIDOS_BETTY.length);
 });
 
+test("a Betty mantém quatro sugestões de donativo", () => {
+  assert.deepEqual(VALORES_SUGERIDOS_BETTY, [25, 30, 50, 100]);
+});
+
 test("Shamila adiciona automaticamente 8% ao valor escolhido na moeda local", () => {
   assert.deepEqual(calcularDonativoShamila(30, true), { taxaCentavos: 240, totalCentavos: 3240 });
   assert.deepEqual(calcularDonativoShamila(50, true), { taxaCentavos: 400, totalCentavos: 5400 });

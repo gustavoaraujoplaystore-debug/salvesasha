@@ -2,7 +2,7 @@
 export const EUR_PARA_BRL = 6;
 
 /** Sugestões da Betty, sem repetir o primeiro valor. */
-export const VALORES_SUGERIDOS_BETTY = [25, 50, 100] as const;
+export const VALORES_SUGERIDOS_BETTY = [25, 30, 50, 100] as const;
 
 /** Converte centavos de euro para centavos de real sem alterar o valor apresentado. */
 export function euroCentavosParaRealCentavos(valorCentavos: number) {

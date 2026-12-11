@@ -78,3 +78,4 @@
 - [x] Aplicar taxa opcional de 8% na Betty, com o mesmo cálculo da Shamila.
 - [x] Incluir Espanha em EUR e espanhol nas campanhas, pagamentos e ofertas, e verificar os outros países.
 - [x] Adicionar francês (França, EUR) às três campanhas, checkout e ofertas, com a mesma sistematização dos outros países.
+- [x] Adicionar alemão (Alemanha, EUR) e italiano (Itália, EUR) às três campanhas, checkout e ofertas, com a mesma sistematização dos outros países.

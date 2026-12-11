@@ -1,3 +1,4 @@
+import type { IdiomaCampanha, PaisCampanha } from "@/lib/pais-campanha";
 import { useTraducaoCampanha } from "@/hooks/use-idioma-checkout";
 import { useState } from "react";
 import { CartaoForm } from "@/components/cartao-form";
@@ -19,8 +20,8 @@ export type PagamentoOferta = {
 type Props = {
   campanhaAtual: CampanhaId;
   moeda: MoedaCampanha;
-  lang: "pt-PT" | "en" | "es" | "fr";
-  pais: "PT" | "BR" | "US" | "CA" | "ES" | "FR";
+  lang: IdiomaCampanha;
+  pais: PaisCampanha;
   valorPagoCentavos: number;
   /** Quem a pessoa acabou de ajudar, na frase de agradecimento. */
   campanhaLabel: string;

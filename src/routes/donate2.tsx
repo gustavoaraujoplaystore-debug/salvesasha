@@ -1,3 +1,4 @@
+import { LOCALE_DO_IDIOMA, idiomaTraduzido } from "@/lib/pais-campanha";
 import { useTraducaoCampanha } from "@/hooks/use-idioma-checkout";
 import { UpsellEntradaCampanha } from "@/components/upsell-entrada-campanha";
 import { deveMostrarUpsellNoRegresso, podeMostrarUpsell, TEMPO_UPSELL_INATIVIDADE_MS } from "@/lib/gatilhos-upsell";
@@ -104,7 +105,7 @@ function Campanha() {
   const [moeda, setMoeda] = useState<MoedaCampanha>("EUR");
   const [moedaPronta, setMoedaPronta] = useState(false);
   const { en, t, traduzir, lang, pais, pronto, moedaContexto } = useTraducaoCampanha(moeda);
-  const meta = (v: number) => lang === "es" || lang === "fr" ? Math.round(v).toLocaleString(lang === "fr" ? "fr-FR" : "es-ES", { style: "currency", currency: "EUR", maximumFractionDigits: 0 }) : en ? `€${Math.round(v).toLocaleString("en-US")}` : eurMeta(v);
+  const meta = (v: number) => idiomaTraduzido(lang) ? Math.round(v).toLocaleString(LOCALE_DO_IDIOMA[lang], { style: "currency", currency: "EUR", maximumFractionDigits: 0 }) : en ? `€${Math.round(v).toLocaleString("en-US")}` : eurMeta(v);
   const nomeMoeda = { BRL: t("reais", "Brazilian reais"), EUR: t("euros", "euros"), USD: t("dólares americanos", "US dollars"), CAD: t("dólares canadianos", "Canadian dollars") } as const;
   const simboloMoeda = { BRL: "R$", EUR: "€", USD: "US$", CAD: "CA$" } as const;
   const [doacaoConcluida, setDoacaoConcluida] = useState(false);
@@ -571,7 +572,7 @@ function Campanha() {
                 pais={pais}
                 valorPagoCentavos={cartao.totalCentavos}
                 campanhaLabel={t("a Betty e à sua família", "Betty and her family")}
-                linkWhatsApp={lang === "es" || lang === "fr" ? `https://wa.me/?text=${encodeURIComponent(traduzir(`See Betty's story and help if you can: ${LINK_DOACAO}`))}` : en ? LINK_WHATSAPP_EN : LINK_WHATSAPP}
+                linkWhatsApp={idiomaTraduzido(lang) ? `https://wa.me/?text=${encodeURIComponent(traduzir(`See Betty's story and help if you can: ${LINK_DOACAO}`))}` : en ? LINK_WHATSAPP_EN : LINK_WHATSAPP}
                 onVoltar={() => {
                   setDoacaoConcluida(false);
                   setCartao(null);
@@ -743,7 +744,7 @@ function Campanha() {
               <p className="text-xs font-bold">{t("Não podes doar agora? Partilhar também ajuda.", "Can't donate right now? Sharing helps too.")}</p>
               <div className="mt-3 grid grid-cols-2 gap-2.5">
                 <a
-                  href={lang === "es" || lang === "fr" ? `https://wa.me/?text=${encodeURIComponent(traduzir(`See Betty's story and help if you can: ${LINK_DOACAO}`))}` : en ? LINK_WHATSAPP_EN : LINK_WHATSAPP}
+                  href={idiomaTraduzido(lang) ? `https://wa.me/?text=${encodeURIComponent(traduzir(`See Betty's story and help if you can: ${LINK_DOACAO}`))}` : en ? LINK_WHATSAPP_EN : LINK_WHATSAPP}
                   target="_blank"
                   rel="noreferrer"
                   className="inline-flex items-center justify-center gap-2 rounded-full border border-input px-3 py-2.5 text-xs font-bold transition hover:bg-cause-soft"

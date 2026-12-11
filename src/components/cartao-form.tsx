@@ -1,3 +1,4 @@
+import { idiomaTraduzido, type IdiomaCampanha, type PaisCampanha } from "@/lib/pais-campanha";
 import { traduzirCampanha, usaTextoIngles } from "@/lib/traducao-campanhas";
 import { useEffect, useMemo, useState } from "react";
 import { loadStripe } from "@stripe/stripe-js";
@@ -20,8 +21,8 @@ type Props = {
   pedidoId: string;
   totalCentavos: number;
   email?: string;
-  pais?: "PT" | "BR" | "US" | "CA" | "ES" | "FR";
-  lang?: "pt" | "pt-PT" | "en" | "es" | "fr";
+  pais?: PaisCampanha;
+  lang?: "pt" | IdiomaCampanha;
   valorFormatado?: string;
   variant?: "default" | "cause";
   pagamentoRapidoDestacado?: boolean;
@@ -35,7 +36,7 @@ type Props = {
 export function CartaoForm(props: Props) {
   const stripePromise = useMemo(
     () => loadStripe(props.publishableKey, {
-      locale: props.lang === "es" ? "es" : props.lang === "fr" ? "fr" : props.lang === "en" ? "en" : props.lang === "pt-PT" ? "pt" : "pt-BR",
+      locale: idiomaTraduzido(props.lang) ? props.lang : props.lang === "en" ? "en" : props.lang === "pt-PT" ? "pt" : "pt-BR",
     }),
     [props.publishableKey, props.lang],
   );
@@ -298,7 +299,7 @@ function FormularioInterno({ totalCentavos, email, pedidoId, onPago, onVoltar, l
           defaultValues: {
             billingDetails: {
               ...(email ? { email } : {}),
-              address: { country: pais ?? (lang === "es" ? "ES" : lang === "fr" ? "FR" : en ? "US" : ptPT ? "PT" : "BR") },
+              address: { country: pais ?? (lang === "es" ? "ES" : lang === "fr" ? "FR" : lang === "de" ? "DE" : lang === "it" ? "IT" : en ? "US" : ptPT ? "PT" : "BR") },
             },
           },
         }}

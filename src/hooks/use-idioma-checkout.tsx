@@ -4,7 +4,7 @@ import { detectarMoedaCampanha } from '@/lib/pagamentos.functions';
 import { localizacaoCheckout } from '@/lib/idioma-checkout';
 import type { MoedaCampanha } from '@/lib/moedas';
 import { textosCheckout, textosCheckoutPortugal } from '@/lib/textos-checkout';
-import { paisDoIdioma, moedaDoPais, type PaisCampanha, type IdiomaCampanha } from '@/lib/pais-campanha';
+import { idiomaTraduzido, paisDoIdioma, moedaDoPais, type PaisCampanha, type IdiomaCampanha } from '@/lib/pais-campanha';
 import { traduzirCampanha, usaTextoIngles } from '@/lib/traducao-campanhas';
 
 const Contexto = createContext<{ moeda: MoedaCampanha; pais: PaisCampanha; pronto: boolean }>({ moeda: 'BRL', pais: 'BR', pronto: false });
@@ -34,7 +34,7 @@ export function useIdiomaCheckout() {
   const { moeda, pais: paisDetetado, pronto } = useContext(Contexto);
   const { idioma, pais } = localizacaoCheckout(moeda, paisDetetado);
   const en = idioma === 'en';
-  return { moeda, pronto, lang: idioma, pais, en, t: (texto: string) => idioma === 'es' || idioma === 'fr' ? traduzirCampanha(idioma, textosCheckout[texto] ?? texto) : en ? textosCheckout[texto] ?? texto : moeda === 'EUR' ? textosCheckoutPortugal[texto] ?? texto : texto };
+  return { moeda, pronto, lang: idioma, pais, en, t: (texto: string) => idiomaTraduzido(idioma) ? traduzirCampanha(idioma, textosCheckout[texto] ?? texto) : en ? textosCheckout[texto] ?? texto : moeda === 'EUR' ? textosCheckoutPortugal[texto] ?? texto : texto };
 }
 
 export function useTraducaoCampanha(moeda: MoedaCampanha, idioma?: IdiomaCampanha) {

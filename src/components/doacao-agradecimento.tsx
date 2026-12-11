@@ -1,3 +1,4 @@
+import type { IdiomaCampanha } from "@/lib/pais-campanha";
 import { traduzirCampanha, usaTextoIngles } from "@/lib/traducao-campanhas";
 import { Check, Heart, MessageCircle, Pill } from "lucide-react";
 
@@ -10,7 +11,7 @@ export function DoacaoAgradecimento({
   onExtra,
   lang = "pt-PT",
 }: {
-  lang?: "pt-PT" | "en" | "es" | "fr";
+  lang?: IdiomaCampanha;
   valorExtraFormatado?: string | undefined;
   onExtra?: () => void;
   campanha: string;

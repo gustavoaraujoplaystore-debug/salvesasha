@@ -52,3 +52,19 @@ test('França mantém mensalidades por cartão e não disponibiliza Pix', () => 
   assert.deepEqual(metodosPagamentoCampanha(moedaDoPais('FR')), ['card']);
   assert.deepEqual(metodosPagamentoCampanha(moedaDoPais('FR'), true), ['card']);
 });
+test('Alemanha e Itália são detetadas pelo país e cobram em EUR no seu idioma e país', () => {
+  for (const [codigo, idioma] of [['DE', 'de'], ['IT', 'it']] as const) {
+    const pais = resolverPaisCampanha(codigo, 'US');
+    assert.equal(pais, codigo);
+    assert.equal(moedaDoPais(pais), 'EUR');
+    assert.deepEqual(localizacaoCheckout('EUR', pais), { pais: codigo, idioma });
+    assert.deepEqual(metodosPagamentoCampanha(moedaDoPais(pais)), ['card']);
+  }
+});
+test('sem país disponível, alemão usa Alemanha e italiano usa Itália, sem mudar Portugal', () => {
+  assert.equal(paisDoIdioma(['de-AT', 'en-US']), 'DE');
+  assert.equal(paisDoIdioma(['it-IT']), 'IT');
+  assert.equal(resolverPaisCampanha('AT', paisDoIdioma(['de-AT'])), 'DE');
+  assert.deepEqual(localizacaoCheckout('EUR', 'PT'), { pais: 'PT', idioma: 'pt-PT' });
+  assert.deepEqual(localizacaoCheckout('USD', 'DE'), { pais: 'US', idioma: 'en' });
+});

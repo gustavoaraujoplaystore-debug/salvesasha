@@ -6,7 +6,7 @@ import type Stripe from "stripe";
 import { CATALOGO, liberadosPor, precoCentavos, type ProdutoId } from "@/content/produtos";
 import { MOEDAS_CAMPANHA, eMoedaCampanha, metodosPagamentoCampanha, type MoedaCampanha } from "@/lib/moedas";
 
-import { resolverPaisCampanha, moedaDoPais, type PaisCampanha } from "@/lib/pais-campanha";
+import { PAISES_CAMPANHA, resolverPaisCampanha, moedaDoPais, type PaisCampanha } from "@/lib/pais-campanha";
 
 const PRECO_BASE = 1990; // centavos
 const PRECO_UPSELL_1 = 1490;
@@ -716,14 +716,14 @@ const doacaoInput = z.object({
 function resolverMoedaCampanha(fallback: MoedaCampanha): MoedaCampanha {
   const pais = getRequestHeader("cf-ipcountry")?.toUpperCase();
   if (pais === "BR") return "BRL";
-  if (pais === "PT" || pais === "ES" || pais === "FR") return "EUR";
+  if (pais === "PT" || pais === "ES" || pais === "FR" || pais === "DE" || pais === "IT") return "EUR";
   if (pais === "US") return "USD";
   if (pais === "CA") return "CAD";
   return fallback;
 }
 
 export const detectarMoedaCampanha = createServerFn({ method: "GET" })
-  .inputValidator((input) => z.object({ fallback: z.enum(MOEDAS_CAMPANHA).default("EUR"), paisFallback: z.enum(["PT", "BR", "US", "CA", "ES", "FR"]).optional() }).parse(input))
+  .inputValidator((input) => z.object({ fallback: z.enum(MOEDAS_CAMPANHA).default("EUR"), paisFallback: z.enum(PAISES_CAMPANHA).optional() }).parse(input))
   .handler(async ({ data }) => {
     const paisPorMoeda: Record<MoedaCampanha, PaisCampanha> = { EUR: "PT", BRL: "BR", USD: "US", CAD: "CA" };
     const pais = resolverPaisCampanha(getRequestHeader("cf-ipcountry"), data.paisFallback ?? paisPorMoeda[data.fallback]);

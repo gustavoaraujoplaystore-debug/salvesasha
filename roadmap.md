@@ -82,4 +82,5 @@
 - [x] Adicionar alemão (Alemanha, EUR) e italiano (Itália, EUR) às três campanhas, checkout e ofertas, com a mesma sistematização dos outros países.
 
 - [x] Criar o PDF do ebook «21 Dias com Deus», guardá-lo em privado e registar cada doador (uma vez por email) com a data de envio dois dias após o pagamento, visível em `/admin/ebooks`.
-- [ ] Enviar o email com o ebook na data registada; aguardando o domínio de email do projeto ser configurado. Depois: preparar o email, anexar o PDF e marcar cada registo como enviado.
+- [x] Enviar o email com o ebook em anexo na data registada (verificação de hora a hora) e marcar cada registo com o resultado real.
+- [ ] Confirmar um envio real do ebook; aguardando a verificação do domínio de email e a publicação do site.

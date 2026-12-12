@@ -2,6 +2,9 @@
 
 export const DIAS_ATE_ENVIO_EBOOK = 2;
 
+/** Depois destas tentativas falhadas, o registo fica como «falhou». */
+export const MAX_TENTATIVAS_EBOOK = 5;
+
 export const FICHEIRO_EBOOK = { bucket: "ebooks", caminho: "21-dias-com-deus.pdf" } as const;
 
 /** Só os donativos das campanhas dão direito ao ebook; compras de produtos não. */

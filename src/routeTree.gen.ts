@@ -36,8 +36,10 @@ import { Route as AuthenticatedAppIndexRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedAppCaixinhaRouteImport } from './routes/_authenticated/app.caixinha'
 import { Route as AuthenticatedAppDiarioRouteImport } from './routes/_authenticated/app.diario'
 import { Route as AuthenticatedAppProdutoDiaRouteImport } from './routes/_authenticated/app.$produto.$dia'
+import { Route as ApiPublicJobsEnviarEbooksRouteImport } from './routes/api/public/jobs/enviar-ebooks'
 import { Route as ApiPublicWebhooksMercadopagoRouteImport } from './routes/api/public/webhooks/mercadopago'
 import { Route as ApiPublicWebhooksStripeRouteImport } from './routes/api/public/webhooks/stripe'
+import { Route as LovableEmailTransactionalPreviewRouteImport } from './routes/lovable/email/transactional/preview'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -177,6 +179,12 @@ const AuthenticatedAppProdutoDiaRoute =
     path: '/$produto/$dia',
     getParentRoute: () => AuthenticatedAppRoute,
   } as any)
+const ApiPublicJobsEnviarEbooksRoute =
+  ApiPublicJobsEnviarEbooksRouteImport.update({
+    id: '/api/public/jobs/enviar-ebooks',
+    path: '/api/public/jobs/enviar-ebooks',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicWebhooksMercadopagoRoute =
   ApiPublicWebhooksMercadopagoRouteImport.update({
     id: '/api/public/webhooks/mercadopago',
@@ -188,6 +196,12 @@ const ApiPublicWebhooksStripeRoute = ApiPublicWebhooksStripeRouteImport.update({
   path: '/api/public/webhooks/stripe',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LovableEmailTransactionalPreviewRoute =
+  LovableEmailTransactionalPreviewRouteImport.update({
+    id: '/lovable/email/transactional/preview',
+    path: '/lovable/email/transactional/preview',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -216,8 +230,10 @@ export interface FileRoutesByFullPath {
   '/app/diario': typeof AuthenticatedAppDiarioRoute
   '/app/': typeof AuthenticatedAppIndexRoute
   '/app/$produto/$dia': typeof AuthenticatedAppProdutoDiaRoute
+  '/api/public/jobs/enviar-ebooks': typeof ApiPublicJobsEnviarEbooksRoute
   '/api/public/webhooks/mercadopago': typeof ApiPublicWebhooksMercadopagoRoute
   '/api/public/webhooks/stripe': typeof ApiPublicWebhooksStripeRoute
+  '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -245,8 +261,10 @@ export interface FileRoutesByTo {
   '/app/diario': typeof AuthenticatedAppDiarioRoute
   '/app': typeof AuthenticatedAppIndexRoute
   '/app/$produto/$dia': typeof AuthenticatedAppProdutoDiaRoute
+  '/api/public/jobs/enviar-ebooks': typeof ApiPublicJobsEnviarEbooksRoute
   '/api/public/webhooks/mercadopago': typeof ApiPublicWebhooksMercadopagoRoute
   '/api/public/webhooks/stripe': typeof ApiPublicWebhooksStripeRoute
+  '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -277,8 +295,10 @@ export interface FileRoutesById {
   '/_authenticated/app/diario': typeof AuthenticatedAppDiarioRoute
   '/_authenticated/app/': typeof AuthenticatedAppIndexRoute
   '/_authenticated/app/$produto/$dia': typeof AuthenticatedAppProdutoDiaRoute
+  '/api/public/jobs/enviar-ebooks': typeof ApiPublicJobsEnviarEbooksRoute
   '/api/public/webhooks/mercadopago': typeof ApiPublicWebhooksMercadopagoRoute
   '/api/public/webhooks/stripe': typeof ApiPublicWebhooksStripeRoute
+  '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -309,8 +329,10 @@ export interface FileRouteTypes {
     | '/app/diario'
     | '/app/'
     | '/app/$produto/$dia'
+    | '/api/public/jobs/enviar-ebooks'
     | '/api/public/webhooks/mercadopago'
     | '/api/public/webhooks/stripe'
+    | '/lovable/email/transactional/preview'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -338,8 +360,10 @@ export interface FileRouteTypes {
     | '/app/diario'
     | '/app'
     | '/app/$produto/$dia'
+    | '/api/public/jobs/enviar-ebooks'
     | '/api/public/webhooks/mercadopago'
     | '/api/public/webhooks/stripe'
+    | '/lovable/email/transactional/preview'
   id:
     | '__root__'
     | '/'
@@ -369,8 +393,10 @@ export interface FileRouteTypes {
     | '/_authenticated/app/diario'
     | '/_authenticated/app/'
     | '/_authenticated/app/$produto/$dia'
+    | '/api/public/jobs/enviar-ebooks'
     | '/api/public/webhooks/mercadopago'
     | '/api/public/webhooks/stripe'
+    | '/lovable/email/transactional/preview'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -394,8 +420,10 @@ export interface RootRouteChildren {
   TransparenciaRoute: typeof TransparenciaRoute
   Upsell1Route: typeof Upsell1Route
   Upsell2Route: typeof Upsell2Route
+  ApiPublicJobsEnviarEbooksRoute: typeof ApiPublicJobsEnviarEbooksRoute
   ApiPublicWebhooksMercadopagoRoute: typeof ApiPublicWebhooksMercadopagoRoute
   ApiPublicWebhooksStripeRoute: typeof ApiPublicWebhooksStripeRoute
+  LovableEmailTransactionalPreviewRoute: typeof LovableEmailTransactionalPreviewRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -589,6 +617,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppProdutoDiaRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
+    '/api/public/jobs/enviar-ebooks': {
+      id: '/api/public/jobs/enviar-ebooks'
+      path: '/api/public/jobs/enviar-ebooks'
+      fullPath: '/api/public/jobs/enviar-ebooks'
+      preLoaderRoute: typeof ApiPublicJobsEnviarEbooksRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/webhooks/mercadopago': {
       id: '/api/public/webhooks/mercadopago'
       path: '/api/public/webhooks/mercadopago'
@@ -601,6 +636,13 @@ declare module '@tanstack/react-router' {
       path: '/api/public/webhooks/stripe'
       fullPath: '/api/public/webhooks/stripe'
       preLoaderRoute: typeof ApiPublicWebhooksStripeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/lovable/email/transactional/preview': {
+      id: '/lovable/email/transactional/preview'
+      path: '/lovable/email/transactional/preview'
+      fullPath: '/lovable/email/transactional/preview'
+      preLoaderRoute: typeof LovableEmailTransactionalPreviewRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -659,8 +701,10 @@ const rootRouteChildren: RootRouteChildren = {
   TransparenciaRoute: TransparenciaRoute,
   Upsell1Route: Upsell1Route,
   Upsell2Route: Upsell2Route,
+  ApiPublicJobsEnviarEbooksRoute: ApiPublicJobsEnviarEbooksRoute,
   ApiPublicWebhooksMercadopagoRoute: ApiPublicWebhooksMercadopagoRoute,
   ApiPublicWebhooksStripeRoute: ApiPublicWebhooksStripeRoute,
+  LovableEmailTransactionalPreviewRoute: LovableEmailTransactionalPreviewRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

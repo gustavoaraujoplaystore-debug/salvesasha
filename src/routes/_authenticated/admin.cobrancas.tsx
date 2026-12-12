@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 import { Check, Copy, RefreshCw, RotateCcw, ShieldCheck } from "lucide-react";
 import { formatarCentavosCampanha } from "@/lib/moedas";
@@ -115,6 +115,9 @@ function AdminCobrancas() {
           <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
             Consulta pagamentos recusados ou não concluídos. A mesma cobrança é reutilizada para evitar duplicação.
           </p>
+          <Link to="/admin/ebooks" className="mt-3 inline-block text-sm font-semibold text-primary underline">
+            Ver envios do ebook
+          </Link>
         </div>
         <button
           type="button"

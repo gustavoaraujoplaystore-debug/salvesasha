@@ -231,6 +231,11 @@ export async function rastrearPedidoCriado(pedidoId: string) {
 export async function rastrearVendaAprovada(pedidoId: string) {
   await (await import("./notificacoes.server")).notificarTransacao(pedidoId, "aprovada");
   try {
+    await (await import("./envio-ebook.server")).registarEnvioEbook(pedidoId);
+  } catch (e) {
+    console.error("registarEnvioEbook:", e);
+  }
+  try {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data } = await supabaseAdmin.from("pedidos").select(COLUNAS).eq("id", pedidoId).maybeSingle();
     if (!data) return;

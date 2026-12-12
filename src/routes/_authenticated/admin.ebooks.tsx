@@ -1,0 +1,120 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useCallback, useEffect, useState } from "react";
+import { BookOpen, RefreshCw } from "lucide-react";
+import { estadoEnvioEbook, type EstadoEnvioEbook } from "@/lib/envio-ebook";
+import { listarEnviosEbook } from "@/lib/envio-ebook.functions";
+
+const titulo = "Envios do ebook — 21 Dias com Deus";
+
+export const Route = createFileRoute("/_authenticated/admin/ebooks")({
+  head: () => ({
+    meta: [
+      { title: titulo },
+      { name: "description", content: "Registo dos envios do ebook 21 Dias com Deus aos doadores." },
+      { property: "og:title", content: titulo },
+      { property: "og:description", content: "Registo dos envios do ebook aos doadores." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+      { name: "robots", content: "noindex,nofollow" },
+    ],
+  }),
+  component: AdminEbooks,
+});
+
+type Envio = Awaited<ReturnType<typeof listarEnviosEbook>>[number];
+
+const ROTULOS: Record<EstadoEnvioEbook, { texto: string; classe: string }> = {
+  agendado: { texto: "Agendado", classe: "bg-muted text-muted-foreground" },
+  a_enviar: { texto: "A aguardar envio", classe: "bg-accent text-accent-foreground" },
+  enviado: { texto: "Enviado", classe: "bg-primary text-primary-foreground" },
+  falhou: { texto: "Falhou", classe: "bg-destructive/10 text-destructive" },
+  bloqueado: { texto: "Não aceita emails", classe: "bg-destructive/10 text-destructive" },
+};
+
+const data = (iso: string) => new Date(iso).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
+
+function AdminEbooks() {
+  const [envios, setEnvios] = useState<Envio[]>([]);
+  const [carregando, setCarregando] = useState(true);
+  const [erro, setErro] = useState<string | null>(null);
+
+  const carregar = useCallback(async () => {
+    setCarregando(true);
+    setErro(null);
+    try {
+      setEnvios(await listarEnviosEbook());
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : "Não foi possível carregar os envios.");
+    } finally {
+      setCarregando(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void carregar();
+  }, [carregar]);
+
+  const agora = new Date();
+  const linhas = envios.map((e) => ({ ...e, estado: estadoEnvioEbook(e.status, new Date(e.enviarEm), agora) }));
+  const enviados = linhas.filter((e) => e.estado === "enviado").length;
+
+  return (
+    <main className="mx-auto w-full max-w-5xl px-5 py-12">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <p className="mb-2 flex items-center gap-2 text-sm font-semibold text-primary">
+            <BookOpen className="size-4" /> Área administrativa
+          </p>
+          <h1 className="text-3xl">Envios do ebook</h1>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
+            Cada doador recebe o ebook «21 Dias com Deus» uma única vez, dois dias depois do pagamento confirmado.
+          </p>
+          <Link to="/admin/cobrancas" className="mt-3 inline-block text-sm font-semibold text-primary underline">
+            Ver cobranças
+          </Link>
+        </div>
+        <button
+          type="button"
+          onClick={() => void carregar()}
+          disabled={carregando}
+          className="inline-flex items-center gap-2 rounded-full border border-border px-4 py-2 text-sm font-semibold disabled:opacity-60"
+        >
+          <RefreshCw className={`size-4 ${carregando ? "animate-spin" : ""}`} /> Atualizar
+        </button>
+      </div>
+
+      {erro ? <p role="alert" className="mt-6 rounded-xl bg-destructive/10 p-4 text-sm text-destructive">{erro}</p> : null}
+
+      {!carregando && !erro ? (
+        <p className="mt-6 text-sm text-muted-foreground">
+          {linhas.length} registados · {enviados} enviados
+        </p>
+      ) : null}
+
+      {!carregando && linhas.length === 0 && !erro ? (
+        <div className="card-soft mt-4 p-8 text-center">
+          <h2 className="text-xl">Ainda não há envios registados</h2>
+          <p className="mt-2 text-sm text-muted-foreground">Cada novo donativo confirmado aparece aqui.</p>
+        </div>
+      ) : null}
+
+      <div className="mt-4 space-y-3">
+        {linhas.map((e) => (
+          <article key={e.id} className="card-soft grid grid-cols-[minmax(0,1fr)_auto] items-start gap-4 p-5">
+            <div className="min-w-0">
+              <h2 className="truncate text-base font-semibold">{e.nome || e.email}</h2>
+              <p className="break-all text-sm text-muted-foreground">{e.email}</p>
+              <p className="mt-2 text-xs text-muted-foreground">
+                Pago em {data(e.pagoEm)} · {e.enviadoEm ? `Enviado em ${data(e.enviadoEm)}` : `Envio previsto para ${data(e.enviarEm)}`}
+              </p>
+              {e.erro ? <p className="mt-1 text-xs text-destructive">{e.erro}</p> : null}
+            </div>
+            <span className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${ROTULOS[e.estado].classe}`}>
+              {ROTULOS[e.estado].texto}
+            </span>
+          </article>
+        ))}
+      </div>
+    </main>
+  );
+}

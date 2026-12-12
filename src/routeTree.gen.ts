@@ -31,6 +31,7 @@ import { Route as Upsell1RouteImport } from './routes/upsell-1'
 import { Route as Upsell2RouteImport } from './routes/upsell-2'
 import { Route as AuthenticatedAppRouteImport } from './routes/_authenticated/app'
 import { Route as AuthenticatedAdminCobrancasRouteImport } from './routes/_authenticated/admin.cobrancas'
+import { Route as AuthenticatedAdminEbooksRouteImport } from './routes/_authenticated/admin.ebooks'
 import { Route as AuthenticatedAppIndexRouteImport } from './routes/_authenticated/app.index'
 import { Route as AuthenticatedAppCaixinhaRouteImport } from './routes/_authenticated/app.caixinha'
 import { Route as AuthenticatedAppDiarioRouteImport } from './routes/_authenticated/app.diario'
@@ -148,6 +149,12 @@ const AuthenticatedAdminCobrancasRoute =
     path: '/admin/cobrancas',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedAdminEbooksRoute =
+  AuthenticatedAdminEbooksRouteImport.update({
+    id: '/admin/ebooks',
+    path: '/admin/ebooks',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedAppIndexRoute = AuthenticatedAppIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -204,6 +211,7 @@ export interface FileRoutesByFullPath {
   '/upsell-2': typeof Upsell2Route
   '/app': typeof AuthenticatedAppRouteWithChildren
   '/admin/cobrancas': typeof AuthenticatedAdminCobrancasRoute
+  '/admin/ebooks': typeof AuthenticatedAdminEbooksRoute
   '/app/caixinha': typeof AuthenticatedAppCaixinhaRoute
   '/app/diario': typeof AuthenticatedAppDiarioRoute
   '/app/': typeof AuthenticatedAppIndexRoute
@@ -232,6 +240,7 @@ export interface FileRoutesByTo {
   '/upsell-1': typeof Upsell1Route
   '/upsell-2': typeof Upsell2Route
   '/admin/cobrancas': typeof AuthenticatedAdminCobrancasRoute
+  '/admin/ebooks': typeof AuthenticatedAdminEbooksRoute
   '/app/caixinha': typeof AuthenticatedAppCaixinhaRoute
   '/app/diario': typeof AuthenticatedAppDiarioRoute
   '/app': typeof AuthenticatedAppIndexRoute
@@ -263,6 +272,7 @@ export interface FileRoutesById {
   '/upsell-2': typeof Upsell2Route
   '/_authenticated/app': typeof AuthenticatedAppRouteWithChildren
   '/_authenticated/admin/cobrancas': typeof AuthenticatedAdminCobrancasRoute
+  '/_authenticated/admin/ebooks': typeof AuthenticatedAdminEbooksRoute
   '/_authenticated/app/caixinha': typeof AuthenticatedAppCaixinhaRoute
   '/_authenticated/app/diario': typeof AuthenticatedAppDiarioRoute
   '/_authenticated/app/': typeof AuthenticatedAppIndexRoute
@@ -294,6 +304,7 @@ export interface FileRouteTypes {
     | '/upsell-2'
     | '/app'
     | '/admin/cobrancas'
+    | '/admin/ebooks'
     | '/app/caixinha'
     | '/app/diario'
     | '/app/'
@@ -322,6 +333,7 @@ export interface FileRouteTypes {
     | '/upsell-1'
     | '/upsell-2'
     | '/admin/cobrancas'
+    | '/admin/ebooks'
     | '/app/caixinha'
     | '/app/diario'
     | '/app'
@@ -352,6 +364,7 @@ export interface FileRouteTypes {
     | '/upsell-2'
     | '/_authenticated/app'
     | '/_authenticated/admin/cobrancas'
+    | '/_authenticated/admin/ebooks'
     | '/_authenticated/app/caixinha'
     | '/_authenticated/app/diario'
     | '/_authenticated/app/'
@@ -541,6 +554,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminCobrancasRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/admin/ebooks': {
+      id: '/_authenticated/admin/ebooks'
+      path: '/admin/ebooks'
+      fullPath: '/admin/ebooks'
+      preLoaderRoute: typeof AuthenticatedAdminEbooksRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/app/': {
       id: '/_authenticated/app/'
       path: '/'
@@ -606,11 +626,13 @@ const AuthenticatedAppRouteWithChildren =
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAppRoute: typeof AuthenticatedAppRouteWithChildren
   AuthenticatedAdminCobrancasRoute: typeof AuthenticatedAdminCobrancasRoute
+  AuthenticatedAdminEbooksRoute: typeof AuthenticatedAdminEbooksRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAppRoute: AuthenticatedAppRouteWithChildren,
   AuthenticatedAdminCobrancasRoute: AuthenticatedAdminCobrancasRoute,
+  AuthenticatedAdminEbooksRoute: AuthenticatedAdminEbooksRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =

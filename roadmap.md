@@ -80,3 +80,7 @@
 - [x] Incluir Espanha em EUR e espanhol nas campanhas, pagamentos e ofertas, e verificar os outros países.
 - [x] Adicionar francês (França, EUR) às três campanhas, checkout e ofertas, com a mesma sistematização dos outros países.
 - [x] Adicionar alemão (Alemanha, EUR) e italiano (Itália, EUR) às três campanhas, checkout e ofertas, com a mesma sistematização dos outros países.
+
+- [x] Criar o PDF do ebook «21 Dias com Deus», guardá-lo em privado e registar cada doador (uma vez por email) com a data de envio dois dias após o pagamento, visível em `/admin/ebooks`.
+- [ ] Enviar o email com o ebook na data registada; aguardando o domínio de email do projeto ser configurado. Depois: preparar o email, anexar o PDF e marcar cada registo como enviado.
+- [ ] Decidir se os doadores anteriores também recebem o ebook; aguardando resposta.

@@ -22,6 +22,7 @@ export type Database = {
           pedido_id: string | null
           produto: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -39,6 +40,60 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "acessos_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "pedidos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      envios_ebook: {
+        Row: {
+          created_at: string
+          email: string
+          enviado_em: string | null
+          enviar_em: string
+          erro: string | null
+          id: string
+          nome: string | null
+          pago_em: string
+          pedido_id: string
+          status: string
+          tentativas: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          email: string
+          enviado_em?: string | null
+          enviar_em: string
+          erro?: string | null
+          id?: string
+          nome?: string | null
+          pago_em: string
+          pedido_id: string
+          status?: string
+          tentativas?: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          enviado_em?: string | null
+          enviar_em?: string
+          erro?: string | null
+          id?: string
+          nome?: string | null
+          pago_em?: string
+          pedido_id?: string
+          status?: string
+          tentativas?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "envios_ebook_pedido_id_fkey"
             columns: ["pedido_id"]
             isOneToOne: false
             referencedRelation: "pedidos"
@@ -80,6 +135,7 @@ export type Database = {
           utm_term: string | null
           utmify_enviado_em: string | null
         }
+        ComputedFields: never
         Insert: {
           client_ip?: string | null
           client_user_agent?: string | null
@@ -157,6 +213,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           dias?: number[]
@@ -181,6 +238,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]

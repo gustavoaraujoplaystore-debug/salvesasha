@@ -1,0 +1,20 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { dataEnvioEbook, estadoEnvioEbook, recebeEbook } from "./envio-ebook";
+
+test("só os donativos recebem o ebook", () => {
+  assert.equal(recebeEbook("doacao"), true);
+  assert.equal(recebeEbook("21dias"), false);
+  assert.equal(recebeEbook("caixinha"), false);
+});
+
+test("agenda o envio para dois dias depois do pagamento", () => {
+  assert.equal(dataEnvioEbook(new Date("2026-12-11T21:33:48.000Z")).toISOString(), "2026-12-13T21:33:48.000Z");
+});
+
+test("só passa a «a enviar» quando os dois dias terminam", () => {
+  const enviarEm = new Date("2026-12-13T21:33:48.000Z");
+  assert.equal(estadoEnvioEbook("agendado", enviarEm, new Date("2026-12-13T21:33:47.000Z")), "agendado");
+  assert.equal(estadoEnvioEbook("agendado", enviarEm, new Date("2026-12-13T21:33:48.000Z")), "a_enviar");
+  assert.equal(estadoEnvioEbook("enviado", enviarEm, new Date("2026-12-12T00:00:00.000Z")), "enviado");
+});

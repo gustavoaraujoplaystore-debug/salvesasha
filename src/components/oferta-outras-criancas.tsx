@@ -1,6 +1,7 @@
 import { useTraducaoCampanha } from "@/hooks/use-idioma-checkout";
 import { useState } from "react";
 import { Check, Heart } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { formatarMoedaCampanha, type MoedaCampanha } from "@/lib/moedas";
 import {
   VALORES_OFERTA,
@@ -67,13 +68,13 @@ export function OfertaOutrasCriancas({ criancas, moeda, onAvancar, onRecusar, oc
         {t("Escolhe quem queres ajudar e o valor do teu donativo. Um pequeno gesto também faz a diferença.", "Choose who you want to help and the amount of your gift. A small gesture makes a difference too.")}
       </p>
 
-      <div className="mt-3.5 grid gap-2.5">
+      <div className="mt-3.5 grid min-w-0 gap-2.5">
         {criancas.map((crianca) => {
           const ligada = Boolean(ligadas[crianca.id]);
           return (
             <div
               key={crianca.id}
-              className={`relative flex gap-3 rounded-2xl border-[1.5px] p-2.5 transition ${
+              className={`relative grid min-w-0 grid-cols-[3.5rem_minmax(0,1fr)] gap-3 rounded-lg border-[1.5px] p-2.5 transition ${
                 ligada ? "border-cause bg-cause-soft" : "border-border bg-background"
               }`}
             >
@@ -81,55 +82,63 @@ export function OfertaOutrasCriancas({ criancas, moeda, onAvancar, onRecusar, oc
                 src={crianca.foto.url}
                 alt={t(crianca.fotoAlt.pt, crianca.fotoAlt.en)}
                 loading="lazy"
-                className="size-16 shrink-0 rounded-xl object-cover"
+                className="size-14 rounded-lg object-cover"
               />
-              <div className="min-w-0 flex-1 pr-5">
+              <div className="min-w-0 pr-5">
                 <p className="text-sm font-extrabold">{t(`Ajudar a ${crianca.nome}`, `Help ${crianca.nome}`)}</p>
-                <p className="mt-1 text-[11px] leading-4 text-muted-foreground">
+                <p className="mt-1 break-words text-[11px] leading-4 text-muted-foreground">
                   {t(crianca.necessidade.pt, crianca.necessidade.en)}
                 </p>
-                <div className="mt-2 flex items-stretch gap-1.5">
+              </div>
+                <div className="col-span-2 grid min-w-0 grid-cols-3 gap-1.5">
                   {VALORES_OFERTA.map((valor) => {
-                    const activo = ligada && (valores[crianca.id] ?? 0) === valorOferta(valor, moeda);
+                    const activo = ligada && valores[crianca.id] === valor;
                     return (
-                      <button
+                      <Button
+                        variant="ghost"
                         key={valor}
                         type="button"
                         aria-pressed={activo}
                         disabled={ocupado}
                         onClick={() => escolherValor(crianca, valor)}
-                        className={`min-h-9 rounded-md border px-1.5 text-xs font-extrabold transition disabled:opacity-60 ${
+                        className={`h-16 min-w-0 flex-col gap-1 rounded-md border px-1 py-2 text-xs font-extrabold transition disabled:opacity-60 ${
                           activo
-                            ? "border-cause bg-cause text-cause-foreground"
-                            : "border-border bg-background text-cause"
+                            ? "border-cause bg-cause text-cause-foreground hover:bg-cause hover:text-cause-foreground"
+                            : "border-border bg-background text-cause hover:bg-cause-soft hover:text-cause"
                         }`}
                       >
-                        {formatarMoedaCampanha(valorOferta(valor, moeda), moeda)}
-                      </button>
+                        <span className="flex h-4 items-center justify-center" aria-hidden="true">
+                          {activo ? <Check className="size-4" strokeWidth={3} /> : null}
+                        </span>
+                        <span className={activo ? "underline decoration-2 underline-offset-4" : ""}>
+                          {formatarMoedaCampanha(valorOferta(valor, moeda), moeda)}
+                        </span>
+                      </Button>
                     );
                   })}
                   <a
                     href={crianca.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex min-h-9 flex-1 items-center justify-center rounded-md border border-cause px-1 text-center text-[10px] font-extrabold leading-3 text-cause"
+                    className="col-span-3 flex min-h-9 items-center justify-center rounded-md border border-cause px-2 text-center text-xs font-extrabold leading-4 text-cause"
                   >
                     {t("Quero ajudar com mais ↗", "I want to give more ↗")}
                   </a>
                 </div>
-              </div>
-              <button
+              <Button
+                variant="ghost"
+                size="icon"
                 type="button"
                 aria-pressed={ligada}
                 aria-label={t(`Selecionar ${crianca.nome}`, `Select ${crianca.nome}`)}
                 disabled={ocupado}
                 onClick={() => alternar(crianca)}
                 className={`absolute right-2 top-2 grid size-5 place-items-center rounded-full border text-[11px] font-black transition disabled:opacity-60 ${
-                  ligada ? "border-cause bg-cause text-cause-foreground" : "border-border bg-background text-transparent"
+                  ligada ? "border-cause bg-cause text-cause-foreground hover:bg-cause hover:text-cause-foreground" : "border-border bg-background text-transparent hover:bg-cause-soft hover:text-transparent"
                 }`}
               >
                 <Check className="size-3" strokeWidth={4} aria-hidden="true" />
-              </button>
+              </Button>
             </div>
           );
         })}
@@ -140,23 +149,25 @@ export function OfertaOutrasCriancas({ criancas, moeda, onAvancar, onRecusar, oc
         <strong className="text-lg font-black text-foreground">{formatarMoedaCampanha(totalUnidades, moeda)}</strong>
       </div>
 
-      <button
+      <Button
+        variant="ghost"
         type="button"
         onClick={avancar}
         disabled={ocupado || escolhidas.length === 0}
-        className="animate-chamada-doacao mt-3 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-cause px-5 text-sm font-extrabold text-cause-foreground transition hover:opacity-95 disabled:opacity-60"
+        className="animate-chamada-doacao mt-3 inline-flex h-auto min-h-12 w-full items-center justify-center gap-2 whitespace-normal rounded-full bg-cause px-3 text-sm font-extrabold text-cause-foreground transition hover:bg-cause hover:text-cause-foreground hover:opacity-95 disabled:opacity-60"
       >
         <Heart className="size-4 fill-current" aria-hidden="true" />
         {rotulo}
-      </button>
-      <button
+      </Button>
+      <Button
+        variant="ghost"
         type="button"
         onClick={onRecusar}
         disabled={ocupado}
         className="mt-1.5 min-h-10 w-full rounded-full px-5 py-2 text-xs font-bold text-muted-foreground transition hover:text-foreground disabled:opacity-60"
       >
         {t("Agora não, obrigado", "Not now, thank you")}
-      </button>
+      </Button>
       <p className="mt-1.5 text-center text-[11px] text-muted-foreground">
         {t("Pagamento único e seguro · podes escolher só uma", "One secure payment · you can pick just one")}
       </p>

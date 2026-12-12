@@ -1,6 +1,6 @@
 import { useTraducaoCampanha } from "@/hooks/use-idioma-checkout";
 import { useState } from "react";
-import { ArrowUpRight, Heart } from "lucide-react";
+import { ArrowUpRight, Check, Heart } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { formatarMoedaCampanha, type MoedaCampanha } from "@/lib/moedas";
 import {
@@ -94,11 +94,14 @@ export function UpsellOutraCrianca({ crianca, alternativa, moeda, onEscolher, on
                 aria-pressed={activo}
                 disabled={ocupado}
                 onClick={() => setEscolhido(unidades)}
-                className={`block h-auto rounded-xl border-[1.5px] px-1 py-2.5 text-center transition disabled:opacity-60 ${
-                  activo ? "border-cause bg-cause-soft" : "border-border bg-background"
+                className={`block h-auto min-h-24 min-w-0 whitespace-normal rounded-lg border-[1.5px] px-1 py-2.5 text-center transition disabled:opacity-60 ${
+                  activo ? "border-cause bg-cause-soft text-cause hover:bg-cause-soft hover:text-cause" : "border-border bg-background hover:bg-cause-soft"
                 }`}
               >
-                <span className="block text-sm font-extrabold">{formatarMoedaCampanha(unidades, moeda)}</span>
+                <span className="mb-1 flex h-4 items-center justify-center" aria-hidden="true">
+                  {activo ? <Check className="size-4" strokeWidth={3} /> : null}
+                </span>
+                <span className={`block text-sm font-extrabold ${activo ? "underline decoration-2 underline-offset-4" : ""}`}>{formatarMoedaCampanha(unidades, moeda)}</span>
                 <span className="mt-0.5 block text-[9.5px] font-bold uppercase tracking-wide text-muted-foreground">
                   {t(opcao.dias.pt, opcao.dias.en)}
                 </span>
@@ -112,7 +115,7 @@ export function UpsellOutraCrianca({ crianca, alternativa, moeda, onEscolher, on
           type="button"
           onClick={() => onEscolher(escolhido)}
           disabled={ocupado}
-          className="animate-chamada-doacao mt-3.5 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-cause px-5 text-sm font-extrabold text-cause-foreground transition hover:opacity-95 disabled:opacity-60"
+          className="animate-chamada-doacao mt-3.5 inline-flex h-auto min-h-12 w-full items-center justify-center gap-2 whitespace-normal rounded-full bg-cause px-3 text-sm font-extrabold text-cause-foreground transition hover:bg-cause hover:text-cause-foreground hover:opacity-95 disabled:opacity-60"
         >
           <Heart className="size-4 fill-current" aria-hidden="true" />
           {t(`Ajudar a ${crianca.nome} com ${formatarMoedaCampanha(escolhido, moeda)}`, `Help ${crianca.nome} with ${formatarMoedaCampanha(escolhido, moeda)}`)}

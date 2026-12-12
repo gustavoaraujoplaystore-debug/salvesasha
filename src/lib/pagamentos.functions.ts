@@ -8,7 +8,7 @@ import { CATALOGO, liberadosPor, precoCentavos, type ProdutoId } from "@/content
 import { MOEDAS_CAMPANHA, eMoedaCampanha, metodosPagamentoCampanha, type MoedaCampanha } from "@/lib/moedas";
 
 import { PAISES_CAMPANHA, paisDoPedido, resolverPaisCampanha, moedaDoPais, type PaisCampanha } from "@/lib/pais-campanha";
-import { codigoPaisNotificacao } from './dados-notificacao';
+import { codigoPaisNotificacao, tipoOfertaDaCampanha } from './dados-notificacao';
 
 const PRECO_BASE = 1990; // centavos
 const PRECO_UPSELL_1 = 1490;
@@ -780,7 +780,7 @@ async function criarPedidoDoacao(
       produto: PRODUTO_GORJETA,
       // A moeda e o total guardados são exatamente os apresentados e cobrados.
       itens: [moeda.toLowerCase()],
-      raw_payload: { moeda_cobranca: moeda, mensal: data.mensal, campanha: data.campanha, pais_visitante: codigoPaisNotificacao(getRequestHeader('cf-ipcountry')), ...(data.ofertaPara ? { oferta_para: data.ofertaPara } : {}) },
+      raw_payload: { moeda_cobranca: moeda, mensal: data.mensal, campanha: data.campanha, pais_visitante: codigoPaisNotificacao(getRequestHeader('cf-ipcountry')), ...(data.ofertaPara ? { oferta_para: data.ofertaPara } : {}), ...(tipoOfertaDaCampanha(data.campanha) ? { oferta_tipo: tipoOfertaDaCampanha(data.campanha) } : {}) },
       idempotency_key: chave,
       upsell: null,
       preco_principal: 0,

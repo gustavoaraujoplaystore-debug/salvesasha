@@ -1,4 +1,5 @@
 # Tarefas
+- [x] Identificar order bump, upsell e beneficiários nos avisos do Telegram, preservando pedidos antigos sem classificação; 26 testes e 18 avisos simulados verificados, sem envio real.
 - [x] Corrigir a regra de produtos dos pedidos para aceitar «gorjeta» sem bloquear pagamentos antigos.
 - [x] Mostrar campanha, campanha do anúncio e país do visitante separadamente nas notificações do Telegram; guardar país nos novos pedidos sem inferir pela moeda.
 

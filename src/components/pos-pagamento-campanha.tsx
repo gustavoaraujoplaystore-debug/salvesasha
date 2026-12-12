@@ -78,12 +78,12 @@ export function PosPagamentoCampanha({
     const totalUnidades = escolhas.reduce((s, e) => s + e.valor, 0);
     setAjudadas(escolhas.map((e) => e.id));
     const para = escolhas.map((e) => CRIANCAS[e.id]?.chavePedido ?? e.id).join("+");
-    await iniciar(totalUnidades, `${CRIANCAS[campanhaAtual].chavePedido}-oferta`, "upsell", para);
+    await iniciar(totalUnidades, `${CRIANCAS[campanhaAtual].chavePedido}-oferta-order-bump`, "upsell", para);
   }
 
   async function aceitarUpsell(valorUnidades: number) {
     const { alvo } = criancaUpsell();
-    await iniciar(valorUnidades, `${CRIANCAS[campanhaAtual].chavePedido}-oferta`, "fim", alvo.chavePedido);
+    await iniciar(valorUnidades, `${CRIANCAS[campanhaAtual].chavePedido}-oferta-upsell`, "fim", alvo.chavePedido);
   }
 
   function pagamentoConcluido(pedidoId: string) {

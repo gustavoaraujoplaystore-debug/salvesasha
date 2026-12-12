@@ -1,5 +1,5 @@
 // Avisos no Telegram do administrador para cada mudança de transação.
-import { dadosNotificacao, nomePaisNotificacao } from './dados-notificacao';
+import { dadosNotificacao, nomePaisNotificacao, ofertaNotificacao } from './dados-notificacao';
 import { ehEmailDeReserva, nomeProduto } from "./produto-gorjeta";
 const GATEWAY_URL = "https://connector-gateway.lovable.dev/telegram";
 
@@ -37,11 +37,12 @@ export async function notificarTransacao(pedidoId: string, tipo: Tipo) {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: p } = await supabaseAdmin
       .from("pedidos")
-      .select("id, email, nome, produto, metodo, total, itens, raw_payload, utm_campaign")
+      .select("id, email, nome, produto, upsell, metodo, total, itens, raw_payload, utm_campaign")
       .eq("id", pedidoId)
       .maybeSingle();
     if (!p) return;
     const atribuicao = dadosNotificacao(p.raw_payload, p.utm_campaign);
+    const oferta = ofertaNotificacao(p.raw_payload);
     const moeda = (p.raw_payload as { moeda_cobranca?: string } | null)?.moeda_cobranca ?? "BRL";
     const valor = new Intl.NumberFormat(({ EUR: "pt-PT", USD: "en-US", CAD: "en-CA" } as Record<string, string>)[moeda] ?? "pt-BR", { style: "currency", currency: moeda }).format(p.total / 100);
     const email = ehEmailDeReserva(p.email) ? "sem e-mail" : p.email;
@@ -49,6 +50,12 @@ export async function notificarTransacao(pedidoId: string, tipo: Tipo) {
       tipo === "aprovada" ? "✅ <b>Transação APROVADA</b>" : tipo === "falhou" ? "❌ <b>Transação RECUSADA</b>" : "⏳ <b>Transação pendente</b>",
       `💰 ${escapar(valor)}`,
       `📦 ${escapar(nomeProduto(p.produto))}${p.itens?.length ? ` (${escapar(p.itens.join(", "))})` : ""}`,
+      ...(oferta.adicional ? [
+        `🛍️ Oferta: ${oferta.tipo === 'order_bump' ? 'Order bump' : oferta.tipo === 'upsell' ? 'Upsell' : 'Apoio extra (tipo não registado)'}`,
+        `🤝 Beneficiário(s): ${escapar(oferta.destinatarios.join(', ') || 'Não identificado')}`,
+      ] : []),
+      ...(p.upsell && p.upsell !== 'none' ? [`🛍️ Upsell incluído: ${escapar(nomeProduto(p.upsell))}`] : []),
+      ...(['oracao30', 'diario'].includes(p.produto) ? [`🛍️ Oferta: Upsell (${escapar(nomeProduto(p.produto))})`] : []),
       `👤 ${escapar(p.nome ?? "-")} · ${escapar(email)}`,
       `🎯 Campanha: ${escapar(atribuicao.campanha ?? 'Não identificada')}`,
       `📣 Campanha do anúncio: ${escapar(atribuicao.anuncio ?? 'Não informada no link')}`,

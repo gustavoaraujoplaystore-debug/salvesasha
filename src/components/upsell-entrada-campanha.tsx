@@ -35,7 +35,7 @@ export function UpsellEntradaCampanha({ open, onOpenChange, campanhaAtual, moeda
     setOcupado(true);
     setErro(false);
     try {
-      setPagamento(await criarPagamento(Math.round(valor * 100), `${CRIANCAS[campanhaAtual].chavePedido}-oferta`, alvo.chavePedido));
+      setPagamento(await criarPagamento(Math.round(valor * 100), `${CRIANCAS[campanhaAtual].chavePedido}-oferta-upsell`, alvo.chavePedido));
     } catch {
       setErro(true);
     } finally {

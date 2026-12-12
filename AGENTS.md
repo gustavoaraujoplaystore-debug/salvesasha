@@ -42,5 +42,6 @@
 - Send donor ebooks only from the hourly job route, which reads due `envios_ebook` rows and writes each real outcome back; a paused email service leaves rows scheduled instead of failed, so the admin record never claims an unsent email.
 
 ## Campaign payment naming
+- Tag campaign offer keys with `-oferta-order-bump` or `-oferta-upsell` and persist the derived `oferta_tipo` for private Telegram notices; preserve origin lookup and never guess the type of legacy extras.
 - Read and write the internal name of campaign payments only through `produto-gorjeta.ts` (product value, placeholder email, default ad-campaign value); it writes the current name and still reads the legacy one, so records created before the rename keep working.
 - Keep the order product constraint compatible with both current and legacy campaign product names, so renamed payments and in-flight orders can both be recorded.

@@ -117,7 +117,7 @@ export function Complementos({
 
   const podeUmClique = elegivel || logado;
 
-  async function comprar(produto: Complemento | "doacao", valorCentavos?: number) {
+  async function comprar(produto: Complemento | "gorjeta", valorCentavos?: number) {
     setErro(null);
     setCarregando(produto);
     trackPixelUnico("InitiateCheckout", `${produto}:${valorCentavos ?? 0}`, {
@@ -145,7 +145,7 @@ export function Complementos({
       if (resposta.status === "pago") {
         void dispararPurchase(resposta.pedidoId);
         setPago((a) => [...a, produto]);
-        if (produto !== "doacao") setProdutos((a) => Array.from(new Set([...a, produto])));
+        if (produto !== "gorjeta") setProdutos((a) => Array.from(new Set([...a, produto])));
         return;
       }
       if (resposta.status === "processando") {
@@ -308,12 +308,12 @@ export function Complementos({
             <button
               type="button"
               onClick={() =>
-                void comprar("doacao", (doacaoOutro ? Number(doacaoOutro) : doacao) * 100)
+                void comprar("gorjeta", (doacaoOutro ? Number(doacaoOutro) : doacao) * 100)
               }
-              disabled={carregando === "doacao"}
+              disabled={carregando === "gorjeta"}
               className="rounded-full border border-gold px-7 py-3.5 font-semibold text-gold disabled:opacity-60"
             >
-              {carregando === "doacao"
+              {carregando === "gorjeta"
                 ? "Processando..."
                 : `Contribuir com ${brl(doacaoOutro ? Number(doacaoOutro) : doacao)}`}
             </button>
@@ -327,7 +327,7 @@ export function Complementos({
             Contribuir no checkout
           </Link>
         )}
-        {pago.includes("doacao") ? (
+        {pago.includes("gorjeta") ? (
           <p className="mt-3 text-sm text-gold">Obrigado pela sua contribuição! 🙏</p>
         ) : null}
       </div>

@@ -1,4 +1,5 @@
 import { useTraducaoCampanha } from "@/hooks/use-idioma-checkout";
+import { campanhaDoUtm, ehGorjeta } from "@/lib/produto-gorjeta";
 import { createFileRoute, Link, useSearch } from "@tanstack/react-router";
 import { z } from "zod";
 import { dispararPurchase } from "@/lib/purchase-track";
@@ -38,8 +39,8 @@ type ResultadoPedido = {
 function RetornoDoacao({ resultado, status, onVerificar }: { resultado: ResultadoPedido; status: StatusPedido; onVerificar: () => void }) {
   const moeda = resultado.moeda ?? "EUR";
   const { en, lang, t, traduzir } = useTraducaoCampanha(moeda);
-  const betty = resultado.campanha === "betty" || resultado.campanha === "doacao-betty";
-  const shamila = resultado.campanha === "shamila" || resultado.campanha === "doacao-shamila";
+  const betty = resultado.campanha === "betty" || campanhaDoUtm(resultado.campanha) === "betty";
+  const shamila = resultado.campanha === "shamila" || campanhaDoUtm(resultado.campanha) === "shamila";
   const nome = shamila ? "Shamila" : betty ? "Betty" : "Scarlett";
   const rota = shamila ? "/donate3" : betty ? "/donate2" : "/donate";
   const link = `https://www.21diascomdeus.life${rota}`;
@@ -134,7 +135,7 @@ function Obrigado() {
     void dispararPurchase(pedido);
   }, [pedido, status]);
 
-  if (resultado?.produto === "doacao") {
+  if (ehGorjeta(resultado?.produto)) {
     return <RetornoDoacao resultado={resultado} status={status} onVerificar={() => setVerificacao((valor) => valor + 1)} />;
   }
 

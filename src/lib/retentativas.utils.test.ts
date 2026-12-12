@@ -12,7 +12,7 @@ test("só permite cobrança automática com autorização off_session e cartão 
 });
 
 test("nova tentativa de 29,99 euros mantém 29,99 euros", () => {
-  const valores = valoresRetentativa({ produto: "doacao", total: 2999, itens: ["eur"], raw_payload: { moeda_cobranca: "EUR" } });
+  const valores = valoresRetentativa({ produto: "gorjeta", total: 2999, itens: ["eur"], raw_payload: { moeda_cobranca: "EUR" } });
   assert.equal(valores.moedaCobranca, "EUR");
   assert.equal(valores.totalCobrancaCentavos, 2999);
 });

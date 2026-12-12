@@ -10,6 +10,8 @@ test('identifica Betty independentemente do nome do anúncio', () => {
 test('identifica Scarlett e Shamila também nas ofertas e nos pedidos antigos', () => {
   assert.equal(dadosNotificacao({ campanha: 'nepal-oferta' }, null).campanha, 'Scarlett');
   assert.equal(dadosNotificacao(null, 'doacao-shamila').campanha, 'Shamila');
+  assert.equal(dadosNotificacao(null, 'gorjeta-shamila').campanha, 'Shamila');
+  assert.equal(dadosNotificacao({ campanha: 'betty' }, 'gorjeta-betty').anuncio, null);
 });
 test('não apresenta atribuição automática como nome de anúncio', () => {
   assert.equal(dadosNotificacao({ campanha: 'betty' }, 'doacao-betty').anuncio, null);

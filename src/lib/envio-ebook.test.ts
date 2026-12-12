@@ -2,7 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { dataEnvioEbook, estadoEnvioEbook, recebeEbook } from "./envio-ebook";
 
-test("só os donativos recebem o ebook", () => {
+test("só as gorjetas das campanhas recebem o ebook", () => {
+  assert.equal(recebeEbook("gorjeta"), true);
   assert.equal(recebeEbook("doacao"), true);
   assert.equal(recebeEbook("21dias"), false);
   assert.equal(recebeEbook("caixinha"), false);

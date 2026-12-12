@@ -5,6 +5,7 @@
  */
 
 import { EUR_PARA_BRL } from "./moedas";
+import { ehGorjeta } from "./produto-gorjeta";
 import { PIXEL_SHAMILA } from "./pixels";
 
 type PedidoTracking = {
@@ -62,7 +63,7 @@ function nomeSeparado(nome: string | null) {
 /** Meta Conversions API — evento Purchase com event_id compartilhado com o Pixel. */
 async function enviarMetaPurchase(pedido: PedidoTracking) {
   // Doações (página do Nepal) vão para o pixel exclusivo; o resto usa o pixel principal.
-  const ehDoacao = pedido.produto === "doacao";
+  const ehDoacao = ehGorjeta(pedido.produto);
   const itensDoacao = pedido.itens ?? [];
   const moedaDoacao = !ehDoacao ? "BRL" : itensDoacao.includes("eur") ? "EUR" : itensDoacao.includes("usd") ? "USD" : itensDoacao.includes("cad") ? "CAD" : "BRL";
   const ehShamila = ehDoacao && campanhaDoPedido(pedido).startsWith("shamila");
@@ -126,7 +127,7 @@ async function enviarUtmify(pedidoOriginal: PedidoTracking, status: "waiting_pay
   if (!token) return false;
   // As campanhas apresentam EUR/USD; a Utmify recebe o equivalente em BRL.
   const pedido: PedidoTracking =
-    pedidoOriginal.produto === "doacao" && ((pedidoOriginal.itens ?? []).includes("usd") || (pedidoOriginal.itens ?? []).includes("eur"))
+    ehGorjeta(pedidoOriginal.produto) && ((pedidoOriginal.itens ?? []).includes("usd") || (pedidoOriginal.itens ?? []).includes("eur"))
       ? {
           ...pedidoOriginal,
           total: Math.round(pedidoOriginal.total * ((pedidoOriginal.itens ?? []).includes("eur") ? EUR_PARA_BRL : 5.5)),

@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { ehGorjeta } from "@/lib/produto-gorjeta";
 
 export const Route = createFileRoute("/api/public/webhooks/mercadopago")({
   server: {
@@ -120,7 +121,7 @@ async function criarAcessos(
   pedido: { id: string; email: string; produto: string; upsell: string | null },
 ) {
   // Doações nunca liberam produtos pagos.
-  if (pedido.produto === "doacao") return;
+  if (ehGorjeta(pedido.produto)) return;
   const acessos: { email: string; produto: string; pedido_id: string }[] = [
     { email: pedido.email, produto: "21dias", pedido_id: pedido.id },
     { email: pedido.email, produto: "bonus7", pedido_id: pedido.id },

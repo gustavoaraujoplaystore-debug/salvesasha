@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { ehGorjeta } from "./produto-gorjeta";
 import { z } from "zod";
 
 /** Devolve o ID do Meta Pixel para carregar o script no navegador. */
@@ -23,12 +24,12 @@ export const getEventoCompra = createServerFn({ method: "POST" })
     if (pedido.status !== "paid" || !recente) {
       return pedido.status === "paid" ? null : { eventId: "", status: pedido.status as string, valor: 0, moeda: "BRL", contentIds: [] as string[] };
     }
-    const itens = pedido.produto === "doacao" ? ["21-dias-com-deus"] : (pedido.itens ?? []).length > 0 ? (pedido.itens as string[]) : [pedido.produto];
+    const itens = ehGorjeta(pedido.produto) ? ["21-dias-com-deus"] : (pedido.itens ?? []).length > 0 ? (pedido.itens as string[]) : [pedido.produto];
     return {
       eventId: pedido.event_id as string,
       status: pedido.status as string,
       valor: Number((pedido.total / 100).toFixed(2)),
-      moeda: pedido.produto === "doacao" && (pedido.itens ?? []).includes("eur") ? "EUR" : pedido.produto === "doacao" && (pedido.itens ?? []).includes("usd") ? "USD" : "BRL",
+      moeda: ehGorjeta(pedido.produto) && (pedido.itens ?? []).includes("eur") ? "EUR" : ehGorjeta(pedido.produto) && (pedido.itens ?? []).includes("usd") ? "USD" : "BRL",
       contentIds: [...itens, ...(pedido.upsell ? [pedido.upsell] : [])],
     };
   });

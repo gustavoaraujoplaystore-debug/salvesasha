@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { PRODUTO_GORJETA, ehEmailDeReserva, ehGorjeta, emailDeReserva, nomeProduto, utmDaCampanha } from "./produto-gorjeta";
 import { getRequestHeader } from "@tanstack/react-start/server";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
@@ -152,7 +153,7 @@ async function criarAcessosAposPagamento(
   const supabaseAdmin = await carregarSupabaseAdmin();
   // Doações não liberam nenhum produto.
   const base =
-    produto === "doacao"
+    ehGorjeta(produto)
       ? []
       : liberadosPor(itens && itens.length > 0 ? itens : [produto]);
   const acessos: { email: string; produto: string; pedido_id: string }[] = base.map((p) => ({
@@ -416,7 +417,7 @@ export const garantirAcessosAposCadastro = createServerFn({ method: "POST" })
 export { PRECO_BASE, PRECO_UPSELL_1, PRECO_UPSELL_2 };
 
 
-type ComplementoId = "oracao30" | "diario" | "doacao";
+type ComplementoId = "oracao30" | "diario" | "gorjeta";
 
 /** Cobra um complemento (ou doação) reaproveitando o cartão do pedido original. */
 async function iniciarComplemento(
@@ -447,7 +448,7 @@ async function iniciarComplemento(
   const origemPedido = origem;
   const chavePublicavel = publishableKey;
 
-  if (produto !== "doacao") {
+  if (!ehGorjeta(produto)) {
     const { data: jaTem } = await supabaseAdmin
       .from("acessos")
       .select("id")
@@ -505,8 +506,8 @@ async function iniciarComplemento(
         produto,
         idempotency_key: chave,
         upsell: null,
-        preco_principal: produto === "doacao" ? 0 : valor,
-        contribuicao: produto === "doacao" ? valor : 0,
+        preco_principal: ehGorjeta(produto) ? 0 : valor,
+        contribuicao: ehGorjeta(produto) ? valor : 0,
         total: valor,
         utm_source: origemPedido.utm_source,
         utm_medium: origemPedido.utm_medium,
@@ -533,7 +534,7 @@ async function iniciarComplemento(
     pedido_id: pedido.id,
     produto: NOME_PRODUTO_STRIPE,
     upsell: "none",
-    contribuicao: produto === "doacao" ? String(valor) : "0",
+    contribuicao: ehGorjeta(produto) ? String(valor) : "0",
   };
   const chaveOperacao = chave ?? pedido.id;
 
@@ -624,7 +625,8 @@ export const comprarUpsell = createServerFn({ method: "POST" })
     z
       .object({
         pedidoOrigem: z.string().uuid(),
-        produto: z.enum(["oracao30", "diario", "doacao"]),
+        // O nome antigo continua aceite para quem tem a página aberta de antes.
+        produto: z.enum(["oracao30", "diario", "gorjeta", "doacao"]).transform(nomeProduto),
         valorCentavos: z.number().int().min(100).max(500000).optional(),
         chaveIdempotencia: z.string().uuid().optional(),
       })
@@ -640,7 +642,8 @@ export const comprarComplementoLogado = createServerFn({ method: "POST" })
   .inputValidator((input) =>
     z
       .object({
-        produto: z.enum(["oracao30", "diario", "doacao"]),
+        // O nome antigo continua aceite para quem tem a página aberta de antes.
+        produto: z.enum(["oracao30", "diario", "gorjeta", "doacao"]).transform(nomeProduto),
         valorCentavos: z.number().int().min(100).max(500000).optional(),
         chaveIdempotencia: z.string().uuid().optional(),
       })
@@ -688,7 +691,7 @@ export const contextoUpsell = createServerFn({ method: "POST" })
     return { elegivel: !!pedido && pedido.status === "paid", produtos: [] as string[] };
   });
 
-// ==================== Doações avulsas (página /doacao) ====================
+// ==================== Pagamentos das campanhas ====================
 
 const doacaoInput = z.object({
   email: z
@@ -770,11 +773,11 @@ async function criarPedidoDoacao(
   const { data: pedido, error } = await supabaseAdmin
     .from("pedidos")
     .insert({
-      email: data.email?.toLowerCase().trim() || `anonimo-${crypto.randomUUID()}@doacao.sem-email`,
+      email: data.email?.toLowerCase().trim() || emailDeReserva(),
       nome: data.nome ?? null,
       status: "pending",
       metodo,
-      produto: "doacao",
+      produto: PRODUTO_GORJETA,
       // A moeda e o total guardados são exatamente os apresentados e cobrados.
       itens: [moeda.toLowerCase()],
       raw_payload: { moeda_cobranca: moeda, mensal: data.mensal, campanha: data.campanha, pais_visitante: codigoPaisNotificacao(getRequestHeader('cf-ipcountry')), ...(data.ofertaPara ? { oferta_para: data.ofertaPara } : {}) },
@@ -785,7 +788,7 @@ async function criarPedidoDoacao(
       total: data.valorCentavos,
       utm_source: data.utm_source ?? null,
       utm_medium: data.utm_medium ?? null,
-      utm_campaign: data.utm_campaign ?? `doacao-${data.campanha}`,
+      utm_campaign: data.utm_campaign ?? utmDaCampanha(data.campanha),
       utm_content: data.utm_content ?? null,
       utm_term: data.utm_term ?? null,
       fbp: data.fbp ?? null,
@@ -837,7 +840,7 @@ export const doarCartao = createServerFn({ method: "POST" })
           ...(data.nome ? { name: data.nome } : {}),
           metadata: { pedido_id: pedidoId },
         },
-        { idempotencyKey: `doacao-cliente:${chaveOperacao}` },
+        { idempotencyKey: `gorjeta-cliente:${chaveOperacao}` },
       );
       const assinatura = await stripe.subscriptions.create({
         customer: customer.id,
@@ -856,7 +859,7 @@ export const doarCartao = createServerFn({ method: "POST" })
         payment_settings: { save_default_payment_method: "on_subscription", payment_method_types: ["card"] },
         metadata: { pedido_id: pedidoId, produto: NOME_PRODUTO_STRIPE, mensal: "1" },
         expand: ["latest_invoice.confirmation_secret"],
-      }, { idempotencyKey: `doacao-assinatura:${chaveOperacao}` });
+      }, { idempotencyKey: `gorjeta-assinatura:${chaveOperacao}` });
       const fatura = assinatura.latest_invoice as Stripe.Invoice | null;
       const clientSecret = fatura?.confirmation_secret?.client_secret ?? null;
       if (!clientSecret) throw new Error("Não foi possível preparar o donativo mensal.");
@@ -882,7 +885,7 @@ export const doarCartao = createServerFn({ method: "POST" })
         moeda_apresentada: moeda,
         valor_cobranca: String(data.valorCentavos),
       },
-    }, { idempotencyKey: `doacao-pagamento:${chaveOperacao}` });
+    }, { idempotencyKey: `gorjeta-pagamento:${chaveOperacao}` });
 
     const supabaseAdmin = await carregarSupabaseAdmin();
     await supabaseAdmin
@@ -917,11 +920,11 @@ async function atualizarDadosReaisDoacao(
   moeda: string,
   emailRecibo?: string | null,
 ) {
-  if (pedido.produto !== "doacao") return;
+  if (!ehGorjeta(pedido.produto)) return;
   const moedaReal = moeda.toUpperCase();
   if (!eMoedaCampanha(moedaReal)) return;
   const anterior = (pedido.raw_payload ?? {}) as Record<string, unknown>;
-  const email = emailRecibo && pedido.email.endsWith("@doacao.sem-email") ? emailRecibo.toLowerCase().trim() : undefined;
+  const email = emailRecibo && ehEmailDeReserva(pedido.email) ? emailRecibo.toLowerCase().trim() : undefined;
   await supabaseAdmin
     .from("pedidos")
     .update({
@@ -993,8 +996,8 @@ export const registarEmailPagamento = createServerFn({ method: "POST" })
       .select("id, email, status, produto, provider_payment_id")
       .eq("id", data.pedidoId)
       .maybeSingle();
-    if (!pedido || pedido.produto !== "doacao" || pedido.status !== "pending") return { ok: false };
-    if (!pedido.email.endsWith("@doacao.sem-email") && pedido.email !== data.email) return { ok: false };
+    if (!pedido || !ehGorjeta(pedido.produto) || pedido.status !== "pending") return { ok: false };
+    if (!ehEmailDeReserva(pedido.email) && pedido.email !== data.email) return { ok: false };
     await supabaseAdmin.from("pedidos").update({ email: data.email }).eq("id", pedido.id).eq("status", "pending");
 
     const referencia = pedido.provider_payment_id;

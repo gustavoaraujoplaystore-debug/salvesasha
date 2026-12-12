@@ -1,4 +1,5 @@
 import { eMoedaCampanha, euroCentavosParaRealCentavos, type MoedaCampanha } from "./moedas";
+import { ehGorjeta } from "./produto-gorjeta";
 
 type Identificavel = string | { id?: unknown } | null | undefined;
 
@@ -49,7 +50,7 @@ export function valoresRetentativa(pedido: PedidoValores): {
     };
   }
   // Pedidos antigos guardavam EUR no pedido, embora a cobrança fosse sempre em BRL.
-  const emEuros = pedido.produto === "doacao" && (pedido.itens ?? []).includes("eur");
+  const emEuros = ehGorjeta(pedido.produto) && (pedido.itens ?? []).includes("eur");
   return {
     moedaApresentada: emEuros ? "EUR" : "BRL",
     moedaCobranca: "BRL",

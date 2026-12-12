@@ -1,4 +1,5 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { ehEmailDeReserva, ehGorjeta, nomeProduto } from "./produto-gorjeta";
 import { dadosCartaoReutilizavel, valoresRetentativa } from "./retentativas.utils";
 import { metodosPagamentoCampanha } from "./moedas";
 
@@ -44,7 +45,7 @@ function valoresPedido(pedido: PedidoRetentativa) {
 }
 
 function emailRecibo(pedido: PedidoRetentativa) {
-  return pedido.email.endsWith("@doacao.sem-email") ? null : pedido.email;
+  return ehEmailDeReserva(pedido.email) ? null : pedido.email;
 }
 
 export async function listarCobrancasPendentes() {
@@ -74,7 +75,7 @@ export async function listarCobrancasPendentes() {
           pedidoId: pedido.id,
           email: pedido.email,
           nome: pedido.nome,
-          produto: pedido.produto,
+          produto: nomeProduto(pedido.produto),
           criadoEm: pedido.created_at,
           statusStripe: intent.status,
           codigoErro: intent.last_payment_error?.code ?? null,
@@ -173,7 +174,7 @@ async function prepararIntent(pedido: PedidoRetentativa) {
   if (pedido.metodo !== "stripe") throw new Error("Este pedido não permite pagamento pela Stripe.");
   const { stripe, publishableKey } = await obterStripe();
   const valores = valoresPedido(pedido);
-  const metodosPagamento: ("card" | "pix")[] = pedido.produto === "doacao" ? metodosPagamentoCampanha(valores.moedaCobranca) : ["card"];
+  const metodosPagamento: ("card" | "pix")[] = ehGorjeta(pedido.produto) ? metodosPagamentoCampanha(valores.moedaCobranca) : ["card"];
   let intent = pedido.provider_payment_id?.startsWith("pi_")
     ? await stripe.paymentIntents.retrieve(pedido.provider_payment_id)
     : null;

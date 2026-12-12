@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { PRODUTO_GORJETA, ehGorjeta } from "@/lib/produto-gorjeta";
 import type Stripe from "stripe";
 
 export const Route = createFileRoute("/api/public/webhooks/stripe")({
@@ -180,7 +181,7 @@ async function registarRenovacao(fatura: Stripe.Invoice, subId: string) {
       nome: original.nome,
       status: "paid",
       metodo: "stripe",
-      produto: "doacao",
+      produto: PRODUTO_GORJETA,
       itens: [moeda.toLowerCase()],
       raw_payload: { moeda_cobranca: moeda, mensal: true, renovacao: true, invoice_id: fatura.id, subscription_id: subId },
       idempotency_key: chave,
@@ -214,7 +215,7 @@ async function criarAcessos(
   supabaseAdmin: SupabaseAdmin,
   pedido: { id: string; email: string; produto: string; upsell: string | null },
 ) {
-  if (pedido.produto === "doacao") return;
+  if (ehGorjeta(pedido.produto)) return;
   const acessos: { email: string; produto: string; pedido_id: string }[] = [
     { email: pedido.email, produto: "21dias", pedido_id: pedido.id },
     { email: pedido.email, produto: "bonus7", pedido_id: pedido.id },

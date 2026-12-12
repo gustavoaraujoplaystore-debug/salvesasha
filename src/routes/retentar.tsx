@@ -1,4 +1,5 @@
 import { useTraducaoCampanha } from "@/hooks/use-idioma-checkout";
+import { ehGorjeta } from "@/lib/produto-gorjeta";
 import type { MoedaCampanha } from "@/lib/moedas";
 import { createFileRoute, useSearch } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
@@ -55,7 +56,7 @@ function RetentarPagamento() {
   const { en, lang, pais, t, traduzir } = useTraducaoCampanha(contexto?.moeda ?? "EUR");
 
   useEffect(() => {
-    if (contexto?.produto !== "doacao") return;
+    if (!ehGorjeta(contexto?.produto)) return;
     const idiomaAnterior = document.documentElement.lang;
     const tituloPagina = traduzir(en ? "Complete payment — 21 Dias com Deus" : titulo);
     const descricaoPagina = traduzir(en
@@ -125,7 +126,7 @@ function RetentarPagamento() {
     }
   }
 
-  const campanha = contexto?.produto === "doacao";
+  const campanha = ehGorjeta(contexto?.produto);
 
   return (
     <div className={campanha ? "donation-page min-h-screen" : "min-h-screen"}>
@@ -177,11 +178,11 @@ function RetentarPagamento() {
                     publishableKey={cartao.publishableKey}
                     pedidoId={cartao.pedidoId}
                     totalCentavos={cartao.totalCobrancaCentavos}
-                    lang={cartao.produto === "doacao" ? lang : "pt"}
+                    lang={ehGorjeta(cartao.produto) ? lang : "pt"}
                     pais={pais}
-                    variant={cartao.produto === "doacao" ? "cause" : "default"}
-                    somenteLink={cartao.produto === "doacao"}
-                    permitirPix={cartao.produto === "doacao" && cartao.moedaCobranca === "BRL"}
+                    variant={ehGorjeta(cartao.produto) ? "cause" : "default"}
+                    somenteLink={ehGorjeta(cartao.produto)}
+                    permitirPix={ehGorjeta(cartao.produto) && cartao.moedaCobranca === "BRL"}
                     valorFormatado={formatarCentavosCampanha(cartao.totalCobrancaCentavos, cartao.moedaCobranca)}
                     onPago={(pedidoId) => {
                       setPago(true);

@@ -94,7 +94,7 @@ function AdminEbooks() {
       {!carregando && linhas.length === 0 && !erro ? (
         <div className="card-soft mt-4 p-8 text-center">
           <h2 className="text-xl">Ainda não há envios registados</h2>
-          <p className="mt-2 text-sm text-muted-foreground">Cada novo donativo confirmado aparece aqui.</p>
+          <p className="mt-2 text-sm text-muted-foreground">Cada nova gorjeta confirmada aparece aqui.</p>
         </div>
       ) : null}
 

@@ -1,3 +1,5 @@
+import { ehGorjeta } from "./produto-gorjeta";
+
 /** Regras do envio do ebook «21 Dias com Deus» aos doadores das campanhas. */
 
 export const DIAS_ATE_ENVIO_EBOOK = 2;
@@ -7,9 +9,9 @@ export const MAX_TENTATIVAS_EBOOK = 5;
 
 export const FICHEIRO_EBOOK = { bucket: "ebooks", caminho: "21-dias-com-deus.pdf" } as const;
 
-/** Só os donativos das campanhas dão direito ao ebook; compras de produtos não. */
+/** Só as gorjetas das campanhas dão direito ao ebook; compras de produtos não. */
 export function recebeEbook(produto: string) {
-  return produto === "doacao";
+  return ehGorjeta(produto);
 }
 
 /** O ebook sai dois dias depois do pagamento confirmado. */

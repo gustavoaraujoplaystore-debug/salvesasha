@@ -84,3 +84,6 @@
 - [x] Criar o PDF do ebook «21 Dias com Deus», guardá-lo em privado e registar cada doador (uma vez por email) com a data de envio dois dias após o pagamento, visível em `/admin/ebooks`.
 - [x] Enviar o email com o ebook em anexo na data registada (verificação de hora a hora) e marcar cada registo com o resultado real.
 - [ ] Confirmar um envio real do ebook; aguardando a verificação do domínio de email e a publicação do site.
+
+- [x] Trocar o nome interno «doacao» por «gorjeta» em novos registos, avisos do Telegram e área administrativa, sem alterar as páginas públicas.
+- [ ] Converter os 261 registos antigos (produto, campanha por omissão e emails de reserva) para «gorjeta»; aguardando a publicação do site, porque a versão no ar ainda só reconhece o nome antigo.

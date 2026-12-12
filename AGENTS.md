@@ -43,3 +43,4 @@
 
 ## Campaign payment naming
 - Read and write the internal name of campaign payments only through `produto-gorjeta.ts` (product value, placeholder email, default ad-campaign value); it writes the current name and still reads the legacy one, so records created before the rename keep working.
+- Keep the order product constraint compatible with both current and legacy campaign product names, so renamed payments and in-flight orders can both be recorded.

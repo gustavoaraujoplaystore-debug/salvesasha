@@ -1,6 +1,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { campanhaDoUtm, ehEmailDeReserva, ehGorjeta, nomeProduto, utmDaCampanha } from "./produto-gorjeta";
+
+test("a regra dos pedidos aceita gorjeta sem bloquear os produtos anteriores", () => {
+  const sql = readFileSync(new URL("../../drizzle/migrations/0004_permitir_gorjeta_em_pedidos.sql", import.meta.url), "utf8");
+  const valores = sql.match(/ARRAY\[([^\]]+)\]/)?.[1];
+  assert.ok(valores, "a regra deve declarar os produtos permitidos");
+  const produtos = [...valores.matchAll(/'([^']+)'/g)].map((valor) => valor[1]);
+  assert.deepEqual(produtos, ["21dias", "oracao30", "bonus7", "diario", "doacao", "gorjeta"]);
+});
 
 test("registos antigos e novos contam como gorjeta", () => {
   assert.equal(ehGorjeta("gorjeta"), true);

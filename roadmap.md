@@ -1,4 +1,5 @@
 # Tarefas
+- [x] Corrigir a regra de produtos dos pedidos para aceitar «gorjeta» sem bloquear pagamentos antigos.
 - [x] Mostrar campanha, campanha do anúncio e país do visitante separadamente nas notificações do Telegram; guardar país nos novos pedidos sem inferir pela moeda.
 
 - [x] Mostrar o upsell ao regressar ao checkout pelo navegador ou à aba, sem depender do botão interno, e colocar o botão de voltar numa caixa.

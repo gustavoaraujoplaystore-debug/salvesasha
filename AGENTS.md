@@ -10,6 +10,7 @@
 <!-- LOVABLE:END -->
 
 ## Payment retries
+- Telegram refusal notices use the verified Stripe webhook's stored decline code, falling back to the error code or an explicit unknown reason; never forward raw provider messages or card data.
 - Reuse the original order and Stripe PaymentIntent for retries; only off-session-authorized cards may be charged directly, while all other customers use expiring signed links, preventing duplicate or unauthorized charges.
 
 ## Campaign totals

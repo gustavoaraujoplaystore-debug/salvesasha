@@ -1,5 +1,39 @@
 import { campanhaDoUtm } from './produto-gorjeta';
 
+/** Only provider error codes are exposed; never forward card data or raw error objects. */
+export function recusaNotificacao(raw: unknown) {
+  const payload = raw && typeof raw === 'object' && !Array.isArray(raw)
+    ? raw as Record<string, unknown> : {};
+  const erro = payload['ultimo_erro'];
+  const detalhes = erro && typeof erro === 'object' && !Array.isArray(erro)
+    ? erro as Record<string, unknown> : {};
+  const codigoSeguro = (valor: unknown) => typeof valor === 'string' && /^[a-z_]{1,80}$/.test(valor) ? valor : null;
+  const codigo = codigoSeguro(detalhes['decline_code']) ?? codigoSeguro(detalhes['codigo']);
+  const motivos: Record<string, string> = {
+    insufficient_funds: 'Saldo insuficiente.',
+    expired_card: 'Cartão expirado.',
+    incorrect_cvc: 'Código de segurança incorreto.',
+    invalid_cvc: 'Código de segurança inválido.',
+    incorrect_number: 'Número do cartão incorreto.',
+    invalid_number: 'Número do cartão inválido.',
+    incorrect_zip: 'Código postal incorreto.',
+    currency_not_supported: 'O cartão não suporta esta moeda.',
+    card_not_supported: 'O cartão não suporta este tipo de pagamento.',
+    transaction_not_allowed: 'O banco não permite esta transação.',
+    authentication_required: 'O banco exige autenticação do pagamento.',
+    payment_intent_authentication_failure: 'A autenticação do pagamento falhou.',
+    processing_error: 'Erro ao processar o pagamento.',
+    issuer_not_available: 'O banco emissor está temporariamente indisponível.',
+    try_again_later: 'O banco pediu uma nova tentativa mais tarde.',
+    withdrawal_count_limit_exceeded: 'O limite de transações do cartão foi atingido.',
+    card_velocity_exceeded: 'O limite de utilização do cartão foi atingido.',
+    generic_decline: 'O banco recusou o pagamento sem informar um motivo específico.',
+    do_not_honor: 'O banco recusou o pagamento sem informar um motivo específico.',
+    card_declined: 'O cartão foi recusado sem motivo específico informado.',
+  };
+  return { codigo, motivo: (codigo ? motivos[codigo] : null) ?? 'O motivo específico não foi informado pela Stripe.' };
+}
+
 export function tipoOfertaDaCampanha(campanha: string): 'order_bump' | 'upsell' | null {
   if (campanha.endsWith('-oferta-order-bump')) return 'order_bump';
   if (campanha.endsWith('-oferta-upsell')) return 'upsell';

@@ -1,5 +1,5 @@
 // Avisos no Telegram do administrador para cada mudança de transação.
-import { dadosNotificacao, nomePaisNotificacao, ofertaNotificacao } from './dados-notificacao';
+import { dadosNotificacao, nomePaisNotificacao, ofertaNotificacao, recusaNotificacao } from './dados-notificacao';
 import { ehEmailDeReserva, nomeProduto } from "./produto-gorjeta";
 const GATEWAY_URL = "https://connector-gateway.lovable.dev/telegram";
 
@@ -43,6 +43,7 @@ export async function notificarTransacao(pedidoId: string, tipo: Tipo) {
     if (!p) return;
     const atribuicao = dadosNotificacao(p.raw_payload, p.utm_campaign);
     const oferta = ofertaNotificacao(p.raw_payload);
+    const recusa = recusaNotificacao(p.raw_payload);
     const moeda = (p.raw_payload as { moeda_cobranca?: string } | null)?.moeda_cobranca ?? "BRL";
     const valor = new Intl.NumberFormat(({ EUR: "pt-PT", USD: "en-US", CAD: "en-CA" } as Record<string, string>)[moeda] ?? "pt-BR", { style: "currency", currency: moeda }).format(p.total / 100);
     const email = ehEmailDeReserva(p.email) ? "sem e-mail" : p.email;
@@ -61,6 +62,10 @@ export async function notificarTransacao(pedidoId: string, tipo: Tipo) {
       `📣 Campanha do anúncio: ${escapar(atribuicao.anuncio ?? 'Não informada no link')}`,
       `🌍 País do visitante: ${escapar(nomePaisNotificacao(atribuicao.pais))}`,
       `💳 ${escapar(p.metodo ?? "-")}`,
+      ...(tipo === 'falhou' ? [
+        `⚠️ Motivo da recusa: ${escapar(recusa.motivo)}`,
+        ...(recusa.codigo ? [`🔎 Código Stripe: <code>${escapar(recusa.codigo)}</code>`] : []),
+      ] : []),
       `🆔 <code>${p.id}</code>`,
     ];
     const headers = cabecalhos(lovableKey, telegramKey);

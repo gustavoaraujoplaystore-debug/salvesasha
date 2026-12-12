@@ -1,6 +1,28 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { codigoPaisNotificacao, dadosNotificacao, ofertaNotificacao, tipoOfertaDaCampanha } from './dados-notificacao';
+import { codigoPaisNotificacao, dadosNotificacao, ofertaNotificacao, tipoOfertaDaCampanha, recusaNotificacao } from './dados-notificacao';
+
+test('a recusa usa o motivo específico do banco antes do código genérico', () => {
+  assert.deepEqual(recusaNotificacao({ ultimo_erro: { codigo: 'card_declined', decline_code: 'insufficient_funds' } }), {
+    codigo: 'insufficient_funds', motivo: 'Saldo insuficiente.',
+  });
+});
+
+test('recusas antigas usam o código guardado sem depender de novos campos', () => {
+  assert.equal(recusaNotificacao({ ultimo_erro: { codigo: 'expired_card' } }).motivo, 'Cartão expirado.');
+  assert.equal(recusaNotificacao({ ultimo_erro: { codigo: 'currency_not_supported' } }).motivo, 'O cartão não suporta esta moeda.');
+});
+
+test('não inventa motivos para recusas genéricas ou desconhecidas', () => {
+  assert.equal(recusaNotificacao({ ultimo_erro: { decline_code: 'do_not_honor' } }).motivo, 'O banco recusou o pagamento sem informar um motivo específico.');
+  assert.equal(recusaNotificacao({ ultimo_erro: { codigo: 'invoice_payment_failed' } }).motivo, 'O motivo específico não foi informado pela Stripe.');
+  assert.equal(recusaNotificacao(null).codigo, null);
+});
+
+test('não envia mensagens brutas nem dados do cartão como motivo ou código', () => {
+  const recusa = recusaNotificacao({ ultimo_erro: { codigo: '<b>4242424242424242</b>', mensagem: 'cartão 4242424242424242' } });
+  assert.deepEqual(recusa, { codigo: null, motivo: 'O motivo específico não foi informado pela Stripe.' });
+});
 
 test('identifica Betty independentemente do nome do anúncio', () => {
   assert.deepEqual(dadosNotificacao({ campanha: 'betty', pais_visitante: 'PT' }, 'dezembro'), {

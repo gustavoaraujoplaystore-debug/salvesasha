@@ -73,6 +73,7 @@ export const Route = createFileRoute("/api/public/webhooks/stripe")({
               event.id,
               intent.last_payment_error?.code ?? "payment_failed",
               intent.last_payment_error?.message ?? "O pagamento foi recusado.",
+              intent.last_payment_error?.decline_code,
             );
           }
         }
@@ -130,7 +131,7 @@ function assinaturaDaFatura(fatura: Stripe.Invoice) {
   return typeof subRef === "string" ? subRef : subRef?.id ?? null;
 }
 
-async function registarFalha(pedidoId: string, eventoId: string, codigo: string, mensagem: string) {
+async function registarFalha(pedidoId: string, eventoId: string, codigo: string, mensagem: string, declineCode?: string) {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { data: pedido } = await supabaseAdmin
     .from("pedidos")
@@ -140,16 +141,17 @@ async function registarFalha(pedidoId: string, eventoId: string, codigo: string,
   if (!pedido) return;
   const anterior = (pedido.raw_payload ?? {}) as Record<string, unknown>;
   if (anterior["ultima_falha_evento"] === eventoId) return;
-  await supabaseAdmin
+  const { error } = await supabaseAdmin
     .from("pedidos")
     .update({
       raw_payload: {
         ...anterior,
         ultima_falha_evento: eventoId,
-        ultimo_erro: { codigo, mensagem, em: new Date().toISOString() },
+        ultimo_erro: { codigo, mensagem, ...(declineCode ? { decline_code: declineCode } : {}), em: new Date().toISOString() },
       },
     })
     .eq("id", pedidoId);
+  if (error) throw new Error('Não foi possível registar a falha do pagamento.');
   const { notificarTransacao } = await import("@/lib/notificacoes.server");
   await notificarTransacao(pedidoId, "falhou");
 }

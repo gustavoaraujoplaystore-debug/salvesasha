@@ -97,6 +97,23 @@ export function trackPixel(evento: string, params?: Record<string, unknown>, eve
   window.fbq("track", evento, params ?? {}, { eventID: eventID ?? novoEventId() });
 }
 
+/**
+ * Envia o evento só para um pixel, o mesmo que o servidor usa para o pedido.
+ * Sem isto, um visitante que passou por várias páginas mandaria a compra para todos os pixels abertos.
+ */
+export function trackPixelNoDestino(pixelId: string | null | undefined, evento: string, params: Record<string, unknown>, eventID: string) {
+  if (typeof window === "undefined") return;
+  if (!pixelId) return trackPixel(evento, params, eventID);
+  if (!pixelsIniciados.has(pixelId)) {
+    if (!window.fbq) carregarPixel(pixelId);
+    else {
+      pixelsIniciados.add(pixelId);
+      window.fbq("init", pixelId);
+    }
+  }
+  window.fbq?.("trackSingle", pixelId, evento, params, { eventID });
+}
+
 /** Dispara o evento apenas uma vez por chave dentro da janela (padrão: 30s). */
 export function trackPixelUnico(
   evento: string,

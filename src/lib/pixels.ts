@@ -23,3 +23,31 @@ export function pixelDaPagina(pathname: string, pixelPrincipal?: string | null):
   if (pathname === "/donate" || pathname === "/donate2") return PIXEL_DOACAO;
   return pixelPrincipal ?? null;
 }
+
+/**
+ * Destino Meta de um pedido de campanha, lido da campanha guardada no pedido.
+ * Navegador e servidor usam esta mesma função, para a mesma compra chegar ao
+ * mesmo pixel e a Meta conseguir juntar as duas ocorrências.
+ */
+export function pixelDaCampanha(campanha: string | null | undefined): string {
+  return (campanha ?? "").startsWith("shamila") ? PIXEL_SHAMILA : PIXEL_DOACAO;
+}
+
+/** Página pública onde a campanha do pedido converteu (sem sufixos de oferta). */
+export function paginaDaCampanha(campanha: string | null | undefined): string {
+  const origem = (campanha ?? "").split("-oferta")[0] ?? "";
+  if (origem.startsWith("shamila")) return "/donate3";
+  if (origem.startsWith("betty")) return "/donate2";
+  return "/donate";
+}
+
+const MOEDAS_EVENTO = ["EUR", "USD", "CAD", "BRL"] as const;
+
+/** Moeda realmente cobrada, igual no evento do navegador e no do servidor. */
+export function moedaDoEvento(campanha: boolean, itens: readonly string[] | null | undefined, moedaCobranca?: unknown): string {
+  if (!campanha) return "BRL";
+  const guardada = typeof moedaCobranca === "string" ? moedaCobranca.toUpperCase() : "";
+  if ((MOEDAS_EVENTO as readonly string[]).includes(guardada)) return guardada;
+  const lista = (itens ?? []).map((i) => i.toLowerCase());
+  return MOEDAS_EVENTO.find((m) => lista.includes(m.toLowerCase())) ?? "BRL";
+}

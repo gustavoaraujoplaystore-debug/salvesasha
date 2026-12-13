@@ -46,3 +46,6 @@
 - Tag campaign offer keys with `-oferta-order-bump` or `-oferta-upsell` and persist the derived `oferta_tipo` for private Telegram notices; preserve origin lookup and never guess the type of legacy extras.
 - Read and write the internal name of campaign payments only through `produto-gorjeta.ts` (product value, placeholder email, default ad-campaign value); it writes the current name and still reads the legacy one, so records created before the rename keep working.
 - Keep the order product constraint compatible with both current and legacy campaign product names, so renamed payments and in-flight orders can both be recorded.
+
+## Meta purchase events
+- Resolve a campaign order's Meta pixel, source page and currency only through `pixels.ts` (`pixelDaCampanha`, `paginaDaCampanha`, `moedaDoEvento`), used by both the browser Purchase (`trackSingle`) and the server send; no hardcoded or env-overridden campaign pixel IDs, so both copies reach the same pixel and deduplicate.

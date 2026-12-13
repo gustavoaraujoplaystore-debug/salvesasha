@@ -6,7 +6,7 @@
 
 import { EUR_PARA_BRL } from "./moedas";
 import { ehGorjeta } from "./produto-gorjeta";
-import { PIXEL_SHAMILA } from "./pixels";
+import { moedaDoEvento, paginaDaCampanha, pixelDaCampanha } from "./pixels";
 
 type PedidoTracking = {
   id: string;
@@ -34,7 +34,7 @@ type PedidoTracking = {
   pago_em: string | null;
   meta_enviado_em: string | null;
   utmify_enviado_em: string | null;
-  raw_payload?: { campanha?: string | null } | null;
+  raw_payload?: { campanha?: string | null; moeda_cobranca?: string | null } | null;
 };
 
 const COLUNAS =
@@ -62,16 +62,12 @@ function nomeSeparado(nome: string | null) {
 
 /** Meta Conversions API — evento Purchase com event_id compartilhado com o Pixel. */
 async function enviarMetaPurchase(pedido: PedidoTracking) {
-  // Doações (página do Nepal) vão para o pixel exclusivo; o resto usa o pixel principal.
+  // Campanhas usam o mesmo pixel que a página mostrou ao visitante; o resto usa o pixel principal.
   const ehDoacao = ehGorjeta(pedido.produto);
-  const itensDoacao = pedido.itens ?? [];
-  const moedaDoacao = !ehDoacao ? "BRL" : itensDoacao.includes("eur") ? "EUR" : itensDoacao.includes("usd") ? "USD" : itensDoacao.includes("cad") ? "CAD" : "BRL";
-  const ehShamila = ehDoacao && campanhaDoPedido(pedido).startsWith("shamila");
-  const pixelId = ehShamila
-    ? (process.env["META_PIXEL_ID_SHAMILA"] ?? PIXEL_SHAMILA)
-    : ehDoacao
-      ? (process.env["META_PIXEL_ID_NEPAL"] ?? "1196114416073991")
-      : process.env["META_PIXEL_ID"];
+  const campanha = campanhaDoPedido(pedido);
+  const moedaDoacao = moedaDoEvento(ehDoacao, pedido.itens, pedido.raw_payload?.moeda_cobranca);
+  const ehShamila = ehDoacao && campanha.startsWith("shamila");
+  const pixelId = ehDoacao ? pixelDaCampanha(campanha) : process.env["META_PIXEL_ID"];
   const token = ehShamila
     ? process.env["META_CAPI_ACCESS_TOKEN_SHAMILA"]
     : ehDoacao
@@ -95,7 +91,7 @@ async function enviarMetaPurchase(pedido: PedidoTracking) {
         event_name: "Purchase",
         event_time: Math.floor(new Date(pedido.pago_em ?? Date.now()).getTime() / 1000),
         event_id: pedido.event_id,
-        event_source_url: origin ? `${origin}/obrigado` : undefined,
+        event_source_url: origin ? `${origin.replace(/\/$/, "")}${ehDoacao ? paginaDaCampanha(campanha) : "/obrigado"}` : undefined,
         action_source: "website",
         user_data: userData,
         custom_data: {

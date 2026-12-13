@@ -1,4 +1,4 @@
-import { trackPixel } from "@/components/meta-pixel";
+import { trackPixelNoDestino } from "@/components/meta-pixel";
 import { getEventoCompra } from "@/lib/tracking.functions";
 import { sincronizarPedidoStripe } from "@/lib/pagamentos.functions";
 
@@ -44,7 +44,8 @@ export async function dispararPurchase(pedidoId: string, tentativas = 10) {
     if (evento.status === "paid") {
       if (jaDisparados.has(pedidoId)) return;
       jaDisparados.add(pedidoId);
-      trackPixel(
+      trackPixelNoDestino(
+        evento.pixelId,
         "Purchase",
         {
           currency: evento.moeda,

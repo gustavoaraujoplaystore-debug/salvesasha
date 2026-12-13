@@ -164,12 +164,14 @@ async function registarRenovacao(fatura: Stripe.Invoice, subId: string) {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { data: original } = await supabaseAdmin
     .from("pedidos")
-    .select("email, nome, utm_source, utm_medium, utm_campaign, utm_content, utm_term, fbp, fbc, client_ip, client_user_agent")
+    .select("email, nome, utm_source, utm_medium, utm_campaign, utm_content, utm_term, fbp, fbc, client_ip, client_user_agent, raw_payload")
     .eq("gateway_session_id", subId)
     .order("created_at", { ascending: true })
     .limit(1)
     .maybeSingle();
   if (!original) return;
+  const campanhaBruta = (original.raw_payload as { campanha?: unknown } | null)?.campanha;
+  const campanhaOrigem = typeof campanhaBruta === "string" ? campanhaBruta : null;
 
   const { data: existe } = await supabaseAdmin.from("pedidos").select("id").eq("idempotency_key", chave).maybeSingle();
   if (existe) return;
@@ -185,7 +187,8 @@ async function registarRenovacao(fatura: Stripe.Invoice, subId: string) {
       metodo: "stripe",
       produto: PRODUTO_GORJETA,
       itens: [moeda.toLowerCase()],
-      raw_payload: { moeda_cobranca: moeda, mensal: true, renovacao: true, invoice_id: fatura.id, subscription_id: subId },
+      // A campanha de origem acompanha a renovação, para a compra chegar ao pixel da campanha certa.
+      raw_payload: { moeda_cobranca: moeda, mensal: true, renovacao: true, invoice_id: fatura.id, subscription_id: subId, ...(campanhaOrigem ? { campanha: campanhaOrigem } : {}) },
       idempotency_key: chave,
       upsell: null,
       preco_principal: 0,

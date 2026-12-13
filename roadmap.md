@@ -90,3 +90,6 @@
 
 - [x] Trocar o nome interno «doacao» por «gorjeta» em novos registos, avisos do Telegram e área administrativa, sem alterar as páginas públicas.
 - [ ] Converter os 261 registos antigos (produto, campanha por omissão e emails de reserva) para «gorjeta»; aguardando a publicação do site, porque a versão no ar ainda só reconhece o nome antigo.
+
+- [x] Enviar as compras das campanhas ao mesmo pixel no navegador e no servidor, com a mesma moeda, e dirigir os outros eventos só ao pixel da página aberta.
+- [ ] Confirmar na Meta que o servidor aceita as compras no pixel atual; aguardando a publicação e uma compra real (a chave de acesso pode não pertencer a este pixel).

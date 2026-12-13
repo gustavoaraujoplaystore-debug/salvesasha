@@ -16,6 +16,8 @@ declare global {
 }
 
 let carregado = false;
+/** Pixel da página aberta: os eventos vão só para ele, mesmo que outro já tenha sido iniciado na visita. */
+let pixelDaPaginaAtual: string | null = null;
 const pixelsIniciados = new Set<string>();
 
 function carregarPixel(pixelId: string) {
@@ -24,7 +26,8 @@ function carregarPixel(pixelId: string) {
     // bootstrap já carregado: apenas inicializa o pixel adicional
     pixelsIniciados.add(pixelId);
     window.fbq("init", pixelId);
-    window.fbq("track", "PageView");
+    // Só o pixel novo recebe esta visita; o anterior já a registou.
+    window.fbq("trackSingle", pixelId, "PageView");
     return;
   }
   if (carregado) return;
@@ -94,7 +97,9 @@ function jaEnviado(chave: string, janelaMs: number) {
 
 export function trackPixel(evento: string, params?: Record<string, unknown>, eventID?: string) {
   if (typeof window === "undefined" || !window.fbq) return;
-  window.fbq("track", evento, params ?? {}, { eventID: eventID ?? novoEventId() });
+  const opcoes = { eventID: eventID ?? novoEventId() };
+  if (pixelDaPaginaAtual) window.fbq("trackSingle", pixelDaPaginaAtual, evento, params ?? {}, opcoes);
+  else window.fbq("track", evento, params ?? {}, opcoes);
 }
 
 /**
@@ -131,20 +136,28 @@ export function MetaPixel({ pixelId }: { pixelId?: string | null }) {
   const pixelAtivo = pixelDaPagina(pathname, pixelId);
 
   useEffect(() => {
+    pixelDaPaginaAtual = pixelAtivo;
     if (!pixelAtivo || typeof window === "undefined") return;
     if (pixelsIniciados.has(pixelAtivo)) return;
     carregarPixel(pixelAtivo);
   }, [pixelAtivo]);
 
   const prevPath = useRef<string>(pathname);
+  const jaVisto = useRef<Set<string>>(new Set(pixelAtivo ? [pixelAtivo] : []));
   useEffect(() => {
     capturarUtms();
     if (!carregado) return;
     // evita PageView duplo na carga inicial (já disparado em carregarPixel)
     if (prevPath.current === pathname) return;
     prevPath.current = pathname;
-    window.fbq?.("track", "PageView");
-  }, [pathname]);
+    const destino = pixelDaPagina(pathname, pixelId);
+    // Página cujo pixel acabou de ser iniciado já registou a visita em carregarPixel.
+    if (!destino || !jaVisto.current.has(destino)) {
+      if (destino) jaVisto.current.add(destino);
+      return;
+    }
+    window.fbq?.("trackSingle", destino, "PageView");
+  }, [pathname, pixelId]);
 
   if (!pixelAtivo) return null;
 

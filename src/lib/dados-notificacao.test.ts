@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { codigoPaisNotificacao, dadosNotificacao, ofertaNotificacao, tipoOfertaDaCampanha, recusaNotificacao } from './dados-notificacao';
+import { codigoPaisNotificacao, dadosNotificacao, ofertaNotificacao, tipoOfertaDaCampanha, recusaNotificacao, assinaturaNotificacao } from './dados-notificacao';
 
 test('a recusa usa o motivo específico do banco antes do código genérico', () => {
   assert.deepEqual(recusaNotificacao({ ultimo_erro: { codigo: 'card_declined', decline_code: 'insufficient_funds' } }), {
@@ -70,4 +70,20 @@ test('não classifica pagamentos principais nem inventa o tipo de ofertas antiga
   assert.deepEqual(ofertaNotificacao({ campanha: 'nepal-oferta', oferta_para: 'betty' }), { tipo: null, adicional: true, destinatarios: ['Betty'] });
   assert.equal(ofertaNotificacao({ oferta_tipo: 'invalido' }).tipo, null);
   assert.equal(ofertaNotificacao(null).adicional, false);
+});
+
+test('o aviso identifica a assinatura mensal pelo tipo guardado no pedido', () => {
+  assert.deepEqual(assinaturaNotificacao({ mensal: true }), { mensal: true, renovacao: false });
+});
+test('a renovação aparece separada da primeira cobrança da assinatura', () => {
+  assert.deepEqual(assinaturaNotificacao({ mensal: true, renovacao: true }), { mensal: true, renovacao: true });
+});
+test('pagamentos únicos e ofertas não recebem a indicação de assinatura', () => {
+  assert.equal(assinaturaNotificacao({ mensal: false, oferta_tipo: 'upsell' }, 'pi_123'), null);
+  assert.equal(assinaturaNotificacao(null), null);
+  assert.equal(assinaturaNotificacao({ mensal: 'true', renovacao: 'true' }), null);
+});
+test('assinaturas antigas sem frequência guardada não são classificadas como mensais', () => {
+  assert.deepEqual(assinaturaNotificacao(null, 'sub_123'), { mensal: false, renovacao: false });
+  assert.equal(assinaturaNotificacao(null, 'cs_123'), null);
 });

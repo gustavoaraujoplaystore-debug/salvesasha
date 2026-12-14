@@ -52,3 +52,9 @@
 
 ## Monthly payment presentation
 - Campaign payment summaries and forms use the frequency captured for that payment attempt, not the live selector; show the monthly amount and automatic renewal clearly while keeping extra offers one-time.
+
+## Shamila first paint
+- Render Shamila's sized priority poster before mounting its video on a user gesture, and defer offscreen story sections with content-visibility; this reduces first-paint work without changing the payment form. Do not preload its large font faces: the throttled check showed they compete with render-blocking CSS.
+
+## Subscription notices
+- Telegram identifies subscriptions from stored monthly/renewal flags or a Stripe subscription reference, never from the selected UI tab; a legacy reference alone does not prove its billing interval.

@@ -75,3 +75,13 @@ export function nomePaisNotificacao(codigo: string | null): string {
   if (!codigo) return 'Não identificado';
   return `${new Intl.DisplayNames(['pt'], { type: 'region' }).of(codigo) ?? codigo} (${codigo})`;
 }
+/** Read the saved billing type, not the payment method or the current page selector. */
+export function assinaturaNotificacao(raw: unknown, referencia?: unknown) {
+  const payload = raw && typeof raw === 'object' && !Array.isArray(raw)
+    ? raw as Record<string, unknown> : {};
+  const renovacao = payload['renovacao'] === true;
+  const mensal = payload['mensal'] === true || renovacao;
+  const assinaturaStripe = typeof referencia === 'string' && /^sub_[a-zA-Z0-9]+$/.test(referencia);
+  if (!mensal && !assinaturaStripe) return null;
+  return { mensal, renovacao };
+}

@@ -95,3 +95,9 @@
 - [ ] Confirmar na Meta que o servidor aceita as compras no pixel atual; aguardando a publicação e uma compra real (a chave de acesso pode não pertencer a este pixel).
 
 - [x] Identificar o donativo mensal no resumo e botão de pagamento das três campanhas, com aviso de renovação automática traduzido; 6 fluxos simulados no celular e 33 testes passaram, sem registos nem cobranças reais.
+
+- [x] Melhorar o carregamento principal de /donate3: capa prioritária com dimensões reservadas, vídeo só ao toque e desenho adiado das secções fora do ecrã; verificado em celular/computador e medido sob conexão limitada, sem alterar pagamentos.
+
+- [x] Identificar assinatura e renovação nos avisos de transação do Telegram a partir do pedido guardado; 9 avisos completos simulados e testes passaram, sem envio externo.
+
+- [ ] Confirmar a melhoria do LCP de /donate3 com novas medições dos visitantes; aguarda publicação e novas leituras.

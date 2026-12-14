@@ -1,5 +1,5 @@
 // Avisos no Telegram do administrador para cada mudança de transação.
-import { dadosNotificacao, nomePaisNotificacao, ofertaNotificacao, recusaNotificacao } from './dados-notificacao';
+import { dadosNotificacao, nomePaisNotificacao, ofertaNotificacao, recusaNotificacao, assinaturaNotificacao } from './dados-notificacao';
 import { ehEmailDeReserva, nomeProduto } from "./produto-gorjeta";
 const GATEWAY_URL = "https://connector-gateway.lovable.dev/telegram";
 
@@ -37,19 +37,24 @@ export async function notificarTransacao(pedidoId: string, tipo: Tipo) {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: p } = await supabaseAdmin
       .from("pedidos")
-      .select("id, email, nome, produto, upsell, metodo, total, itens, raw_payload, utm_campaign")
+      .select("id, email, nome, produto, upsell, metodo, total, itens, raw_payload, utm_campaign, gateway_session_id")
       .eq("id", pedidoId)
       .maybeSingle();
     if (!p) return;
     const atribuicao = dadosNotificacao(p.raw_payload, p.utm_campaign);
     const oferta = ofertaNotificacao(p.raw_payload);
     const recusa = recusaNotificacao(p.raw_payload);
+    const assinatura = assinaturaNotificacao(p.raw_payload, p.gateway_session_id);
     const moeda = (p.raw_payload as { moeda_cobranca?: string } | null)?.moeda_cobranca ?? "BRL";
     const valor = new Intl.NumberFormat(({ EUR: "pt-PT", USD: "en-US", CAD: "en-CA" } as Record<string, string>)[moeda] ?? "pt-BR", { style: "currency", currency: moeda }).format(p.total / 100);
     const email = ehEmailDeReserva(p.email) ? "sem e-mail" : p.email;
     const linhas = [
       tipo === "aprovada" ? "✅ <b>Transação APROVADA</b>" : tipo === "falhou" ? "❌ <b>Transação RECUSADA</b>" : "⏳ <b>Transação pendente</b>",
       `💰 ${escapar(valor)}`,
+      ...(assinatura ? [
+        `🔁 Tipo: ${assinatura.mensal ? 'Assinatura mensal' : 'Assinatura (frequência não registada)'}`,
+        ...(assinatura.renovacao ? ['🔄 Cobrança: Renovação mensal'] : []),
+      ] : []),
       `📦 ${escapar(nomeProduto(p.produto))}${p.itens?.length ? ` (${escapar(p.itens.join(", "))})` : ""}`,
       ...(oferta.adicional ? [
         `🛍️ Oferta: ${oferta.tipo === 'order_bump' ? 'Order bump' : oferta.tipo === 'upsell' ? 'Upsell' : 'Apoio extra (tipo não registado)'}`,

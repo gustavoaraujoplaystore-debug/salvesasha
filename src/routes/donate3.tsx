@@ -6,6 +6,7 @@ import { localizacaoCheckout } from "@/lib/idioma-checkout";
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useServerFn } from "@tanstack/react-start";
+import { flushSync } from "react-dom";
 import useEmblaCarousel from "embla-carousel-react";
 import { ArrowLeft, ArrowRight, ArrowUpRight, Check, ChevronDown, Link2, LockKeyhole, MessageCircle, MessageSquareText, Play } from "lucide-react";
 import { detectarMoedaCampanha, doarCartao } from "@/lib/pagamentos.functions";
@@ -43,7 +44,9 @@ export const Route = createFileRoute("/donate3")({
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
-    links: [{ rel: "preload", as: "image", href: shamilaVslPoster.url, fetchPriority: "high" }],
+    links: [
+      { rel: "preload", as: "image", href: shamilaVslPoster.url, fetchPriority: "high" },
+    ],
   }),
   component: Campanha,
 });
@@ -106,6 +109,7 @@ function Campanha() {
   const [fotoAtual, setFotoAtual] = useState(0);
   const videoRef = useRef<HTMLVideoElement>(null);
   const [videoIniciado, setVideoIniciado] = useState(false);
+  const [videoSolicitado, setVideoSolicitado] = useState(false);
   const [, setFundoAnterior] = useState(0);
   const fotoAtualRef = useRef(0);
   const [lembreteAberto, setLembreteAberto] = useState(false);
@@ -134,12 +138,14 @@ function Campanha() {
   const pagamentoConcluidoRef = useRef(false);
   const checkoutIniciadoRef = useRef(false);
   const iniciarVideo = useCallback(() => {
+    // Mount within the click so Safari retains the user's permission to play with sound.
+    flushSync(() => setVideoSolicitado(true));
     const video = videoRef.current;
     if (!video) return;
     video.muted = false;
     video.play().catch(() => {
-      video.muted = true;
-      video.play().catch(() => {});
+      setVideoSolicitado(false);
+      setVideoIniciado(false);
     });
   }, []);
   const [galeriaRef, galeriaApi] = useEmblaCarousel({
@@ -454,8 +460,20 @@ function Campanha() {
             </a>
             <span className="text-sm text-muted-foreground">{t("Pagamento seguro, sem saíres da página", "Secure payment, without leaving the page")}</span>
           </div>
-          <div className="relative mx-auto mt-6 w-full max-w-sm">
-            <video
+          <div className="relative mx-auto mt-6 aspect-[576/752] w-full max-w-sm bg-card">
+            {!videoIniciado && (
+              <img
+                src={shamilaVslPoster.url}
+                alt=""
+                width={576}
+                height={752}
+                loading="eager"
+                fetchPriority="high"
+                decoding="async"
+                className="absolute inset-0 size-full object-cover"
+              />
+            )}
+            {videoSolicitado && <video
               ref={videoRef}
               src={shamilaVsl.url}
               poster={shamilaVslPoster.url}
@@ -463,11 +481,13 @@ function Campanha() {
               playsInline
               preload="none"
               aria-label={t("Vídeo de apresentação da campanha da Shamila", "Shamila's campaign video")}
-              className="w-full bg-card"
+              width={576}
+              height={752}
+              className="absolute inset-0 size-full bg-card object-contain"
               onPlay={() => setVideoIniciado(true)}
             >
               {t("O teu navegador não consegue reproduzir este vídeo.", "Your browser cannot play this video.")}
-            </video>
+            </video>}
             {!videoIniciado && (
               <button
                 type="button"
@@ -489,13 +509,13 @@ function Campanha() {
           </div>
         </section>
 
-        <section className="mx-auto max-w-2xl px-5 pb-12">
+        <section style={{ contentVisibility: "auto", containIntrinsicSize: "auto 900px" }} className="mx-auto max-w-2xl px-5 pb-12">
           <h2 className="text-4xl font-extrabold tracking-[-0.04em] text-[var(--sh-plum-dark)]">{t("O cartaz ao lado da Shamila", "The sign beside Shamila")}</h2>
           <p className="mt-4 text-lg leading-8">{t("Na primeira fotografia, a Shamila está sentada ao lado de um cartaz escrito à mão a pedir medicação para a dor.", "In the first photo, Shamila is sitting beside a handwritten sign asking for pain medication.")}</p>
           <p className="mt-4 text-lg leading-8">{t("Nasceu com epidermólise bolhosa. As bolhas também podem aparecer dentro da boca. Nesses dias, até sentar-se para comer pode doer.", "She was born with epidermolysis bullosa. Blisters can also appear inside her mouth. On those days, even sitting down to eat can hurt.")}</p>
         </section>
 
-        <section className="bg-[var(--sh-lilac)] px-5 py-14">
+        <section style={{ contentVisibility: "auto", containIntrinsicSize: "auto 900px" }} className="bg-[var(--sh-lilac)] px-5 py-14">
           <div className="mx-auto max-w-2xl">
             <h2 className="text-center text-4xl font-extrabold leading-tight tracking-[-0.04em] text-[var(--sh-indigo)]">
               {t("Conhece a menina", "Meet the little girl")}<br />{t("que podes ajudar", "you can help")}
@@ -525,7 +545,7 @@ function Campanha() {
           </div>
         </section>
 
-        <section className="mx-auto max-w-2xl px-5 py-12">
+        <section style={{ contentVisibility: "auto", containIntrinsicSize: "auto 900px" }} className="mx-auto max-w-2xl px-5 py-12">
           <h2 className="text-3xl font-extrabold leading-tight tracking-[-0.04em]">{t("Porque é que a Shamila precisa de tratar as feridas todos os dias", "Why Shamila needs her wounds treated every day")}</h2>
           <p className="mt-4 leading-7">{t("A Shamila nasceu com epidermólise bolhosa (EB). Até a manga de uma camisola a roçar na pele pode deixar uma bolha dolorosa. As bolhas já chegaram a cobrir até 80% do corpo dela.", "Shamila was born with epidermolysis bullosa (EB). Even a sleeve rubbing against her skin can leave a painful blister. Blisters have covered up to 80% of her body.")}</p>
           <p className="mt-4 leading-7">{t("Quando a mãe troca um penso, ele pode ficar colado à ferida. Ao tirá-lo, a pele pode voltar a rasgar. O teu donativo pode ajudar a mãe a ter pensos limpos à mão para a próxima troca.", "When her mother changes a dressing, it can stick to the wound. Removing it can tear the skin again. Your donation can help her mother have clean dressings ready for the next change.")}</p>
@@ -646,7 +666,7 @@ function Campanha() {
           )}
         </section>
 
-        <section className="mx-auto max-w-2xl px-5">
+        <section style={{ contentVisibility: "auto", containIntrinsicSize: "auto 900px" }} className="mx-auto max-w-2xl px-5">
           <details className="group border-b border-border pb-3">
             <summary className="flex cursor-pointer list-none items-center justify-between text-xl font-bold text-[var(--sh-plum-dark)]">
               {t("A história completa da Shamila", "Shamila's full story")}
@@ -660,7 +680,7 @@ function Campanha() {
           </details>
         </section>
 
-        <section className="mx-auto mt-14 max-w-3xl px-0 sm:px-5">
+        <section style={{ contentVisibility: "auto", containIntrinsicSize: "auto 900px" }} className="mx-auto mt-14 max-w-3xl px-0 sm:px-5">
           <div className="relative overflow-hidden bg-gradient-to-br from-[var(--sh-plum-dark)] to-[var(--sh-plum)] px-8 pb-8 pt-10 text-[var(--sh-on)]">
             <span aria-hidden="true" className="absolute -right-24 -top-10 size-80 rounded-full border-[40px] border-[var(--sh-on)]/10" />
             <h2 className="relative text-4xl font-extrabold tracking-[-0.045em] sm:text-5xl">{t("Mensagens para a Shamila", "Messages for Shamila")}</h2>
@@ -699,7 +719,7 @@ function Campanha() {
           </div>
         </section>
 
-        <section className="mx-auto max-w-2xl px-5 py-10">
+        <section style={{ contentVisibility: "auto", containIntrinsicSize: "auto 900px" }} className="mx-auto max-w-2xl px-5 py-10">
           <h2 className="border-b border-border pb-3 text-3xl font-extrabold tracking-[-0.04em]">{t("Perguntas frequentes", "Frequently asked questions")}</h2>
           <Accordion type="single" collapsible>
             <AccordionItem value="d">

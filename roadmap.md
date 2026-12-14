@@ -93,3 +93,5 @@
 
 - [x] Enviar as compras das campanhas ao mesmo pixel no navegador e no servidor, com a mesma moeda, e dirigir os outros eventos só ao pixel da página aberta.
 - [ ] Confirmar na Meta que o servidor aceita as compras no pixel atual; aguardando a publicação e uma compra real (a chave de acesso pode não pertencer a este pixel).
+
+- [x] Identificar o donativo mensal no resumo e botão de pagamento das três campanhas, com aviso de renovação automática traduzido; 6 fluxos simulados no celular e 33 testes passaram, sem registos nem cobranças reais.

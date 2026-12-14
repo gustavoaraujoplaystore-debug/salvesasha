@@ -1,6 +1,9 @@
 import { criarTradutor } from './tradutor-campanhas';
 
 const texte: Record<string, string> = {
+  "Monthly donation": "Monatliche Spende",
+  "The same amount will be charged automatically every month.": "Derselbe Betrag wird jeden Monat automatisch abgebucht.",
+  "Confirm monthly donation": "Monatliche Spende bestätigen",
   "euros": "Euro",
   "Brazilian reais": "brasilianischen Real",
   "US dollars": "US-Dollar",

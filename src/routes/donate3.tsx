@@ -124,6 +124,7 @@ function Campanha() {
     pedidoId: string;
     totalCentavos: number;
     moeda: MoedaCampanha;
+    mensal: boolean;
   } | null>(null);
   const cartaoRef = useRef<HTMLElement>(null);
   const chaveDoacaoRef = useRef<string | null>(null);
@@ -388,6 +389,7 @@ function Campanha() {
           pedidoId: intent.pedidoId,
           totalCentavos: intent.totalCentavos,
           moeda: intent.moeda,
+          mensal: !extra && mensal,
         });
         chaveRef.current = null;
       } else {
@@ -560,8 +562,8 @@ function Campanha() {
             <div className="mt-6 rounded-md border border-border bg-card p-5">
               <div className="mb-5 rounded-md bg-cause-soft px-4 py-3 text-sm">
                 <div className="flex items-center justify-between">
-                  <span className="font-semibold">{t("O teu donativo", "Your donation")}</span>
-                  <strong>{formatarCentavosCampanha(cartao.totalCentavos, cartao.moeda)}{mensal ? t("/mês", "/month") : ""}</strong>
+                  <span className="font-semibold">{cartao.mensal ? t("Donativo mensal", "Monthly donation") : t("O teu donativo", "Your donation")}</span>
+                  <strong>{formatarCentavosCampanha(cartao.totalCentavos, cartao.moeda)}{cartao.mensal ? t("/mês", "/month") : ""}</strong>
                 </div>
                 <p className="mt-1 text-right text-xs text-muted-foreground">{t("Pagamento processado em", "Payment processed in")} {nomeMoeda[cartao.moeda]}.</p>
               </div>
@@ -576,7 +578,8 @@ function Campanha() {
                 variant="cause"
                 somenteLink
                 mostrarCarteiras
-                permitirPix={moeda === "BRL" && !mensal}
+                mensal={cartao.mensal}
+                  permitirPix={cartao.moeda === "BRL" && !cartao.mensal}
                 valorFormatado={formatarCentavosCampanha(cartao.totalCentavos, cartao.moeda)}
                 onPago={(pedidoId) => { pagamentoConcluidoRef.current = true; void dispararPurchase(pedidoId); setDoacaoConcluida(true); }}
                 onVoltar={() => { setCartao(null); mostrarLembrete("abandono"); }}

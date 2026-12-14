@@ -1,6 +1,9 @@
 import { criarTradutor } from './tradutor-campanhas';
 
 const testi: Record<string, string> = {
+  "Monthly donation": "Donazione mensile",
+  "The same amount will be charged automatically every month.": "Lo stesso importo verrà addebitato automaticamente ogni mese.",
+  "Confirm monthly donation": "Conferma donazione mensile",
   "euros": "euro",
   "Brazilian reais": "real brasiliani",
   "US dollars": "dollari statunitensi",

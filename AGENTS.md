@@ -49,3 +49,6 @@
 
 ## Meta purchase events
 - Resolve a campaign order's Meta pixel, source page and currency only through `pixels.ts` (`pixelDaCampanha`, `paginaDaCampanha`, `moedaDoEvento`), used by both the browser Purchase (`trackSingle`) and the server send; no hardcoded or env-overridden campaign pixel IDs, so both copies reach the same pixel and deduplicate.
+
+## Monthly payment presentation
+- Campaign payment summaries and forms use the frequency captured for that payment attempt, not the live selector; show the monthly amount and automatic renewal clearly while keeping extra offers one-time.

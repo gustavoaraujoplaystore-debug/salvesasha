@@ -29,6 +29,7 @@ type Props = {
   somenteLink?: boolean;
   mostrarCarteiras?: boolean;
   permitirPix?: boolean;
+  mensal?: boolean;
   onPago: (pedidoId: string) => void;
   onVoltar: () => void;
 };
@@ -73,7 +74,7 @@ export function CartaoForm(props: Props) {
   );
 }
 
-function FormularioInterno({ totalCentavos, email, pedidoId, onPago, onVoltar, lang, pais, valorFormatado, variant, pagamentoRapidoDestacado = false, somenteLink = false, mostrarCarteiras = false, permitirPix = false }: Props) {
+function FormularioInterno({ totalCentavos, email, pedidoId, onPago, onVoltar, lang, pais, valorFormatado, variant, pagamentoRapidoDestacado = false, somenteLink = false, mostrarCarteiras = false, permitirPix = false, mensal = false }: Props) {
   const en = usaTextoIngles(lang);
   const traduzir = (texto: string) => traduzirCampanha(lang, texto);
   const ptPT = lang === "pt-PT";
@@ -175,6 +176,14 @@ function FormularioInterno({ totalCentavos, email, pedidoId, onPago, onVoltar, l
 
   return (
     <form onSubmit={confirmar} className="space-y-4">
+      {mensal ? (
+        <div className="rounded-xl border border-input bg-muted/30 p-3 text-sm">
+          <p className="font-semibold">{traduzir(en ? "Monthly donation" : "Donativo mensal")} · {valor}{traduzir(en ? "/month" : "/mês")}</p>
+          <p className="mt-1 text-xs leading-5 text-muted-foreground">
+            {traduzir(en ? "The same amount will be charged automatically every month." : "O mesmo valor será cobrado automaticamente todos os meses.")}
+          </p>
+        </div>
+      ) : null}
       {!somenteLink || mostrarCarteiras ? (
       <div className={temCarteira ? "space-y-3" : "hidden"}>
         <ExpressCheckoutElement
@@ -325,6 +334,8 @@ function FormularioInterno({ totalCentavos, email, pedidoId, onPago, onVoltar, l
           ? traduzir(en ? "Processing..." : ptPT ? "A processar..." : "Processando...")
           : processando
             ? traduzir(en ? "Awaiting confirmation..." : ptPT ? "A aguardar confirmação..." : "Aguardando confirmação...")
+            : mensal
+              ? `${traduzir(en ? "Confirm monthly donation" : "Confirmar donativo mensal")} · ${valor}${traduzir(en ? "/month" : "/mês")}`
             : somenteLink
               ? traduzir(en ? `Pay · ${valor}` : `Pagar · ${valor}`)
               : traduzir(en ? `Pay ${valor}` : `Pagar ${valor}`)}

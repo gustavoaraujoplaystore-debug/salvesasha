@@ -21,7 +21,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { detectarLocalDoPedido, garantirAcessosAposCadastro } from "@/lib/pagamentos.functions";
 import { MetaPixel } from "@/components/meta-pixel";
-import { UtmifyPixel } from "@/components/utmify-pixel";
+import { ZuptosPixel } from "@/components/zuptos-pixel";
 
 
 function NotFoundComponent() {
@@ -165,7 +165,7 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <MetaPixel pixelId={pixelId} />
-      <UtmifyPixel />
+      <ZuptosPixel />
       {usaEntradaDiscreta(pathname) ? <EntradaDiscreta>{experiencia}</EntradaDiscreta> : experiencia}
       <Toaster />
     </QueryClientProvider>

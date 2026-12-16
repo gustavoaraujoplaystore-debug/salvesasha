@@ -101,3 +101,6 @@
 - [x] Identificar assinatura e renovação nos avisos de transação do Telegram a partir do pedido guardado; 9 avisos completos simulados e testes passaram, sem envio externo.
 
 - [ ] Confirmar a melhoria do LCP de /donate3 com novas medições dos visitantes; aguarda publicação e novas leituras.
+
+- [x] Substituir o script da Utmify pelo código oficial da Zuptos, com bloqueio regional e por privacidade do navegador na rota sem banner.
+- [ ] Substituir o envio de vendas da Utmify pela Zuptos; aguardando as instruções de API/webhook para checkout próprio.

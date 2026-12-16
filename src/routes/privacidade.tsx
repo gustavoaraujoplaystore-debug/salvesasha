@@ -36,11 +36,11 @@ const blocos = [
   },
   {
     t: "Compartilhamento",
-    d: "Compartilhamos o mínimo necessário com: provedores de pagamento, provedor de hospedagem e banco de dados, ferramenta de mensuração de campanhas e plataforma de métricas de anúncios. Não vendemos dados pessoais.",
+    d: "Compartilhamos o mínimo necessário com: provedores de pagamento, provedor de hospedagem e banco de dados, ferramentas de mensuração de campanhas (Utmify e Zuptos) e plataformas de métricas de anúncios. Não vendemos dados pessoais.",
   },
   {
     t: "Cookies e mensuração",
-    d: "Utilizamos cookies e identificadores de eventos para medir a jornada de compra. Eventos enviados a plataformas de anúncios podem incluir dados pseudonimizados e um identificador de evento para evitar contagem duplicada.",
+    d: "Utilizamos cookies e identificadores de eventos para medir a jornada de compra e a eficácia dos anúncios. A Zuptos recebe os parâmetros de origem, um identificador aleatório do navegador e eventos de anúncio permitidos; não recebe dados digitados no checkout. Sem aceite de publicidade, ela fica bloqueada nas regiões que exigem consentimento, quando a localização não pode ser confirmada e quando o navegador envia Global Privacy Control. Você pode apagar os cookies ou recusar o rastreamento nas definições do navegador.",
   },
   {
     t: "Retenção",

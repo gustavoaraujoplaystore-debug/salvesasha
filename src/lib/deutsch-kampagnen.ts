@@ -242,7 +242,7 @@ const texte: Record<string, string> = {
   "Fast checkout": "Schnelle Zahlung",
   "Card": "Karte",
   "Enter card details": "Kartendaten eingeben",
-  "Enter your email to use your Link details or create a faster checkout for next time.": "Geben Sie Ihre E-Mail-Adresse ein, um Ihre Link-Daten zu nutzen oder beim nächsten Mal schneller zu bezahlen.",
+  "Optional email: to get your receipt and use your saved Link details.": "E-Mail optional: für Ihre Quittung und Ihre gespeicherten Link-Daten.",
   "Link email": "E-Mail für Link",
   "Your payment is being processed. Please don't try again.": "Ihre Zahlung wird verarbeitet. Bitte versuchen Sie es nicht erneut.",
   "Awaiting confirmation...": "Warten auf Bestätigung...",

@@ -1,6 +1,7 @@
 import { idiomaTraduzido, type IdiomaCampanha, type PaisCampanha } from "@/lib/pais-campanha";
 import { traduzirCampanha, usaTextoIngles } from "@/lib/traducao-campanhas";
 import { useEffect, useMemo, useState } from "react";
+import { flushSync } from "react-dom";
 import { loadStripe } from "@stripe/stripe-js";
 import {
   Elements,
@@ -14,6 +15,7 @@ import { brl } from "@/components/site-chrome";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft } from "lucide-react";
 import { registarEmailPagamento, sincronizarPedidoStripe } from "@/lib/pagamentos.functions";
+import { emailParaRecibo, estadoEmailPagamento } from "@/lib/email-pagamento";
 
 type Props = {
   clientSecret: string;
@@ -89,6 +91,8 @@ function FormularioInterno({ totalCentavos, email, pedidoId, onPago, onVoltar, l
   const [metodo, setMetodo] = useState<"link" | "cartao">("link");
   const [emailLink, setEmailLink] = useState(email ?? "");
   const [processando, setProcessando] = useState(false);
+  // O campo de e-mail do Link exige preenchimento; sem e-mail, sai do formulário antes de confirmar.
+  const [semEmail, setSemEmail] = useState(false);
 
   useEffect(() => {
     setErro(null);
@@ -125,7 +129,11 @@ function FormularioInterno({ totalCentavos, email, pedidoId, onPago, onVoltar, l
     setCarregando(true);
     const pagina = window.location.pathname.replace(/^\//, "") || "home";
     window.__lovableEvents?.track?.("project.payment_attempted", { page: pagina });
-    const emailConfirmacao = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(emailLink.trim()) ? emailLink.trim().toLowerCase() : null;
+    const emailConfirmacao = emailParaRecibo(emailLink);
+    if (estadoEmailPagamento(emailLink) === "vazio" && !semEmail) {
+      flushSync(() => setSemEmail(true));
+      await new Promise((resolver) => window.setTimeout(resolver, 0));
+    }
     if (emailConfirmacao) {
       try {
         await registarEmailPagamento({ data: { pedidoId, email: emailConfirmacao } });
@@ -144,6 +152,7 @@ function FormularioInterno({ totalCentavos, email, pedidoId, onPago, onVoltar, l
     if (error) {
       window.__lovableEvents?.track?.("project.payment_failed", { page: pagina, reason: error.code ?? error.type ?? "unknown" });
       setErro(error.message ?? (traduzir(en ? "We couldn't complete the payment." : "Não foi possível concluir o pagamento.")));
+      setSemEmail(false);
       setCarregando(false);
       return;
     }
@@ -166,6 +175,7 @@ function FormularioInterno({ totalCentavos, email, pedidoId, onPago, onVoltar, l
           ? "Pagamento não confirmado. Tenta novamente."
           : "Pagamento não confirmado. Tente novamente."),
     );
+    setSemEmail(false);
     setCarregando(false);
   }
 
@@ -281,14 +291,14 @@ function FormularioInterno({ totalCentavos, email, pedidoId, onPago, onVoltar, l
         </div>
       </div>
 
-      {metodo === "link" && !(pagamentoRapidoDestacado && temLinkExpresso) ? (
+      {metodo === "link" && !semEmail && !(pagamentoRapidoDestacado && temLinkExpresso) ? (
         <div className="rounded-xl border border-border bg-muted/30 p-3">
           <p className="mb-3 text-xs leading-5 text-muted-foreground">
             {traduzir(en
-              ? "Enter your email to use your Link details or create a faster checkout for next time."
+              ? "Optional email: to get your receipt and use your saved Link details."
               : ptPT
-                ? "Introduz o teu e-mail para usares os dados guardados no Link ou agilizares a próxima compra."
-                : "Informe seu e-mail para usar os dados salvos no Link ou agilizar sua próxima compra.")}
+                ? "E-mail opcional: para receberes o recibo e usares os dados guardados no Link."
+                : "E-mail opcional: para receber o recibo e usar os dados salvos no Link.")}
           </p>
           <div aria-label={traduzir(en ? "Link email" : "E-mail do Link")}>
             <LinkAuthenticationElement

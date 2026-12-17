@@ -1,7 +1,8 @@
 export const TEMPO_UPSELL_INATIVIDADE_MS = 40_000;
 
-export function deveMostrarUpsellNoRegresso(saidaRegistada: boolean, pago: boolean) {
-  return !pago && saidaRegistada;
+/** Quem volta com o formulário de pagamento aberto ainda está a pagar: a oferta nunca o cobre. */
+export function deveMostrarUpsellNoRegresso(saidaRegistada: boolean, pago: boolean, pagamentoAberto: boolean) {
+  return !pago && !pagamentoAberto && saidaRegistada;
 }
 
 export function podeMostrarUpsell(

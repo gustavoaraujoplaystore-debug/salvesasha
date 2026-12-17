@@ -239,7 +239,7 @@ function Doacao() {
 
     const aoRegressar = () => {
       if (document.visibilityState !== "visible") return;
-      if (!deveMostrarUpsellNoRegresso(saiuDaPagina, pagamentoConcluidoRef.current)) return;
+      if (!deveMostrarUpsellNoRegresso(saiuDaPagina, pagamentoConcluidoRef.current, Boolean(cartao))) return;
       saiuDaPagina = false;
       mostrarLembrete("abandono");
     };
@@ -256,12 +256,8 @@ function Doacao() {
       if (window.location.pathname === caminhoAtual) aoRegressar();
     };
 
-    const aoSairComRato = (evento: MouseEvent) => {
-      if (cartao && evento.clientY <= 0) mostrarLembrete("abandono");
-    };
 
     document.addEventListener("visibilitychange", aoMudarVisibilidade);
-    document.documentElement.addEventListener("mouseleave", aoSairComRato);
     window.addEventListener("pagehide", marcarSaidaDoCheckout);
     window.addEventListener("pageshow", aoRestaurarPagina);
     window.addEventListener("focus", aoRegressar);
@@ -269,7 +265,6 @@ function Doacao() {
     return () => {
       window.clearTimeout(temporizador);
       document.removeEventListener("visibilitychange", aoMudarVisibilidade);
-      document.documentElement.removeEventListener("mouseleave", aoSairComRato);
       window.removeEventListener("pagehide", marcarSaidaDoCheckout);
       window.removeEventListener("pageshow", aoRestaurarPagina);
       window.removeEventListener("focus", aoRegressar);

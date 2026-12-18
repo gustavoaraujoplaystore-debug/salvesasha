@@ -635,6 +635,7 @@ function Doacao() {
                   pais={pais}
                   variant="cause"
                   somenteLink
+                  mostrarCarteiras
                   mensal={cartao.mensal}
                   permitirPix={cartao.moeda === "BRL" && !cartao.mensal}
                   valorFormatado={formatarCentavosCampanha(cartao.totalCentavos, cartao.moeda)}

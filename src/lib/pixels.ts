@@ -6,10 +6,10 @@
  */
 
 /** Pixel dos donativos da Scarlett e da Betty (/donate e /donate2). */
-export const PIXEL_DOACAO = "3469995069849359";
+export const PIXEL_DOACAO = "2297321507500930";
 
 /** Pixel da campanha da Shamila (/donate3). Troca-se apenas este valor. */
-export const PIXEL_SHAMILA = "3469995069849359";
+export const PIXEL_SHAMILA = "2297321507500930";
 
 /** Páginas de donativo: só carregam o pixel da campanha, nunca o principal. */
 export const PAGINAS_DOACAO = ["/donate", "/donate2", "/donate3"] as const;
@@ -44,7 +44,11 @@ export function paginaDaCampanha(campanha: string | null | undefined): string {
 const MOEDAS_EVENTO = ["EUR", "USD", "CAD", "BRL"] as const;
 
 /** Moeda realmente cobrada, igual no evento do navegador e no do servidor. */
-export function moedaDoEvento(campanha: boolean, itens: readonly string[] | null | undefined, moedaCobranca?: unknown): string {
+export function moedaDoEvento(
+  campanha: boolean,
+  itens: readonly string[] | null | undefined,
+  moedaCobranca?: unknown,
+): string {
   if (!campanha) return "BRL";
   const guardada = typeof moedaCobranca === "string" ? moedaCobranca.toUpperCase() : "";
   if ((MOEDAS_EVENTO as readonly string[]).includes(guardada)) return guardada;

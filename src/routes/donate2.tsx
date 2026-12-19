@@ -1,6 +1,7 @@
 import { LOCALE_DO_IDIOMA, idiomaTraduzido } from "@/lib/pais-campanha";
 import { useLocalInicial, useTraducaoCampanha } from "@/hooks/use-idioma-checkout";
 import { UpsellEntradaCampanha } from "@/components/upsell-entrada-campanha";
+import { ImagemTopoCampanhas } from "@/components/imagem-topo-campanhas";
 import { deveMostrarUpsellNoRegresso, podeMostrarUpsell, TEMPO_UPSELL_INATIVIDADE_MS } from "@/lib/gatilhos-upsell";
 import { localizacaoCheckout } from "@/lib/idioma-checkout";
 import { createFileRoute } from "@tanstack/react-router";
@@ -404,6 +405,7 @@ function Campanha() {
         checkoutIniciadoRef.current = true;
       }
     }} className="donation-page min-h-screen bg-card text-foreground">
+      <ImagemTopoCampanhas />
       <header className="sticky top-0 z-50 border-b border-border bg-card/95 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-lg items-center justify-between gap-4 px-4">
           <div className="flex min-w-0 items-center gap-2.5">

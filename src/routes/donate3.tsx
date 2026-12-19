@@ -1,6 +1,7 @@
 import { LOCALE_DO_IDIOMA, idiomaTraduzido } from "@/lib/pais-campanha";
 import { useLocalInicial, useTraducaoCampanha } from "@/hooks/use-idioma-checkout";
 import { UpsellEntradaCampanha } from "@/components/upsell-entrada-campanha";
+import { ImagemTopoCampanhas } from "@/components/imagem-topo-campanhas";
 import { deveMostrarUpsellNoRegresso, podeMostrarUpsell, TEMPO_UPSELL_INATIVIDADE_MS } from "@/lib/gatilhos-upsell";
 import { localizacaoCheckout } from "@/lib/idioma-checkout";
 import { createFileRoute } from "@tanstack/react-router";
@@ -424,6 +425,7 @@ function Campanha() {
         checkoutIniciadoRef.current = true;
       }
     }} className="shamila-page min-h-screen">
+      <ImagemTopoCampanhas />
       <header className="sticky top-0 z-50 border-b border-border bg-card/95 backdrop-blur">
         <div className="mx-auto flex h-[74px] max-w-3xl items-center justify-between gap-4 px-4">
           <div className="mx-auto flex items-center gap-2.5">

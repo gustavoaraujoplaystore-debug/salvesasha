@@ -40,6 +40,18 @@ import bettyHospital from "@/assets/betty-hospital-grande.webp.asset.json";
 import bettyHospitalMini from "@/assets/betty-hospital-mini.webp.asset.json";
 import bettyFamilia from "@/assets/betty-familia-grande.webp.asset.json";
 import bettyFamiliaMini from "@/assets/betty-familia-mini.webp.asset.json";
+import bettyBrinquedo from "@/assets/betty-brinquedo-grande.webp.asset.json";
+import bettyBrinquedoMini from "@/assets/betty-brinquedo-mini.webp.asset.json";
+import bettyPasseio from "@/assets/betty-passeio-grande.webp.asset.json";
+import bettyPasseioMini from "@/assets/betty-passeio-mini.webp.asset.json";
+import bettyAboboras from "@/assets/betty-aboboras-grande.webp.asset.json";
+import bettyAboborasMini from "@/assets/betty-aboboras-mini.webp.asset.json";
+import bettyBoneAzul from "@/assets/betty-bone-azul-grande.webp.asset.json";
+import bettyBoneAzulMini from "@/assets/betty-bone-azul-mini.webp.asset.json";
+import bettyCarrossel from "@/assets/betty-carrossel-grande.webp.asset.json";
+import bettyCarrosselMini from "@/assets/betty-carrossel-mini.webp.asset.json";
+import bettyOutono from "@/assets/betty-outono-grande.webp.asset.json";
+import bettyOutonoMini from "@/assets/betty-outono-mini.webp.asset.json";
 
 const titulo = "Ajuda a Betty na luta contra o cancro";
 const descricao =
@@ -84,6 +96,12 @@ const fotos = [
   { imagem: bettySorriso, miniatura: bettySorrisoMini, alt: "A Betty a sorrir para a câmara", altEn: "Betty smiling at the camera" },
   { imagem: bettyHospital, miniatura: bettyHospitalMini, alt: "A Betty a descansar na cama do hospital", altEn: "Betty resting in her hospital bed" },
   { imagem: bettyFamilia, miniatura: bettyFamiliaMini, alt: "A Betty a descansar ao colo da mãe, junto da família", altEn: "Betty resting in her mother's arms with her family" },
+  { imagem: bettyBrinquedo, miniatura: bettyBrinquedoMini, alt: "A Betty a sorrir num brinquedo colorido", altEn: "Betty smiling on a colorful ride" },
+  { imagem: bettyPasseio, miniatura: bettyPasseioMini, alt: "A Betty a sorrir junto de uma vitrina de prémios", altEn: "Betty smiling beside a display of awards" },
+  { imagem: bettyAboboras, miniatura: bettyAboborasMini, alt: "A Betty com um gorro rosa entre abóboras", altEn: "Betty wearing a pink hat among pumpkins" },
+  { imagem: bettyBoneAzul, miniatura: bettyBoneAzulMini, alt: "A Betty com um boné azul e um casaco de flores", altEn: "Betty wearing a blue cap and a floral cardigan" },
+  { imagem: bettyCarrossel, miniatura: bettyCarrosselMini, alt: "A Betty num cavalo de carrossel", altEn: "Betty on a carousel horse" },
+  { imagem: bettyOutono, miniatura: bettyOutonoMini, alt: "A Betty num passeio entre folhas de outono", altEn: "Betty on a walk among autumn leaves" },
 ];
 
 function eurMeta(v: number) {

@@ -2,7 +2,7 @@ import { idiomaTraduzido, type IdiomaCampanha, type PaisCampanha } from "@/lib/p
 import { traduzirCampanha, usaTextoIngles } from "@/lib/traducao-campanhas";
 import { useEffect, useMemo, useState } from "react";
 import { flushSync } from "react-dom";
-import { loadStripe } from "@stripe/stripe-js";
+import { loadStripe, type PaymentIntentResult } from "@stripe/stripe-js";
 import {
   Elements,
   ExpressCheckoutElement,
@@ -130,7 +130,9 @@ function FormularioInterno({ totalCentavos, email, pedidoId, onPago, onVoltar, l
     const pagina = window.location.pathname.replace(/^\//, "") || "home";
     window.__lovableEvents?.track?.("project.payment_attempted", { page: pagina });
     const emailConfirmacao = emailParaRecibo(emailLink);
-    if (estadoEmailPagamento(emailLink) === "vazio" && !semEmail) {
+    // Sem e-mail válido para entregar à Stripe, o formulário deixa de o exigir antes de confirmar.
+    const campoEmailVisivel = metodo === "link" && !semEmail && !(pagamentoRapidoDestacado && temLinkExpresso);
+    if (!emailConfirmacao && !semEmail && (estadoEmailPagamento(emailLink) === "vazio" || !campoEmailVisivel)) {
       flushSync(() => setSemEmail(true));
       await new Promise((resolver) => window.setTimeout(resolver, 0));
     }
@@ -141,14 +143,27 @@ function FormularioInterno({ totalCentavos, email, pedidoId, onPago, onVoltar, l
         // O recibo ainda é solicitado na confirmação, mesmo se a sincronização do e-mail falhar.
       }
     }
-    const { error, paymentIntent } = await stripe.confirmPayment({
-      elements,
-      redirect: "if_required",
-      confirmParams: {
-        ...(emailConfirmacao ? { receipt_email: emailConfirmacao } : {}),
-        return_url: `${window.location.origin}/obrigado?pedido=${pedidoId}`,
-      },
-    });
+    let resultado: PaymentIntentResult;
+    try {
+      resultado = await stripe.confirmPayment({
+        elements,
+        redirect: "if_required",
+        confirmParams: {
+          ...(emailConfirmacao
+            ? { receipt_email: emailConfirmacao, payment_method_data: { billing_details: { email: emailConfirmacao } } }
+            : {}),
+          return_url: `${window.location.origin}/obrigado?pedido=${pedidoId}`,
+        },
+      });
+    } catch {
+      // Uma falha inesperada da Stripe não pode deixar o botão preso em «a processar».
+      window.__lovableEvents?.track?.("project.payment_failed", { page: pagina, reason: "confirm_exception" });
+      setErro(traduzir(en ? "We couldn't complete the payment." : "Não foi possível concluir o pagamento."));
+      setSemEmail(false);
+      setCarregando(false);
+      return;
+    }
+    const { error, paymentIntent } = resultado;
     if (error) {
       window.__lovableEvents?.track?.("project.payment_failed", { page: pagina, reason: error.code ?? error.type ?? "unknown" });
       setErro(error.message ?? (traduzir(en ? "We couldn't complete the payment." : "Não foi possível concluir o pagamento.")));
@@ -313,7 +328,7 @@ function FormularioInterno({ totalCentavos, email, pedidoId, onPago, onVoltar, l
         onReady={() => setPronto(true)}
         options={{
           layout: { type: "tabs", defaultCollapsed: false },
-          fields: { billingDetails: { email: "never" } },
+          fields: { billingDetails: { email: semEmail ? "auto" : "never" } },
           wallets: { link: "auto" },
           defaultValues: {
             billingDetails: {

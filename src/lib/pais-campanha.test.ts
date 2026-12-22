@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { moedaDoPais, paisDoIdioma, paisDoPedido, resolverPaisCampanha } from './pais-campanha';
+import { idiomaDoAcesso, idiomaDoIdioma, moedaDoPais, paisDoIdioma, paisDoPedido, resolverPaisCampanha } from './pais-campanha';
 import { localizacaoCheckout } from './idioma-checkout';
 import { calcularDonativoCampanha, metodosPagamentoCampanha } from './moedas';
 
@@ -74,4 +74,29 @@ test('o país do pedido vem da rede e, sem ele, do primeiro idioma do navegador'
   assert.equal(paisDoPedido(undefined, 'de-DE,de;q=0.9,en;q=0.8'), 'DE');
   assert.equal(paisDoPedido('XX', 'pt-BR,pt;q=0.9'), 'BR');
   assert.equal(paisDoPedido(undefined, undefined), 'PT');
+});
+
+test('país sem idioma configurado usa inglês mesmo com navegador em português', () => {
+  assert.equal(idiomaDoAcesso('JP', 'pt-BR,pt;q=0.9'), 'en');
+  assert.equal(idiomaDoAcesso('AR', 'es-AR,es;q=0.9'), 'en');
+});
+
+test('países com idioma próprio não são desviados para inglês', () => {
+  assert.equal(idiomaDoAcesso('PT', 'en-US'), 'pt-PT');
+  assert.equal(idiomaDoAcesso('BR', 'en-US'), 'pt-PT');
+  assert.equal(idiomaDoAcesso('IT', 'en-US'), 'it');
+  assert.equal(idiomaDoAcesso('CA', 'fr-CA'), 'en');
+});
+
+test('sem país, idioma desconhecido do navegador também usa inglês', () => {
+  assert.equal(idiomaDoAcesso(undefined, 'nl-NL,nl;q=0.9'), 'en');
+  assert.equal(idiomaDoIdioma(['nl-NL']), 'en');
+  assert.equal(idiomaDoAcesso(undefined, undefined), 'en');
+});
+
+test('inglês automático preserva a moeda que já seria escolhida', () => {
+  const pais = paisDoPedido('JP', 'pt-BR,pt;q=0.9');
+  assert.equal(idiomaDoAcesso('JP', 'pt-BR,pt;q=0.9'), 'en');
+  assert.equal(pais, 'BR');
+  assert.equal(moedaDoPais(pais), 'BRL');
 });

@@ -193,7 +193,7 @@ function Doacao() {
     const descricaoPagina = traduzir(en
       ? "Scarlett is 5 years old and needs reconstructive care and rehabilitation. Your voluntary donation supports her recovery in Ukraine."
       : "A Scarlett tem 5 anos e precisa de cuidados reconstrutivos e reabilitação. O teu donativo voluntário apoia a recuperação dela na Ucrânia.");
-    document.documentElement.lang = moeda === "BRL" ? "pt-BR" : lang;
+    document.documentElement.lang = lang === "pt-PT" && moeda === "BRL" ? "pt-BR" : lang;
     document.title = tituloPagina;
     document.querySelector('meta[name="description"]')?.setAttribute("content", descricaoPagina);
     document.querySelector('meta[property="og:title"]')?.setAttribute("content", traduzir(en ? "Help Scarlett Smile Without Pain" : "Ajuda a Scarlett a Sorrir Sem Dor"));

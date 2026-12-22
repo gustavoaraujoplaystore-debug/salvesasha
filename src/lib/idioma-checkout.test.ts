@@ -18,3 +18,7 @@ test('Canadá usa inglês mas país CA, nunca US', () => {
   assert.deepEqual(localizacaoCheckout('CAD'), { pais: 'CA', idioma: 'en' });
   assert.equal(moedaDoIdioma(['en-CA']), 'CAD');
 });
+test('inglês automático não muda o país nem a moeda apresentados no checkout', () => {
+  assert.deepEqual(localizacaoCheckout('BRL', 'BR', 'en'), { pais: 'BR', idioma: 'en' });
+  assert.deepEqual(localizacaoCheckout('EUR', 'PT', 'en'), { pais: 'PT', idioma: 'en' });
+});

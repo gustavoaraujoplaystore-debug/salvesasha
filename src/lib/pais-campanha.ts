@@ -26,6 +26,30 @@ export function paisDoIdioma(idiomas: readonly string[]): PaisCampanha {
   return 'PT';
 }
 
+export function idiomaDoPais(pais: PaisCampanha): IdiomaCampanha {
+  if (pais === 'US' || pais === 'CA') return 'en';
+  return IDIOMA_DO_PAIS[pais] ?? 'pt-PT';
+}
+
+/** Without a supported browser language, English is the safe visible fallback. */
+export function idiomaDoIdioma(idiomas: readonly string[]): IdiomaCampanha {
+  const idioma = (idiomas[0] ?? '').toLowerCase();
+  if (idioma.startsWith('pt') || idioma.startsWith('es') || idioma.startsWith('de') || idioma.startsWith('it')) return idiomaDoPais(paisDoIdioma([idioma]));
+  if (idioma.startsWith('fr') && !idioma.startsWith('fr-ca')) return 'fr';
+  return 'en';
+}
+
+/** An unsupported visitor country selects English without changing the existing currency fallback. */
+export function idiomaDoAcesso(codigoPais: string | undefined, acceptLanguage: string | undefined): IdiomaCampanha {
+  const codigo = codigoPais?.trim().toUpperCase();
+  if (codigo) {
+    const pais = PAISES_CAMPANHA.find(p => p === codigo);
+    return pais ? idiomaDoPais(pais) : 'en';
+  }
+  const idioma = (acceptLanguage ?? '').split(',')[0]?.split(';')[0]?.trim() ?? '';
+  return idiomaDoIdioma([idioma]);
+}
+
 export function moedaDoPais(pais: PaisCampanha): MoedaCampanha {
   const moedas: Record<PaisCampanha, MoedaCampanha> = { PT: 'EUR', ES: 'EUR', FR: 'EUR', DE: 'EUR', IT: 'EUR', BR: 'BRL', US: 'USD', CA: 'CAD' };
   return moedas[pais];

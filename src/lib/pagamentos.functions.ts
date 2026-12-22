@@ -7,7 +7,7 @@ import type Stripe from "stripe";
 import { CATALOGO, liberadosPor, precoCentavos, type ProdutoId } from "@/content/produtos";
 import { MOEDAS_CAMPANHA, eMoedaCampanha, metodosPagamentoCampanha, type MoedaCampanha } from "@/lib/moedas";
 
-import { PAISES_CAMPANHA, paisDoPedido, resolverPaisCampanha, moedaDoPais, type PaisCampanha } from "@/lib/pais-campanha";
+import { PAISES_CAMPANHA, idiomaDoAcesso, paisDoPedido, resolverPaisCampanha, moedaDoPais, type PaisCampanha } from "@/lib/pais-campanha";
 import { codigoPaisNotificacao, tipoOfertaDaCampanha } from './dados-notificacao';
 
 const PRECO_BASE = 1990; // centavos
@@ -731,14 +731,18 @@ export const detectarMoedaCampanha = createServerFn({ method: "GET" })
   .inputValidator((input) => z.object({ fallback: z.enum(MOEDAS_CAMPANHA).default("EUR"), paisFallback: z.enum(PAISES_CAMPANHA).optional() }).parse(input))
   .handler(async ({ data }) => {
     const paisPorMoeda: Record<MoedaCampanha, PaisCampanha> = { EUR: "PT", BRL: "BR", USD: "US", CAD: "CA" };
-    const pais = resolverPaisCampanha(getRequestHeader("cf-ipcountry"), data.paisFallback ?? paisPorMoeda[data.fallback]);
-    return { moeda: moedaDoPais(pais), pais };
+    const codigoPais = getRequestHeader("cf-ipcountry");
+    const idiomaNavegador = getRequestHeader("accept-language");
+    const pais = resolverPaisCampanha(codigoPais, data.paisFallback ?? paisPorMoeda[data.fallback]);
+    return { moeda: moedaDoPais(pais), pais, idioma: idiomaDoAcesso(codigoPais, idiomaNavegador) };
   });
 
 /** Resolved while the page is rendered, so campaign pages paint in the right language without waiting for the browser. */
 export const detectarLocalDoPedido = createServerFn({ method: "GET" }).handler(async () => {
-  const pais = paisDoPedido(getRequestHeader("cf-ipcountry"), getRequestHeader("accept-language"));
-  return { moeda: moedaDoPais(pais), pais };
+  const codigoPais = getRequestHeader("cf-ipcountry");
+  const idiomaNavegador = getRequestHeader("accept-language");
+  const pais = paisDoPedido(codigoPais, idiomaNavegador);
+  return { moeda: moedaDoPais(pais), pais, idioma: idiomaDoAcesso(codigoPais, idiomaNavegador) };
 });
 
 async function criarPedidoDoacao(

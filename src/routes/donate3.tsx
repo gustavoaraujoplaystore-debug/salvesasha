@@ -187,7 +187,7 @@ function Campanha() {
     const descricaoPagina = traduzir(en
       ? "Shamila was born with epidermolysis bullosa. Your donation helps her mother buy pain medication and wound dressings."
       : descricao);
-    document.documentElement.lang = moeda === "BRL" ? "pt-BR" : lang;
+    document.documentElement.lang = lang === "pt-PT" && moeda === "BRL" ? "pt-BR" : lang;
     document.title = tituloPagina;
     document.querySelector('meta[name="description"]')?.setAttribute("content", descricaoPagina);
     document.querySelector('meta[property="og:title"]')?.setAttribute("content", tituloPagina);

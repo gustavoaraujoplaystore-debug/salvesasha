@@ -101,7 +101,7 @@ function Campanha() {
   const [outro, setOutro] = useState("");
   const [usarOutro, setUsarOutro] = useState(false);
   const [cobrirTaxas, setCobrirTaxas] = useState(true);
-  const [mensal, setMensal] = useState(false);
+  const [mensal, setMensal] = useState(true);
   const [extraUsado, setExtraUsado] = useState(false);
   const [carregando, setCarregando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);

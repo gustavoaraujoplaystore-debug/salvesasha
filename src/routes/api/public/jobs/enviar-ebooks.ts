@@ -7,6 +7,9 @@ export const Route = createFileRoute("/api/public/jobs/enviar-ebooks")({
       POST: async ({ request }) => {
         const falha = await authenticateCronRequest(request);
         if (falha) return falha;
+        if (!process.env.RESEND_API_KEY?.trim() && !process.env.LOVABLE_API_KEY?.trim()) {
+          return new Response("Envio de e-books sem provedor configurado", { status: 503 });
+        }
         const { enviarEbooksPendentes } = await import("@/lib/envio-ebook.server");
         return Response.json(await enviarEbooksPendentes());
       },

@@ -70,6 +70,7 @@ export async function enviarEbooksPendentes() {
   const conteudo = new Uint8Array(await pdf.arrayBuffer());
 
   const { sendTemplateEmail } = await import("./email-templates/send-email");
+  const { DeliveryPaused } = await import("./email-templates/resend.server");
   const { EmailAPIError } = await import("@lovable.dev/email-js");
   let enviados = 0;
   for (const envio of pendentes) {
@@ -86,6 +87,10 @@ export async function enviarEbooksPendentes() {
         await supabaseAdmin.from("envios_ebook").update({ status: "bloqueado", erro: "Este endereço não aceita emails nossos." }).eq("id", envio.id);
       }
     } catch (e) {
+      if (e instanceof DeliveryPaused) {
+        console.error("Envio de e-books pausado:", e.message);
+        break;
+      }
       const api = e instanceof EmailAPIError ? e : null;
       // Serviço indisponível ou limite por hora: tenta de novo na próxima hora, sem contar como falha.
       if (api && (api.code === "domain_not_verified" || api.code === "emails_disabled" || api.status === 429)) {

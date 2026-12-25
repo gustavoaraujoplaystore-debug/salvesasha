@@ -1,3 +1,4 @@
+import { DeliveryPaused, sendEbook } from './resend.server'
 import * as React from 'react'
 import { render } from '@react-email/render'
 import {
@@ -16,10 +17,10 @@ const SITE_NAME = "21 Dias com Deus"
 // SENDER_DOMAIN is the verified sender FQDN: a delegated subdomain (e.g., "notify.example.com"), or, on a
 // domain registered through Lovable, the domain itself or a name under it (e.g., "example.com", "app.example.com").
 // It MUST match the sender verified in Lovable's email setup.
-const SENDER_DOMAIN = "21diascomdeus.life"
+const SENDER_DOMAIN = "childrenwithlove.org"
 // FROM_DOMAIN is the domain shown in the From: header (e.g., "example.com").
 // Can be the root domain when display_from_root is enabled — this is cosmetic only.
-const FROM_DOMAIN = "21diascomdeus.life"
+const FROM_DOMAIN = "childrenwithlove.org"
 
 export type SendTemplateEmailResult =
   | { sent: true }
@@ -62,9 +63,8 @@ export async function sendTemplateEmail(
   options: SendTemplateEmailOptions = {}
 ): Promise<SendTemplateEmailResult> {
   const apiKey = process.env['LOVABLE_API_KEY']
-  if (!apiKey) {
-    throw new Error('LOVABLE_API_KEY is not configured')
-  }
+  const direct = templateName === 'ebook-doador' && !!process.env.RESEND_API_KEY?.trim()
+  if (!direct && !apiKey) throw new DeliveryPaused('Provedor de e-mail não configurado')
 
   const template = TEMPLATES[templateName]
   if (!template) {
@@ -101,6 +101,14 @@ export async function sendTemplateEmail(
       ? template.subject(templateData)
       : template.subject
 
+  if (direct) {
+    const file = options.attachments?.[0]
+    if (!options.idempotencyKey || !file || options.attachments?.length !== 1 || sendAt || options.replyTo || options.essential) {
+      throw new DeliveryPaused('Configuração incompatível com o envio do PDF')
+    }
+    return sendEbook({ to: recipient, subject, html, text, key: options.idempotencyKey, pdf: file.content })
+  }
+  if (!apiKey) throw new DeliveryPaused('Provedor indisponível')
   try {
     const response = await sendLovableEmail(
       {

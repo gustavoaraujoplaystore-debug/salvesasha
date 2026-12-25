@@ -10,13 +10,13 @@ const Email = ({ nome }: Props) => {
   return (
     <Html lang="pt" dir="ltr">
       <Head />
-      <Preview>O seu ebook «21 Dias com Deus» segue em anexo, com a nossa gratidão.</Preview>
+      <Preview>O seu ebook «21 Dias Mais Perto de Deus» segue em anexo, com a nossa gratidão.</Preview>
       <Body style={main}>
         <Container style={container}>
           <Text style={marca}>21 DIAS COM DEUS</Text>
           <Heading style={titulo}>{primeiro ? `Obrigado, ${primeiro}.` : 'Obrigado pelo seu donativo.'}</Heading>
           <Text style={texto}>
-            A sua ajuda chegou a quem precisa, e quisemos agradecer com um presente: o ebook «21 Dias com Deus».
+            Agradecemos a sua contribuição com um presente, o ebook «21 Dias Mais Perto de Deus».
           </Text>
           <Text style={caixa}>
             O ebook segue em anexo a este email, em PDF. São 21 dias de leitura, oração e reflexão, um por dia, ao seu
@@ -24,7 +24,7 @@ const Email = ({ nome }: Props) => {
           </Text>
           <Text style={texto}>Que estas páginas lhe façam bem.</Text>
           <Hr style={linha} />
-          <Text style={rodape}>Recebeu este email porque fez um donativo em 21diascomdeus.life.</Text>
+          <Text style={rodape}>Recebeu este email porque fez um donativo em childrenwithlove.org.</Text>
         </Container>
       </Body>
     </Html>
@@ -33,7 +33,7 @@ const Email = ({ nome }: Props) => {
 
 export const template = {
   component: Email,
-  subject: 'O seu ebook «21 Dias com Deus»',
+  subject: 'O seu ebook «21 Dias Mais Perto de Deus»',
   displayName: 'Ebook para doadores',
   previewData: { nome: 'Maria Silva' },
 } satisfies TemplateEntry

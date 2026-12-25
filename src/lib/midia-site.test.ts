@@ -18,3 +18,20 @@ test("Campaign and product images resolve to local media", () => {
     if (path.endsWith("-mini.webp")) assert.ok(data.length < 20000, path);
   }
 });
+
+test("Gallery coverage includes full photos, thumbnails and story images", () => {
+  for (const [route, name, count, story] of [
+    ["donate", "scarlett", 9, 3],
+    ["donate2", "betty", 9, 0],
+    ["donate3", "shamila", 3, 2],
+  ] as const) {
+    const page = readFileSync("src/routes/" + route + ".tsx", "utf8");
+    const photos = Array.from(page.matchAll(/imagem: \{ url: "([^"]+)"/g), match => match[1]!);
+    assert.equal(new Set(photos).size, count);
+    for (const path of photos) {
+      assert.ok(path.startsWith("/media/" + name));
+      if (route !== "donate3") assert.ok(page.includes(path.replace(".webp", "-mini.webp")));
+    }
+    assert.equal(page.split('src="/media/' + name).length - 1, story);
+  }
+});

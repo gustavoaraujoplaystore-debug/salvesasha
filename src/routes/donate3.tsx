@@ -84,6 +84,7 @@ const LINK_WHATSAPP_EN = `https://wa.me/?text=${encodeURIComponent(
 
 const fotos = [
   { imagem: { url: "/media/shamila.webp" }, alt: "A Shamila com um cartaz escrito à mão a pedir ajuda para comprar medicação para a dor.", altEn: "Shamila holding a handwritten sign asking for help to buy pain medication." },
+  { imagem: { url: "/media/shamila-mae.webp" }, alt: "A Shamila com a mãe.", altEn: "Shamila with her mother." },
   { imagem: { url: "/media/shamila-rest.webp" }, alt: "Shamila com o seu peluche.", altEn: "Shamila with her soft toy." },
 ];
 
@@ -440,7 +441,7 @@ function Campanha() {
             </a>
             <span className="text-sm text-muted-foreground">{t("Pagamento seguro, sem saíres da página", "Secure payment, without leaving the page")}</span>
           </div>
-          <img src="/media/shamila.webp" width={576} height={578} fetchPriority="high"
+          <img src="/media/shamila.webp" width={650} height={816} fetchPriority="high"
             alt={t("Shamila com um cartaz escrito à mão", "Shamila holding a handwritten sign")}
             className="mx-auto mt-6 w-full max-w-sm rounded-2xl" />
         </section>
@@ -486,6 +487,10 @@ function Campanha() {
           <p className="mt-4 leading-7">{t("A Shamila nasceu com epidermólise bolhosa (EB). Até a manga de uma camisola a roçar na pele pode deixar uma bolha dolorosa. As bolhas já chegaram a cobrir até 80% do corpo dela.", "Shamila was born with epidermolysis bullosa (EB). Even a sleeve rubbing against her skin can leave a painful blister. Blisters have covered up to 80% of her body.")}</p>
           <p className="mt-4 leading-7">{t("Quando a mãe troca um penso, ele pode ficar colado à ferida. Ao tirá-lo, a pele pode voltar a rasgar. O teu donativo pode ajudar a mãe a ter pensos limpos à mão para a próxima troca.", "When her mother changes a dressing, it can stick to the wound. Removing it can tear the skin again. Your donation can help her mother have clean dressings ready for the next change.")}</p>
 
+          <figure className="mx-auto mt-6 max-w-sm">
+            <img src="/media/shamila-mae.webp" alt={t("A Shamila com a mãe.", "Shamila with her mother.")} loading="lazy" className="w-full rounded-2xl" />
+            <figcaption className="mt-2 text-sm text-foreground/70">{t("A Shamila com a mãe.", "Shamila with her mother.")}</figcaption>
+          </figure>
           <blockquote className="mt-8 border-l-4 border-[var(--sh-plum)] pl-4">
             <p className="text-2xl font-semibold leading-snug text-[var(--sh-plum-dark)]">{t("“Dá-lhe conforto nos momentos difíceis, força para enfrentar cada novo dia e os cuidados de que precisa.”", "“Give her comfort in the hard moments, strength to face each new day and the care she needs.”")}</p>
             <footer className="mt-2 text-sm text-foreground/70">{t("A nossa oração pela Shamila", "Our prayer for Shamila")}</footer>

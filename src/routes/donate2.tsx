@@ -76,7 +76,14 @@ const LINK_WHATSAPP_EN = `https://wa.me/?text=${encodeURIComponent(
 
 const fotos = [
   { imagem: { url: "/media/betty.webp" }, miniatura: { url: "/media/betty-mini.webp" }, alt: "Betty a sorrir", altEn: "Betty smiling" },
-  { imagem: { url: "/media/betty-portrait.webp" }, miniatura: { url: "/media/betty-portrait-mini.webp" }, alt: "Retrato da Betty", altEn: "Portrait of Betty" },
+  { imagem: { url: "/media/betty-casa.webp" }, miniatura: { url: "/media/betty-casa-mini.webp" }, alt: "Betty em casa", altEn: "Betty at home" },
+  { imagem: { url: "/media/betty-colo.webp" }, miniatura: { url: "/media/betty-colo-mini.webp" }, alt: "Betty ao colo", altEn: "Betty being held" },
+  { imagem: { url: "/media/betty-brinquedo.webp" }, miniatura: { url: "/media/betty-brinquedo-mini.webp" }, alt: "Betty num brinquedo colorido", altEn: "Betty on a colorful ride" },
+  { imagem: { url: "/media/betty-passeio.webp" }, miniatura: { url: "/media/betty-passeio-mini.webp" }, alt: "Betty junto a uma vitrina", altEn: "Betty beside a display case" },
+  { imagem: { url: "/media/betty-aboboras.webp" }, miniatura: { url: "/media/betty-aboboras-mini.webp" }, alt: "Betty entre abóboras", altEn: "Betty among pumpkins" },
+  { imagem: { url: "/media/betty-bone.webp" }, miniatura: { url: "/media/betty-bone-mini.webp" }, alt: "Betty com um boné azul", altEn: "Betty in a blue cap" },
+  { imagem: { url: "/media/betty-carrossel.webp" }, miniatura: { url: "/media/betty-carrossel-mini.webp" }, alt: "Betty no carrossel", altEn: "Betty on the carousel" },
+  { imagem: { url: "/media/betty-outono.webp" }, miniatura: { url: "/media/betty-outono-mini.webp" }, alt: "Betty entre folhas de outono", altEn: "Betty among autumn leaves" },
 ];
 
 function eurMeta(v: number) {

@@ -83,6 +83,13 @@ const LINK_WHATSAPP_EN = `https://wa.me/?text=${encodeURIComponent(
 const fotos = [
   { imagem: { url: "/media/scarlett.webp" }, miniatura: { url: "/media/scarlett-mini.webp" }, alt: "Scarlett a sorrir", altEn: "Scarlett smiling" },
   { imagem: { url: "/media/scarlett-red.webp" }, miniatura: { url: "/media/scarlett-red-mini.webp" }, alt: "Scarlett de camisola vermelha", altEn: "Scarlett in a red shirt" },
+  { imagem: { url: "/media/scarlett-preto.webp" }, miniatura: { url: "/media/scarlett-preto-mini.webp" }, alt: "Scarlett sentada à mesa", altEn: "Scarlett sitting at a table" },
+  { imagem: { url: "/media/scarlett-cadeira.webp" }, miniatura: { url: "/media/scarlett-cadeira-mini.webp" }, alt: "Scarlett na cadeira azul", altEn: "Scarlett in her blue chair" },
+  { imagem: { url: "/media/scarlett-sofa.webp" }, miniatura: { url: "/media/scarlett-sofa-mini.webp" }, alt: "Scarlett no sofá", altEn: "Scarlett on the sofa" },
+  { imagem: { url: "/media/scarlett-pijama.webp" }, miniatura: { url: "/media/scarlett-pijama-mini.webp" }, alt: "Scarlett de pijama azul", altEn: "Scarlett in blue pajamas" },
+  { imagem: { url: "/media/scarlett-hospital.webp" }, miniatura: { url: "/media/scarlett-hospital-mini.webp" }, alt: "Scarlett a receber cuidados no hospital", altEn: "Scarlett receiving hospital care" },
+  { imagem: { url: "/media/scarlett-verde.webp" }, miniatura: { url: "/media/scarlett-verde-mini.webp" }, alt: "Scarlett de camisola verde", altEn: "Scarlett in a green shirt" },
+  { imagem: { url: "/media/scarlett-descanso.webp" }, miniatura: { url: "/media/scarlett-descanso-mini.webp" }, alt: "Scarlett a descansar", altEn: "Scarlett resting" },
 ];
 
 // Valores da meta sem cêntimos, com ponto a separar milhares: 1.131 €
@@ -810,6 +817,13 @@ function Doacao() {
           </section>
 
 
+          <img
+            src="/media/scarlett-red.webp"
+            alt={t("A Scarlett a sorrir com uma camisola vermelha entre os brinquedos", "Scarlett smiling in a red sweater among her toys")}
+            className="mt-7 aspect-[0.95] w-full rounded-2xl object-contain object-top shadow-sm"
+            loading="lazy"
+          />
+
           <section className="py-10 text-center">
             <h2 className="text-xl font-extrabold">{t("A primeira operação é gratuita. A recuperação, não.", "The first surgery is free. The recovery isn't.")}</h2>
             <p className="mt-3 text-sm leading-7 text-muted-foreground">
@@ -846,6 +860,13 @@ function Doacao() {
           </section>
 
 
+          <img
+            src="/media/scarlett-hospital.webp"
+            alt={t("A Scarlett a receber cuidados no hospital", "Scarlett receiving care in the hospital")}
+            className="mt-7 aspect-[0.95] w-full rounded-2xl object-contain object-top shadow-sm"
+            loading="lazy"
+          />
+
           <section className="py-10 text-center">
             <h2 className="text-xl font-extrabold">{t("A meta: o primeiro dia de escola", "The goal: her first day of school")}</h2>
             <p className="mt-3 text-sm leading-7 text-muted-foreground">
@@ -856,6 +877,13 @@ function Doacao() {
             </p>
           </section>
 
+
+          <img
+            src="/media/scarlett-verde.webp"
+            alt={t("A Scarlett a sorrir em casa com uma camisola verde", "Scarlett smiling at home in a green sweater")}
+            className="aspect-[1.2] w-full rounded-2xl object-contain shadow-sm"
+            loading="lazy"
+          />
 
           <section className="py-10">
             <h2 className="text-center text-xl font-extrabold">{t("Ajudar leva um minuto", "Helping takes one minute")}</h2>

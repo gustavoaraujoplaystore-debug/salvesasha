@@ -33,7 +33,10 @@ export async function notificarTransacao(pedidoId: string, tipo: Tipo) {
   try {
     const lovableKey = process.env["LOVABLE_API_KEY"];
     const telegramKey = process.env["TELEGRAM_API_KEY"];
-    if (!lovableKey || !telegramKey) return;
+    const botToken = process.env["TELEGRAM_BOT_TOKEN"]?.trim();
+    const destino = process.env["TELEGRAM_CHAT_ID"]?.trim();
+    if (botToken && (!/^\d+:[A-Za-z0-9_-]+$/.test(botToken) || !destino || !/^[1-9]\d*$/.test(destino))) return;
+    if (!botToken && (!lovableKey || !telegramKey)) return;
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: p } = await supabaseAdmin
       .from("pedidos")
@@ -73,16 +76,16 @@ export async function notificarTransacao(pedidoId: string, tipo: Tipo) {
       ] : []),
       `🆔 <code>${p.id}</code>`,
     ];
-    const headers = cabecalhos(lovableKey, telegramKey);
-    const chatId = await descobrirChatId(headers);
+    const headers = botToken ? { "Content-Type": "application/json" } : cabecalhos(lovableKey ?? "", telegramKey ?? "");
+    const chatId = botToken ? destino : await descobrirChatId(headers);
     if (!chatId) return;
-    const res = await fetch(`${GATEWAY_URL}/sendMessage`, {
+    const res = await fetch(botToken ? `https://api.telegram.org/bot${botToken}/sendMessage` : `${GATEWAY_URL}/sendMessage`, {
       method: "POST",
       headers,
       body: JSON.stringify({ chat_id: chatId, text: linhas.join("\n"), parse_mode: "HTML" }),
     });
-    if (!res.ok) console.error(`Telegram [${res.status}]: ${await res.text()}`);
-  } catch (e) {
-    console.error("Falha ao notificar no Telegram:", e);
+    if (!res.ok) console.error(`Telegram [${res.status}]`);
+  } catch {
+    console.error("Falha ao notificar no Telegram");
   }
 }

@@ -19,8 +19,8 @@ export const Route = createFileRoute("/api/public/webhooks/stripe")({
         let event: Stripe.Event;
         try {
           event = await stripe.webhooks.constructEventAsync(body, signature, secret, undefined, Stripe.createSubtleCryptoProvider());
-        } catch (err) {
-          console.error("Stripe webhook signature error:", err);
+        } catch {
+          console.error("Stripe webhook signature error");
           return new Response("Invalid signature", { status: 400 });
         }
 
@@ -45,7 +45,7 @@ export const Route = createFileRoute("/api/public/webhooks/stripe")({
             .single();
 
           if (error) {
-            console.error("Stripe webhook DB error:", error);
+            console.error("Stripe webhook DB error:", error.code);
             return new Response("DB error", { status: 500 });
           }
           if (pedido) {

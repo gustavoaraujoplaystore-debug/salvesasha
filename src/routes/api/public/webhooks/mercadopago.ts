@@ -98,7 +98,7 @@ export const Route = createFileRoute("/api/public/webhooks/mercadopago")({
             .single();
 
           if (error) {
-            console.error("MP webhook DB error:", error);
+            console.error("MP webhook DB error:", error.code);
             return new Response("DB error", { status: 500 });
           }
           if (pedido) {

@@ -341,7 +341,7 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .entrada-principal {
-    animation: entrada-principal 100ms ease-out both;
+    animation: entrada-principal 70ms ease-out both;
   }
 }
 @keyframes entrada-principal {

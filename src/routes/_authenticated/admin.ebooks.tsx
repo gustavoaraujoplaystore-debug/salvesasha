@@ -26,10 +26,10 @@ type Envio = Awaited<ReturnType<typeof listarEnviosEbook>>[number];
 const ROTULOS: Record<EstadoEnvioEbook | "sem_email", { texto: string; classe: string }> = {
   sem_email: { texto: "Sem e-mail válido", classe: "bg-accent text-accent-foreground" },
   agendado: { texto: "Agendado", classe: "bg-muted text-muted-foreground" },
-  a_enviar: { texto: "A aguardar envio", classe: "bg-accent text-accent-foreground" },
-  enviado: { texto: "Enviado", classe: "bg-primary text-primary-foreground" },
+  a_enviar: { texto: "Em processamento", classe: "bg-accent text-accent-foreground" },
+  enviado: { texto: "Aceito pelo Resend", classe: "bg-primary text-primary-foreground" },
   falhou: { texto: "Falhou", classe: "bg-destructive/10 text-destructive" },
-  bloqueado: { texto: "Não aceita emails", classe: "bg-destructive/10 text-destructive" },
+  bloqueado: { texto: "Bloqueado", classe: "bg-destructive/10 text-destructive" },
 };
 
 const data = (iso: string) => new Date(iso).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
@@ -94,14 +94,14 @@ function AdminEbooks() {
 
       {!carregando && !erro ? (
         <p className="mt-6 text-sm text-muted-foreground">
-          {linhas.length} registados · {enviados} enviados · {semEmail} sem e-mail válido
+          {linhas.length} registados · {enviados} aceitos pelo Resend · {semEmail} sem e-mail válido
         </p>
       ) : null}
 
       {!carregando && linhas.length === 0 && !erro ? (
         <div className="card-soft mt-4 p-8 text-center">
           <h2 className="text-xl">Ainda não há envios registados</h2>
-          <p className="mt-2 text-sm text-muted-foreground">Cada nova gorjeta confirmada aparece aqui.</p>
+          <p className="mt-2 text-sm text-muted-foreground">O primeiro pagamento confirmado com e-mail válido entra na fila.</p>
         </div>
       ) : null}
 
@@ -112,8 +112,22 @@ function AdminEbooks() {
               <h2 className="truncate text-base font-semibold">{e.nome || emailParaEbook(e.email) || "Doador sem e-mail"}</h2>
               <p className="break-all text-sm text-muted-foreground">{emailParaEbook(e.email) || "Endereço não informado"}</p>
               <p className="mt-2 text-xs text-muted-foreground">
-                Pago em {data(e.pagoEm)} · {e.estado === "sem_email" ? "Envio indisponível" : e.enviadoEm ? `Enviado em ${data(e.enviadoEm)}` : `Envio previsto para ${data(e.enviarEm)}`}
+                Pago em {data(e.pagoEm)} · {e.estado === "sem_email" ? "Envio indisponível" : e.enviadoEm ? `Aceito em ${data(e.enviadoEm)}` : `Envio previsto para ${data(e.enviarEm)}`}
               </p>
+              <details className="mt-3 text-sm">
+                <summary className="cursor-pointer font-semibold">Histórico do envio</summary>
+                <div className="mt-2 space-y-1 break-all text-xs text-muted-foreground">
+                  <p>Pedido · {e.pedidoId}</p>
+                  {e.arquivo && <p>{e.arquivo} · versão {e.versao?.slice(0, 12)}</p>}
+                  {e.resendId && <p>Resend · {e.resendId}</p>}
+                  <ol className="space-y-1">
+                    {e.historico.map((item, i) => (
+                      <li key={i}>{data(item.em)} · {ROTULOS[item.estado as EstadoEnvioEbook]?.texto ?? item.estado}{item.erro ? " — " + item.erro : ""}</li>
+                    ))}
+                  </ol>
+                  {!e.historico.length && <p>Sem tentativas registradas.</p>}
+                </div>
+              </details>
               {e.erro ? <p className="mt-1 text-xs text-destructive">{e.erro}</p> : null}
             </div>
             <span className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${ROTULOS[e.estado].classe}`}>

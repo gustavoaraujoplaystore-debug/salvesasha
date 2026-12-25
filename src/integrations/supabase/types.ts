@@ -55,6 +55,10 @@ export type Database = {
       }
       envios_ebook: {
         Row: {
+          resend_id: string | null
+          arquivo: string | null
+          versao: string | null
+          historico: Json
           created_at: string
           email: string
           enviado_em: string | null
@@ -70,6 +74,10 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          resend_id?: string | null
+          arquivo?: string | null
+          versao?: string | null
+          historico?: Json
           created_at?: string
           email: string
           enviado_em?: string | null
@@ -84,6 +92,10 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          resend_id?: string | null
+          arquivo?: string | null
+          versao?: string | null
+          historico?: Json
           created_at?: string
           email?: string
           enviado_em?: string | null

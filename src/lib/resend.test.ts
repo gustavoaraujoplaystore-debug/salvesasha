@@ -22,7 +22,7 @@ test('envia somente com PDF, chave estável e confirmação do provedor', async 
     await assert.rejects(sendEbook(input),DeliveryPaused)
     process.env["RESEND_API_KEY"]='teste-local'
     await assert.rejects(sendEbook({...input,pdf:new Uint8Array()}),DeliveryPaused)
-    assert.equal((await sendEbook(input)).sent,true)
+    assert.deepEqual(await sendEbook(input),{sent:true,resendId:'simulado'})
     for (status of [201,401,403,429,503]) await assert.rejects(sendEbook(input),DeliveryPaused)
     status=422
     await assert.rejects(sendEbook(input),/422/)

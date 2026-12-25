@@ -26,5 +26,5 @@ export async function sendEbook(input: {
   if (!response.ok) throw new Error('Envio recusado: ' + response.status)
   const result = await response.json() as {id?: string}
   if (!result.id) throw new DeliveryPaused('Sem confirmação do provedor')
-  return { sent: true } as const
+  return { sent: true, resendId: result.id } as const
 }

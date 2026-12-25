@@ -23,7 +23,7 @@ const SENDER_DOMAIN = "childrenwithlove.org"
 const FROM_DOMAIN = "childrenwithlove.org"
 
 export type SendTemplateEmailResult =
-  | { sent: true }
+  | { sent: true; resendId?: string }
   | { sent: false; reason: 'recipient_suppressed' }
   | { sent: false; reason: 'scheduled' }
 

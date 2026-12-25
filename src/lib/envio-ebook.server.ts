@@ -32,12 +32,17 @@ export async function listarEnvios() {
   const { supabaseAdmin } = await import("../integrations/supabase/client.server");
   const { data, error } = await supabaseAdmin
     .from("envios_ebook")
-    .select("id, email, nome, pago_em, enviar_em, status, enviado_em, erro")
+    .select("id, pedido_id, email, nome, pago_em, enviar_em, status, enviado_em, erro, resend_id, arquivo, versao, historico")
     .order("pago_em", { ascending: false })
     .limit(500);
   if (error) throw new Error("Não foi possível carregar os envios.");
   return (data ?? []).map((e) => ({
     id: e.id,
+    pedidoId: e.pedido_id,
+    resendId: e.resend_id,
+    arquivo: e.arquivo,
+    versao: e.versao,
+    historico: (Array.isArray(e.historico) ? e.historico : []) as { em: string; estado: string; erro: string | null }[],
     email: e.email,
     nome: e.nome,
     pagoEm: e.pago_em,
@@ -74,6 +79,8 @@ export async function enviarEbooksPendentes() {
   if (erroPdf || !pdf) throw new Error(`ebook: ${erroPdf?.message ?? "ficheiro em falta"}`);
   const conteudo = new Uint8Array(await pdf.arrayBuffer());
 
+  const digest = await crypto.subtle.digest("SHA-256", conteudo);
+  const versao = Array.from(new Uint8Array(digest), n => n.toString(16).padStart(2, "0")).join("");
   const { sendTemplateEmail } = await import("./email-templates/send-email");
   const { DeliveryPaused } = await import("./email-templates/resend.server");
   const { EmailAPIError } = await import("@lovable.dev/email-js");
@@ -81,12 +88,12 @@ export async function enviarEbooksPendentes() {
   for (const envio of pendentes) {
     // A atualização condicional reserva a linha para um único executor.
     const { data: reserva, error: erroReserva } = await supabaseAdmin
-      .from("envios_ebook").update({ status: "a_enviar", updated_at: new Date().toISOString() })
+      .from("envios_ebook").update({ status: "a_enviar", arquivo: FICHEIRO_EBOOK.caminho, versao, updated_at: new Date().toISOString() })
       .eq("id", envio.id).eq("updated_at", envio.updated_at)
       .in("status", ["agendado", "a_enviar"]).select("updated_at").maybeSingle();
     if (erroReserva) throw new Error("Não foi possível reservar o envio.");
     if (!reserva) continue;
-    const salvar = async (dados: { status: string; erro: string | null; enviado_em?: string; tentativas?: number }) => {
+    const salvar = async (dados: { status: string; erro: string | null; enviado_em?: string; tentativas?: number; resend_id?: string }) => {
       const { error } = await supabaseAdmin.from("envios_ebook").update(dados)
         .eq("id", envio.id).eq("status", "a_enviar").eq("updated_at", reserva.updated_at).select("id").single();
       if (error) throw new Error("Não foi possível confirmar o estado do envio.");
@@ -97,6 +104,7 @@ export async function enviarEbooksPendentes() {
       continue;
     }
     let enviado: boolean;
+    let resendId: string | undefined;
     try {
       const resultado = await sendTemplateEmail("ebook-doador", email, {
         templateData: { nome: envio.nome ?? undefined },
@@ -104,6 +112,7 @@ export async function enviarEbooksPendentes() {
         attachments: [{ filename: FICHEIRO_EBOOK.caminho, content: conteudo, content_type: "application/pdf" }],
       });
       enviado = resultado.sent;
+      if (resultado.sent) resendId = resultado.resendId;
     } catch (e) {
       const api = e instanceof EmailAPIError ? e : null;
       if (e instanceof DeliveryPaused || (api && (api.code === "domain_not_verified" || api.code === "emails_disabled" || api.status === 429))) {
@@ -120,7 +129,7 @@ export async function enviarEbooksPendentes() {
       continue;
     }
     if (enviado) {
-      await salvar({ status: "enviado", enviado_em: new Date().toISOString(), erro: null });
+      await salvar({ status: "enviado", ...(resendId ? { resend_id: resendId } : {}), enviado_em: new Date().toISOString(), erro: null });
       enviados++;
     } else {
       await salvar({ status: "bloqueado", erro: "Este endereço não aceita emails nossos." });

@@ -34,6 +34,11 @@ global.fetch = async (input, init) => {
     if (req.method === "PATCH") {
       const body = await req.json();
       if (u.searchParams.get("updated_at") !== "eq." + stamp()) return Response.json([]);
+      if (body.status === "a_enviar") {
+        assert.match(body.versao, /^[a-f0-9]{64}$/);
+        assert.equal(body.arquivo, "21-days-closer-to-god.pdf");
+      }
+      if (body.status === "enviado") assert.equal(body.resend_id, "ok");
       version++;
       status = body.status;
       if (status === "a_enviar") return Response.json([{ updated_at: stamp() }]);

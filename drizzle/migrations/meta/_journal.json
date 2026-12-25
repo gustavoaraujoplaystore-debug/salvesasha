@@ -43,6 +43,13 @@
       "when": 1798237971721,
       "tag": "0005_avisos_cancelamento",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798239289535,
+      "tag": "0006_historico_ebook",
+      "breakpoints": true
     }
   ]
 }

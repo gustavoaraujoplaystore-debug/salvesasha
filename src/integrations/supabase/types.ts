@@ -14,6 +14,12 @@ export type Database = {
   }
   public: {
     Tables: {
+      avisos_cancelamento: {
+        Row: { evento: string; reservado_em: string; enviado_em: string | null }
+        Insert: { evento: string; reservado_em?: string; enviado_em?: string | null }
+        Update: { reservado_em?: string; enviado_em?: string | null }
+        Relationships: []
+      }
       acessos: {
         Row: {
           created_at: string

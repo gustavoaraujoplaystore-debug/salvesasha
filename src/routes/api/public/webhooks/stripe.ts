@@ -24,6 +24,12 @@ export const Route = createFileRoute("/api/public/webhooks/stripe")({
           return new Response("Invalid signature", { status: 400 });
         }
 
+        if (event.type === "customer.subscription.updated" || event.type === "customer.subscription.deleted") {
+          const { avisarCancelamento } = await import("@/lib/cancelamento.server");
+          const ok = await avisarCancelamento(event, stripeSecret);
+          return new Response(ok ? "ok" : "Retry later", { status: ok ? 200 : 503 });
+        }
+
         if (event.type === "checkout.session.completed") {
           const session = event.data.object as Stripe.Checkout.Session;
           const pedidoId = session.metadata?.["pedido_id"];

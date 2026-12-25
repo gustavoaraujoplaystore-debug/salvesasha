@@ -40,7 +40,7 @@
 
 ## Donor ebook delivery
 - Register the ebook delivery from `rastrearVendaAprovada`, the one step every paid path reaches, with eligibility and delay in `envio-ebook.ts`; one row per email in `envios_ebook` so renewals and extra offers never resend. The PDF is built by `scripts/gerar-ebook.py` and read from the private `ebooks` bucket, never from a public URL.
-- Send donor ebooks only from the hourly job route, which reads due `envios_ebook` rows and writes each real outcome back; a paused email service leaves rows scheduled instead of failed, so the admin record never claims an unsent email.
+- Send donor ebooks from the Cloudflare scheduled handler every 15 minutes or the authenticated job route, which reads due `envios_ebook` rows and writes each real outcome back; a paused email service leaves rows scheduled instead of failed, so the admin record never claims an unsent email.
 
 ## Campaign payment naming
 - Tag campaign offer keys with `-oferta-order-bump` or `-oferta-upsell` and persist the derived `oferta_tipo` for private Telegram notices; preserve origin lookup and never guess the type of legacy extras.

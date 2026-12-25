@@ -1,4 +1,4 @@
-import { ehGorjeta } from "./produto-gorjeta";
+import { ehEmailDeReserva, ehGorjeta } from "./produto-gorjeta";
 
 /** Regras do envio do ebook «21 Dias com Deus» aos doadores das campanhas. */
 
@@ -25,4 +25,9 @@ export type EstadoEnvioEbook = "agendado" | "a_enviar" | "enviado" | "falhou" | 
 export function estadoEnvioEbook(status: string, enviarEm: Date, agora: Date): EstadoEnvioEbook {
   if (status === "enviado" || status === "falhou" || status === "bloqueado") return status;
   return enviarEm.getTime() <= agora.getTime() ? "a_enviar" : "agendado";
+}
+
+export function emailParaEbook(valor: string) {
+  const email = valor.trim().toLowerCase();
+  return !ehEmailDeReserva(email) && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) ? email : null;
 }

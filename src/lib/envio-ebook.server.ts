@@ -1,4 +1,4 @@
-import { FICHEIRO_EBOOK, MAX_TENTATIVAS_EBOOK, dataEnvioEbook, recebeEbook } from "./envio-ebook";
+import { emailParaEbook, FICHEIRO_EBOOK, MAX_TENTATIVAS_EBOOK, dataEnvioEbook, recebeEbook } from "./envio-ebook";
 
 /**
  * Regista o envio do ebook para um donativo confirmado. Cada email recebe o
@@ -6,7 +6,7 @@ import { FICHEIRO_EBOOK, MAX_TENTATIVAS_EBOOK, dataEnvioEbook, recebeEbook } fro
  * não criam um segundo registo.
  */
 export async function registarEnvioEbook(pedidoId: string) {
-  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { supabaseAdmin } = await import("../integrations/supabase/client.server");
   const { data: pedido } = await supabaseAdmin
     .from("pedidos")
     .select("id, email, nome, produto, status, pago_em")
@@ -14,10 +14,12 @@ export async function registarEnvioEbook(pedidoId: string) {
     .maybeSingle();
   if (!pedido || pedido.status !== "paid" || !recebeEbook(pedido.produto)) return;
 
+  const email = emailParaEbook(pedido.email);
+  if (!email) return;
   const pagoEm = pedido.pago_em ? new Date(pedido.pago_em) : new Date();
   const { error } = await supabaseAdmin.from("envios_ebook").insert({
     pedido_id: pedido.id,
-    email: pedido.email.toLowerCase().trim(),
+    email,
     nome: pedido.nome,
     pago_em: pagoEm.toISOString(),
     enviar_em: dataEnvioEbook(pagoEm).toISOString(),
@@ -27,7 +29,7 @@ export async function registarEnvioEbook(pedidoId: string) {
 }
 
 export async function listarEnvios() {
-  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { supabaseAdmin } = await import("../integrations/supabase/client.server");
   const { data, error } = await supabaseAdmin
     .from("envios_ebook")
     .select("id, email, nome, pago_em, enviar_em, status, enviado_em, erro")
@@ -54,11 +56,13 @@ const LOTE = 8;
  * registos continuarem agendados em vez de falharem.
  */
 export async function enviarEbooksPendentes() {
-  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { supabaseAdmin } = await import("../integrations/supabase/client.server");
+  // Uma execução interrompida libera a reserva após 30 minutos.
+  const limite = new Date(Date.now() - 30 * 60_000).toISOString();
   const { data: pendentes, error } = await supabaseAdmin
     .from("envios_ebook")
-    .select("id, email, nome, tentativas")
-    .eq("status", "agendado")
+    .select("id, email, nome, tentativas, updated_at")
+    .or(`status.eq.agendado,and(status.eq.a_enviar,updated_at.lt.${limite})`)
     .lte("enviar_em", new Date().toISOString())
     .order("enviar_em", { ascending: true })
     .limit(LOTE);
@@ -74,39 +78,51 @@ export async function enviarEbooksPendentes() {
   const { EmailAPIError } = await import("@lovable.dev/email-js");
   let enviados = 0;
   for (const envio of pendentes) {
+    // A atualização condicional reserva a linha para um único executor.
+    const { data: reserva, error: erroReserva } = await supabaseAdmin
+      .from("envios_ebook").update({ status: "a_enviar", updated_at: new Date().toISOString() })
+      .eq("id", envio.id).eq("updated_at", envio.updated_at)
+      .in("status", ["agendado", "a_enviar"]).select("updated_at").maybeSingle();
+    if (erroReserva) throw new Error("Não foi possível reservar o envio.");
+    if (!reserva) continue;
+    const salvar = async (dados: { status: string; erro: string | null; enviado_em?: string; tentativas?: number }) => {
+      const { error } = await supabaseAdmin.from("envios_ebook").update(dados)
+        .eq("id", envio.id).eq("status", "a_enviar").eq("updated_at", reserva.updated_at).select("id").single();
+      if (error) throw new Error("Não foi possível confirmar o estado do envio.");
+    };
+    const email = emailParaEbook(envio.email);
+    if (!email) {
+      await salvar({ status: "bloqueado", erro: "Falta um e-mail válido." });
+      continue;
+    }
+    let enviado: boolean;
     try {
-      const resultado = await sendTemplateEmail("ebook-doador", envio.email, {
+      const resultado = await sendTemplateEmail("ebook-doador", email, {
         templateData: { nome: envio.nome ?? undefined },
         idempotencyKey: `ebook-doador-${envio.id}`,
         attachments: [{ filename: "21-dias-com-deus.pdf", content: conteudo, content_type: "application/pdf" }],
       });
-      if (resultado.sent) {
-        enviados += 1;
-        await supabaseAdmin.from("envios_ebook").update({ status: "enviado", enviado_em: new Date().toISOString(), erro: null }).eq("id", envio.id);
-      } else {
-        await supabaseAdmin.from("envios_ebook").update({ status: "bloqueado", erro: "Este endereço não aceita emails nossos." }).eq("id", envio.id);
-      }
+      enviado = resultado.sent;
     } catch (e) {
-      if (e instanceof DeliveryPaused) {
-        console.error("Envio de e-books pausado:", e.message);
-        break;
-      }
       const api = e instanceof EmailAPIError ? e : null;
-      // Serviço indisponível ou limite por hora: tenta de novo na próxima hora, sem contar como falha.
-      if (api && (api.code === "domain_not_verified" || api.code === "emails_disabled" || api.status === 429)) {
-        console.error("enviarEbooksPendentes: envio adiado:", api.code);
+      if (e instanceof DeliveryPaused || (api && (api.code === "domain_not_verified" || api.code === "emails_disabled" || api.status === 429))) {
+        await salvar({ status: "agendado", erro: "Serviço de envio temporariamente indisponível." });
+        console.warn("ebook-cron: envio adiado", api?.code ?? "provedor indisponível");
         break;
       }
-      console.error("enviarEbooksPendentes:", e);
       const tentativas = envio.tentativas + 1;
-      await supabaseAdmin
-        .from("envios_ebook")
-        .update({
-          tentativas,
-          erro: "O envio falhou" + (api?.code ? ` (${api.code})` : "") + ".",
-          ...(tentativas >= MAX_TENTATIVAS_EBOOK ? { status: "falhou" } : {}),
-        })
-        .eq("id", envio.id);
+      await salvar({
+        status: tentativas >= MAX_TENTATIVAS_EBOOK ? "falhou" : "agendado",
+        tentativas,
+        erro: "O envio falhou" + (api?.code ? ` (${api.code})` : "") + ".",
+      });
+      continue;
+    }
+    if (enviado) {
+      await salvar({ status: "enviado", enviado_em: new Date().toISOString(), erro: null });
+      enviados++;
+    } else {
+      await salvar({ status: "bloqueado", erro: "Este endereço não aceita emails nossos." });
     }
   }
   return { enviados, pendentes: pendentes.length };

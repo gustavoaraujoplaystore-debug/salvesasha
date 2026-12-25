@@ -67,7 +67,7 @@ function AdminEbooks() {
           </p>
           <h1 className="text-3xl">Envios do ebook</h1>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
-            Cada doador recebe o ebook «21 Dias com Deus» uma única vez, dois dias depois do pagamento confirmado.
+            Cada doador recebe o ebook «21 Dias com Deus» uma única vez. A fila é verificada a cada 15 minutos e o envio fica disponível 48 horas após a confirmação do pagamento.
           </p>
           <Link to="/admin/cobrancas" className="mt-3 inline-block text-sm font-semibold text-primary underline">
             Ver cobranças

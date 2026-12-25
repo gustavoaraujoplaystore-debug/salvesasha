@@ -6,7 +6,7 @@ export async function sendEbook(input: {
   to: string; subject: string; html: string; text: string; key: string
   pdf: Uint8Array | ArrayBuffer | Blob
 }) {
-  const token = process.env.RESEND_API_KEY?.trim()
+  const token = process.env["RESEND_API_KEY"]?.trim()
   if (!token) throw new DeliveryPaused('Resend não configurado')
   const bytes = input.pdf instanceof Blob ? new Uint8Array(await input.pdf.arrayBuffer()) : new Uint8Array(input.pdf)
   if (Buffer.from(bytes.subarray(0, 5)).toString() !== '%PDF-') throw new DeliveryPaused('PDF inválido')

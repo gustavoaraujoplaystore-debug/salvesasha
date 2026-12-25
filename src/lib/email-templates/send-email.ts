@@ -63,7 +63,7 @@ export async function sendTemplateEmail(
   options: SendTemplateEmailOptions = {}
 ): Promise<SendTemplateEmailResult> {
   const apiKey = process.env['LOVABLE_API_KEY']
-  const direct = templateName === 'ebook-doador' && !!process.env.RESEND_API_KEY?.trim()
+  const direct = templateName === 'ebook-doador' && !!process.env["RESEND_API_KEY"]?.trim()
   if (!direct && !apiKey) throw new DeliveryPaused('Provedor de e-mail não configurado')
 
   const template = TEMPLATES[templateName]

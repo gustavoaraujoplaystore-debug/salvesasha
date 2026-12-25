@@ -66,13 +66,8 @@ async function enviarMetaPurchase(pedido: PedidoTracking) {
   const ehDoacao = ehGorjeta(pedido.produto);
   const campanha = campanhaDoPedido(pedido);
   const moedaDoacao = moedaDoEvento(ehDoacao, pedido.itens, pedido.raw_payload?.moeda_cobranca);
-  const ehShamila = ehDoacao && campanha.startsWith("shamila");
   const pixelId = ehDoacao ? pixelDaCampanha(campanha) : process.env["META_PIXEL_ID"];
-  const token = ehShamila
-    ? process.env["META_CAPI_ACCESS_TOKEN_SHAMILA"]
-    : ehDoacao
-      ? process.env["META_CAPI_ACCESS_TOKEN_NEPAL"]
-      : process.env["META_CAPI_ACCESS_TOKEN"];
+  const token = process.env["META_CAPI_ACCESS_TOKEN"];
   if (!pixelId || !token) return false;
 
   const { fn, ln } = nomeSeparado(pedido.nome);

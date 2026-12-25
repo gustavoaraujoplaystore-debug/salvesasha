@@ -519,9 +519,15 @@ function Campanha() {
           ) : cartao ? (
             <div className="mt-6 rounded-md border border-border bg-card p-5">
               <div className="mb-5 rounded-md bg-cause-soft px-4 py-3 text-sm">
-                <div className="flex items-center justify-between">
-                  <span className="font-semibold">{cartao.mensal ? t("Donativo mensal", "Monthly donation") : t("O teu donativo", "Your donation")}</span>
-                  <strong>{formatarCentavosCampanha(cartao.totalCentavos, cartao.moeda)}{cartao.mensal ? t("/mês", "/month") : ""}</strong>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span
+                    className="inline-flex items-center gap-1 rounded px-3 py-2 text-sm font-bold bg-[var(--sh-plum)] text-[var(--sh-on)]"
+                    title={cartao.mensal ? t("O mesmo valor será cobrado automaticamente todos os meses.", "The same amount will be charged automatically every month.") : undefined}
+                  >
+                    {cartao.mensal && <span aria-hidden="true">↻</span>}
+                    {cartao.mensal ? t("Mensal", "Monthly") : t("Uma vez", "One time")}
+                  </span>
+                  <strong>{formatarCentavosCampanha(cartao.totalCentavos, cartao.moeda)}</strong>
                 </div>
                 <p className="mt-1 text-right text-xs text-muted-foreground">{t("Pagamento processado em", "Payment processed in")} {nomeMoeda[cartao.moeda]}.</p>
               </div>
@@ -536,7 +542,6 @@ function Campanha() {
                 variant="cause"
                 somenteLink
                 mostrarCarteiras
-                mensal={cartao.mensal}
                   permitirPix={cartao.moeda === "BRL" && !cartao.mensal}
                 valorFormatado={formatarCentavosCampanha(cartao.totalCentavos, cartao.moeda)}
                 onPago={(pedidoId) => { pagamentoConcluidoRef.current = true; void dispararPurchase(pedidoId); setDoacaoConcluida(true); }}

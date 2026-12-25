@@ -1,3 +1,4 @@
+import { SITE_PUBLICO } from "./site-publico";
 import { createServerFn } from "@tanstack/react-start";
 import { PRODUTO_GORJETA, ehEmailDeReserva, ehGorjeta, emailDeReserva, nomeProduto, utmDaCampanha } from "./produto-gorjeta";
 import { getRequestHeader } from "@tanstack/react-start/server";
@@ -344,7 +345,7 @@ export const criarCheckoutStripe = createServerFn({ method: "POST" })
       });
     }
 
-    const origin = process.env["PUBLIC_URL"] || "https://localhost:8080";
+    const origin = new URL(process.env["PUBLIC_URL"] || SITE_PUBLICO).origin;
     const session = await stripe.checkout.sessions.create({
       mode: "payment",
       customer_email: data.email,

@@ -4,6 +4,7 @@
  * o que faz o Meta deduplicar as duas ocorrências da mesma venda.
  */
 
+import { SITE_PUBLICO } from "./site-publico";
 import { EUR_PARA_BRL } from "./moedas";
 import { ehGorjeta } from "./produto-gorjeta";
 import { moedaDoEvento, paginaDaCampanha, pixelDaCampanha } from "./pixels";
@@ -79,14 +80,14 @@ async function enviarMetaPurchase(pedido: PedidoTracking) {
   if (pedido.client_ip) userData["client_ip_address"] = pedido.client_ip;
   if (pedido.client_user_agent) userData["client_user_agent"] = pedido.client_user_agent;
 
-  const origin = process.env["PUBLIC_URL"] || "";
+  const origin = new URL(process.env["PUBLIC_URL"] || SITE_PUBLICO).origin;
   const body = {
     data: [
       {
         event_name: "Purchase",
         event_time: Math.floor(new Date(pedido.pago_em ?? Date.now()).getTime() / 1000),
         event_id: pedido.event_id,
-        event_source_url: origin ? `${origin.replace(/\/$/, "")}${ehDoacao ? paginaDaCampanha(campanha) : "/obrigado"}` : undefined,
+        event_source_url: `${origin}${ehDoacao ? paginaDaCampanha(campanha) : "/obrigado"}`,
         action_source: "website",
         user_data: userData,
         custom_data: {

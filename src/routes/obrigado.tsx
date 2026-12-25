@@ -1,3 +1,4 @@
+import { SITE_PUBLICO } from "@/lib/site-publico";
 import { useTraducaoCampanha } from "@/hooks/use-idioma-checkout";
 import { campanhaDoUtm, ehGorjeta } from "@/lib/produto-gorjeta";
 import { createFileRoute, Link, useSearch } from "@tanstack/react-router";
@@ -43,7 +44,7 @@ function RetornoDoacao({ resultado, status, onVerificar }: { resultado: Resultad
   const shamila = resultado.campanha === "shamila" || campanhaDoUtm(resultado.campanha) === "shamila";
   const nome = shamila ? "Shamila" : betty ? "Betty" : "Scarlett";
   const rota = shamila ? "/donate3" : betty ? "/donate2" : "/donate";
-  const link = `https://www.21diascomdeus.life${rota}`;
+  const link = `${SITE_PUBLICO}${rota}`;
 
   useEffect(() => {
     const idiomaAnterior = document.documentElement.lang;

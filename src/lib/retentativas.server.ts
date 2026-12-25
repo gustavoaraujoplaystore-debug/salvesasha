@@ -1,3 +1,4 @@
+import { SITE_PUBLICO } from "./site-publico";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { ehEmailDeReserva, ehGorjeta, nomeProduto } from "./produto-gorjeta";
 import { dadosCartaoReutilizavel, valoresRetentativa } from "./retentativas.utils";
@@ -151,7 +152,7 @@ export async function gerarLinkRetentativa(pedidoId: string) {
   if (pedido.status === "paid") throw new Error("Este pedido já está pago.");
   if (pedido.status !== "pending" || pedido.metodo !== "stripe") throw new Error("Este pedido não permite nova tentativa.");
   const token = await criarToken(pedido.id);
-  const origem = process.env["PUBLIC_URL"] || "https://www.21diascomdeus.life";
+  const origem = process.env["PUBLIC_URL"] || SITE_PUBLICO;
   const url = new URL("/retentar", origem);
   url.searchParams.set("token", token);
   return url.toString();

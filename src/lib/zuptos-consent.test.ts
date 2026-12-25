@@ -20,7 +20,7 @@ test("bloqueia país ausente ou desconhecido", () => {
 });
 
 test("aceita apenas a resposta de localização do próprio site", () => {
-  assert.equal(tracePermiteZuptos("h=21diascomdeus.life\nloc=BR", "21diascomdeus.life"), true);
-  assert.equal(tracePermiteZuptos("h=outro.dominio\nloc=BR", "21diascomdeus.life"), false);
-  assert.equal(tracePermiteZuptos("h=21diascomdeus.life\nloc=PT", "21diascomdeus.life"), false);
+  assert.equal(tracePermiteZuptos("h=childrenwithlove.org\nloc=BR", "childrenwithlove.org"), true);
+  assert.equal(tracePermiteZuptos("h=outro.dominio\nloc=BR", "childrenwithlove.org"), false);
+  assert.equal(tracePermiteZuptos("h=childrenwithlove.org\nloc=PT", "childrenwithlove.org"), false);
 });

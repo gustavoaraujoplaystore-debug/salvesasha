@@ -1,3 +1,4 @@
+import { LINKS_CAMPANHAS } from "@/lib/site-publico";
 import { LOCALE_DO_IDIOMA, idiomaTraduzido } from "@/lib/pais-campanha";
 import { useLocalInicial, useTraducaoCampanha } from "@/hooks/use-idioma-checkout";
 import { UpsellEntradaCampanha } from "@/components/upsell-entrada-campanha";
@@ -68,7 +69,7 @@ const ANGIARIADO = 8350;
 const META = 25000;
 const PESSOAS_DOARAM = 187;
 const PERCENTAGEM = Math.round((ANGIARIADO / META) * 100);
-const LINK_DOACAO = "https://www.21diascomdeus.life/donate3";
+const LINK_DOACAO = LINKS_CAMPANHAS.shamila;
 const CHAVES_LEMBRETE = {
   inatividade: "shamila:lembrete-inatividade-visto",
   abandono: "shamila:lembrete-abandono-visto",

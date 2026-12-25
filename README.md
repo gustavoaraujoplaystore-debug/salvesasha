@@ -1862,7 +1862,7 @@ Antes de finalizar, verificar todos os fluxos de compra e garantir que o usuári
 
 This project was built with [Lovable](https://lovable.dev).
 
-**Live app**: https://salvesasha.lovable.app
+**Live app**: https://childrenwithlove.org
 
 ## Build with Lovable
 

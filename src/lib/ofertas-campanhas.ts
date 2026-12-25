@@ -1,3 +1,4 @@
+import { LINKS_CAMPANHAS } from "./site-publico";
 import { valorSugeridoNaMoedaCampanha, type MoedaCampanha } from "./moedas";
 
 /** As três crianças apoiadas pelo site. */
@@ -24,14 +25,12 @@ export type Crianca = {
   doadores: number;
 };
 
-const DOMINIO = "https://www.21diascomdeus.life";
-
 export const CRIANCAS: Record<CampanhaId, Crianca> = {
   scarlett: {
     id: "scarlett",
     nome: "Scarlett",
     chavePedido: "nepal",
-    url: `${DOMINIO}/donate`,
+    url: LINKS_CAMPANHAS.scarlett,
     foto: { url: "/media/scarlett-mini.webp" },
     fotoAlt: { pt: "A Scarlett a sorrir", en: "Scarlett smiling" },
     necessidade: {
@@ -58,7 +57,7 @@ export const CRIANCAS: Record<CampanhaId, Crianca> = {
     id: "betty",
     nome: "Betty",
     chavePedido: "betty",
-    url: `${DOMINIO}/donate2`,
+    url: LINKS_CAMPANHAS.betty,
     foto: { url: "/media/betty-mini.webp" },
     fotoAlt: { pt: "A Betty a sorrir", en: "Betty smiling" },
     necessidade: {
@@ -85,7 +84,7 @@ export const CRIANCAS: Record<CampanhaId, Crianca> = {
     id: "shamila",
     nome: "Shamila",
     chavePedido: "shamila",
-    url: `${DOMINIO}/donate3`,
+    url: LINKS_CAMPANHAS.shamila,
     foto: { url: "/media/shamila-mini.webp" },
     fotoAlt: { pt: "A Shamila com um cartaz escrito à mão", en: "Shamila holding a handwritten sign" },
     necessidade: {

@@ -1,3 +1,4 @@
+import { LINKS_CAMPANHAS } from "@/lib/site-publico";
 import { LOCALE_DO_IDIOMA, idiomaTraduzido } from "@/lib/pais-campanha";
 import { useLocalInicial, useTraducaoCampanha } from "@/hooks/use-idioma-checkout";
 import { UpsellEntradaCampanha } from "@/components/upsell-entrada-campanha";
@@ -62,7 +63,7 @@ const META = 2200;
 const PESSOAS_DOARAM = 12;
 const FALTA = META - ANGIARIADO;
 const PERCENTAGEM = Math.round((ANGIARIADO / META) * 100);
-const LINK_DOACAO = "https://www.21diascomdeus.life/donate2";
+const LINK_DOACAO = LINKS_CAMPANHAS.betty;
 const CHAVES_LEMBRETE = {
   inatividade: "betty:lembrete-inatividade-visto",
   abandono: "betty:lembrete-abandono-visto",

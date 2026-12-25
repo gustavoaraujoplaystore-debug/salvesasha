@@ -4,13 +4,13 @@ import { BookOpen, RefreshCw } from "lucide-react";
 import { emailParaEbook, estadoEnvioEbook, type EstadoEnvioEbook } from "@/lib/envio-ebook";
 import { listarEnviosEbook } from "@/lib/envio-ebook.functions";
 
-const titulo = "Envios do ebook — 21 Dias com Deus";
+const titulo = "Envios do ebook — 21 Days Closer to God";
 
 export const Route = createFileRoute("/_authenticated/admin/ebooks")({
   head: () => ({
     meta: [
       { title: titulo },
-      { name: "description", content: "Registo dos envios do ebook 21 Dias com Deus aos doadores." },
+      { name: "description", content: "Registo dos envios do ebook 21 Days Closer to God aos doadores." },
       { property: "og:title", content: titulo },
       { property: "og:description", content: "Registo dos envios do ebook aos doadores." },
       { property: "og:type", content: "website" },
@@ -74,7 +74,7 @@ function AdminEbooks() {
           </p>
           <h1 className="text-3xl">Envios do ebook</h1>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
-            Cada doador recebe o ebook «21 Dias com Deus» uma única vez. A fila é verificada a cada 15 minutos e o envio fica disponível 48 horas após a confirmação do pagamento.
+            Cada doador recebe o ebook «21 Days Closer to God» uma única vez. A fila é verificada a cada 15 minutos e o envio fica disponível 48 horas após a confirmação do pagamento.
           </p>
           <Link to="/admin/cobrancas" className="mt-3 inline-block text-sm font-semibold text-primary underline">
             Ver cobranças

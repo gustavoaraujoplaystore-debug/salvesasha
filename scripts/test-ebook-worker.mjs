@@ -40,11 +40,14 @@ global.fetch = async (input, init) => {
       return Response.json({ id: "row" });
     }
   }
-  if (u.hostname === "mock.invalid" && u.pathname.endsWith("21-dias-com-deus.pdf"))
+  if (u.hostname === "mock.invalid" && u.pathname.endsWith("21-days-closer-to-god.pdf"))
     return new Response(pdf, { headers: { "content-type": "application/pdf" } });
   if (u.hostname === "api.resend.com") {
     assert.equal(req.headers.get("Idempotency-Key"), "ebook-doador-row");
     const msg = await req.json();
+    assert.equal(msg.subject, "21 Days Closer to God");
+    assert.match(msg.text, /Open the attached PDF/);
+    assert.equal(msg.attachments[0].filename, "21-days-closer-to-god.pdf");
     assert.deepEqual(Buffer.from(msg.attachments[0].content, "base64"), pdf);
     assert.deepEqual(msg.to, ["test@example.invalid"]);
     if (providerStatus === 403) return new Response("", { status: 403 });

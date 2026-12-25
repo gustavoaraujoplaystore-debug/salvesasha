@@ -8,23 +8,23 @@ interface Props {
 const Email = ({ nome }: Props) => {
   const primeiro = nome?.trim().split(/\s+/)[0]
   return (
-    <Html lang="pt" dir="ltr">
+    <Html lang="en" dir="ltr">
       <Head />
-      <Preview>O seu ebook «21 Dias Mais Perto de Deus» segue em anexo, com a nossa gratidão.</Preview>
+      <Preview>Your copy of 21 Days Closer to God is attached.</Preview>
       <Body style={main}>
         <Container style={container}>
-          <Text style={marca}>21 DIAS COM DEUS</Text>
-          <Heading style={titulo}>{primeiro ? `Obrigado, ${primeiro}.` : 'Obrigado pelo seu donativo.'}</Heading>
+          <Text style={marca}>21 DAYS CLOSER TO GOD</Text>
+          <Heading style={titulo}>{primeiro ? `Thank you, ${primeiro}!` : 'Thank you for your donation!'}</Heading>
           <Text style={texto}>
-            Agradecemos a sua contribuição com um presente, o ebook «21 Dias Mais Perto de Deus».
+            As a thank-you for your donation, we have attached a copy of <em>21 Days Closer to God</em>.
           </Text>
           <Text style={caixa}>
-            O ebook segue em anexo a este email, em PDF. São 21 dias de leitura, oração e reflexão, um por dia, ao seu
-            ritmo.
+            Open the attached PDF whenever you are ready. Each day includes a Bible passage, a short reflection,
+            a prayer, and a simple way to put what you read into practice.
           </Text>
-          <Text style={texto}>Que estas páginas lhe façam bem.</Text>
+          <Text style={texto}>May these pages bring you closer to God, one day at a time.</Text>
           <Hr style={linha} />
-          <Text style={rodape}>Recebeu este email porque fez um donativo em childrenwithlove.org.</Text>
+          <Text style={rodape}>You received this email because you donated at childrenwithlove.org.</Text>
         </Container>
       </Body>
     </Html>
@@ -33,8 +33,8 @@ const Email = ({ nome }: Props) => {
 
 export const template = {
   component: Email,
-  subject: 'O seu ebook «21 Dias Mais Perto de Deus»',
-  displayName: 'Ebook para doadores',
+  subject: '21 Days Closer to God',
+  displayName: 'Donor e-book',
   previewData: { nome: 'Maria Silva' },
 } satisfies TemplateEntry
 

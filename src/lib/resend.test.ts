@@ -14,7 +14,7 @@ test('envia somente com PDF, chave estável e confirmação do provedor', async 
       assert.equal(new Headers(opts?.headers).get('Idempotency-Key'),input.key)
       const body = JSON.parse(String(opts?.body))
       assert.match(body.from, /@childrenwithlove\.org>/)
-      assert.equal(body.attachments[0].filename,'21-dias-com-deus.pdf')
+      assert.equal(body.attachments[0].filename,'21-days-closer-to-god.pdf')
       assert.equal(body.attachments[0].content,btoa('%PDF-1.7'))
       return Response.json(status===200 ? {id:'simulado'} : {}, {status})
     }

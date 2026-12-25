@@ -101,7 +101,7 @@ export async function enviarEbooksPendentes() {
       const resultado = await sendTemplateEmail("ebook-doador", email, {
         templateData: { nome: envio.nome ?? undefined },
         idempotencyKey: `ebook-doador-${envio.id}`,
-        attachments: [{ filename: "21-dias-com-deus.pdf", content: conteudo, content_type: "application/pdf" }],
+        attachments: [{ filename: FICHEIRO_EBOOK.caminho, content: conteudo, content_type: "application/pdf" }],
       });
       enviado = resultado.sent;
     } catch (e) {

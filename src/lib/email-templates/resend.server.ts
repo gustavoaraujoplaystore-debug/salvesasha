@@ -1,3 +1,4 @@
+import { FICHEIRO_EBOOK } from '../envio-ebook'
 import { Buffer } from 'node:buffer'
 
 export class DeliveryPaused extends Error {}
@@ -16,7 +17,7 @@ export async function sendEbook(input: {
     body: JSON.stringify({
       from: 'Children With Love <noreply@childrenwithlove.org>',
       to: [input.to], subject: input.subject, html: input.html, text: input.text,
-      attachments: [{ filename: '21-dias-com-deus.pdf', content: Buffer.from(bytes).toString('base64') }],
+      attachments: [{ filename: FICHEIRO_EBOOK.caminho, content: Buffer.from(bytes).toString('base64') }],
     }),
   })
   if ([401,403,429].includes(response.status) || response.status >= 500) {

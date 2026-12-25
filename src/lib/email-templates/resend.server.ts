@@ -15,7 +15,7 @@ export async function sendEbook(input: {
     method: 'POST', redirect: 'error', signal: AbortSignal.timeout(15000),
     headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json', 'Idempotency-Key': input.key },
     body: JSON.stringify({
-      from: 'Children With Love <noreply@childrenwithlove.org>',
+      from: '21 Days Closer to God <noreply@childrenwithlove.org>',
       to: [input.to], subject: input.subject, html: input.html, text: input.text,
       attachments: [{ filename: FICHEIRO_EBOOK.caminho, content: Buffer.from(bytes).toString('base64') }],
     }),

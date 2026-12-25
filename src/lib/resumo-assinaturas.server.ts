@@ -2,13 +2,13 @@ import type Stripe from "stripe";
 
 type Page = { data: Stripe.Subscription[]; has_more: boolean };
 
-const periodos: Record<string, [string, string]> = { day: ["dia", "dias"], week: ["semana", "semanas"], month: ["mês", "meses"], year: ["ano", "anos"] };
+const mensal: Record<string, number> = { day: 365 / 12, week: 52 / 12, month: 1, year: 1 / 12 };
 
 export async function resumoAssinaturas(token: string, consultar = fetch): Promise<string[]> {
   const falha = ["⚠️ Resumo de assinaturas indisponível no momento."];
   if (!token) return falha;
   const ids = new Set<string>();
-  const totais = new Map<string, { moeda: string; periodo: string; valor: number }>();
+  const totais = new Map<string, number>();
   let variaveis = 0;
   const signal = AbortSignal.timeout(8000);
   try {
@@ -33,14 +33,10 @@ export async function resumoAssinaturas(token: string, consultar = fetch): Promi
         for (const {price, quantity} of sub.items.data) {
           const moeda = price.currency.toUpperCase();
           const { interval, interval_count: n } = price.recurring!;
-          const nomes = periodos[interval];
-          if (!nomes) return falha;
-          const [singular, plural] = nomes;
-          const periodo = n === 1 ? singular : n + " " + plural;
-          const chave = moeda + "/" + periodo;
-          const grupo = totais.get(chave) ?? { moeda, periodo, valor: 0 };
-          grupo.valor += price.unit_amount! * quantity!;
-          totais.set(chave, grupo);
+          const fator = mensal[interval];
+          if (!fator || !(n > 0)) { variaveis++; continue; }
+          const valor = price.unit_amount! * quantity! * fator / n;
+          totais.set(moeda, (totais.get(moeda) ?? 0) + valor);
         }
       }
       if (pagina.has_more === false) break;
@@ -48,17 +44,38 @@ export async function resumoAssinaturas(token: string, consultar = fetch): Promi
       if (!cursor || cursor === url.searchParams.get("starting_after")) return falha;
       url.searchParams.set("starting_after", cursor);
     }
-    const linhas = ["📊 Assinaturas ativas na Stripe: " + ids.size];
-    for (const [, grupo] of [...totais].sort(([a], [b]) => a.localeCompare(b))) {
-      const { moeda, periodo, valor } = grupo;
-      const fmt = new Intl.NumberFormat("pt-BR", { style: "currency", currency: moeda, currencyDisplay: "code" });
-      const divisor = ["ISK", "UGX"].includes(moeda) ? 100 : 10 ** (fmt.resolvedOptions().maximumFractionDigits ?? 2);
-      linhas.push("• " + fmt.format(valor / divisor) + " / " + periodo);
-    }
-    if (totais.size) linhas.push("Valores brutos dos planos antes de descontos e taxas.");
-    if (variaveis) linhas.push("Fora da soma por preço variável ou incompleto: " + variaveis);
-    return linhas;
   } catch {
     return falha;
+  }
+
+  const contagem = "📊 Assinaturas ativas na Stripe: " + ids.size;
+  const rotulo = "💰 Total mensal estimado: ";
+  const indisponivel = [contagem, rotulo + "indisponível"];
+  if (variaveis) return indisponivel;
+  try {
+    let taxas: Record<string, number> = {};
+    if (totais.size > Number(totais.has("BRL"))) {
+      // Consulta pública fixa, sem dados de clientes, valores ou credenciais da Stripe.
+      const res = await consultar("https://api.frankfurter.dev/v1/latest?base=BRL", {
+        signal: AbortSignal.timeout(3500), redirect: "error",
+      });
+      if (!res.ok) return indisponivel;
+      const dados: { base: string; rates: Record<string, number> } = await res.json();
+      if (dados.base !== "BRL") return indisponivel;
+      taxas = dados.rates;
+    }
+    let reais = 0;
+    for (const [moeda, valor] of totais) {
+      const taxa = moeda === "BRL" ? 1 : taxas[moeda];
+      if (!taxa || !Number.isFinite(taxa) || taxa <= 0) return indisponivel;
+      const fmt = new Intl.NumberFormat("pt-BR", { style: "currency", currency: moeda });
+      const divisor = ["ISK", "UGX"].includes(moeda) ? 100 : 10 ** (fmt.resolvedOptions().maximumFractionDigits ?? 2);
+      // A cotação indica unidades da moeda estrangeira por real.
+      reais += valor / divisor / taxa;
+    }
+    if (!Number.isFinite(reais)) return indisponivel;
+    return [contagem, rotulo + reais.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })];
+  } catch {
+    return indisponivel;
   }
 }

@@ -17,7 +17,7 @@ export function moedaDoIdioma(idiomas: readonly string[]): MoedaCampanha {
   return 'EUR';
 }
 
-export const PAGINAS_ENTRADA_DISCRETA = ['/donate', '/donate2', '/donate3', '/checkout', '/upsell-1', '/upsell-2', '/retentar', '/obrigado'] as const;
+export const PAGINAS_ENTRADA_DISCRETA = ['/donate', '/donate2', '/donate3', '/checkout'] as const;
 export function usaEntradaDiscreta(path: string) {
   return PAGINAS_ENTRADA_DISCRETA.some(pagina => pagina === path.replace(/\/$/, ''));
 }

@@ -1,7 +1,9 @@
-import type { ReactNode } from 'react';
-import { Index } from '@/routes/index';
+import { Index } from "@/routes/index";
 
-/** A página inicial é reutilizada no documento, nunca desenhada nem anunciada. */
-export function EntradaDiscreta({ children }: { children: ReactNode }) {
-  return <><div hidden aria-hidden="true" data-entrada-principal><Index discreta /></div>{children}</>;
+export function EntradaDiscreta() {
+  return (
+    <div className="entrada-principal" data-entrada-principal aria-hidden="true" inert>
+      <Index discreta />
+    </div>
+  );
 }

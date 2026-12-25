@@ -170,7 +170,8 @@ function RootComponent() {
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <MetaPixel pixelId={pixelId} />
       <ZuptosPixel />
-      {usaEntradaDiscreta(pathname) ? <EntradaDiscreta>{experiencia}</EntradaDiscreta> : experiencia}
+      {usaEntradaDiscreta(pathname) && <EntradaDiscreta key={pathname} />}
+      {experiencia}
       <Toaster />
     </QueryClientProvider>
   );

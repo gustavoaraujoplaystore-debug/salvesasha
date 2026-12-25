@@ -329,3 +329,22 @@
   .healthy-hero > img { object-position: 65% center; }
   .healthy-hero::after { background: color-mix(in oklab, var(--secondary) 88%, transparent); }
 }
+
+/* A página de destino monta imediatamente. A prévia termina mesmo antes da hidratação. */
+.entrada-principal {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  overflow: hidden;
+  pointer-events: none;
+  visibility: hidden;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .entrada-principal {
+    animation: entrada-principal 240ms ease-out both;
+  }
+}
+@keyframes entrada-principal {
+  0%, 60% { opacity: 1; visibility: visible; }
+  100% { opacity: 0; visibility: hidden; }
+}

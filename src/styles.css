@@ -348,3 +348,27 @@
   0%, 60% { opacity: 1; visibility: visible; }
   100% { opacity: 0; visibility: hidden; }
 }
+
+/* Resposta local sem temporizadores nem bloqueio das ações. */
+@media (prefers-reduced-motion: no-preference) {
+  :is([data-checkout] :is(button, [role="button"], a[href], input[type="submit"], input[type="checkbox"]), a[href="#donation-card"], a[href="#doar"]) {
+    transition-property: color, background-color, border-color, box-shadow, opacity, scale;
+    transition-duration: 30ms;
+    transition-delay: 0s;
+    transition-timing-function: ease-out;
+  }
+  :is([data-checkout] :is(button, [role="button"], a[href], input[type="submit"], input[type="checkbox"]), a[href="#donation-card"], a[href="#doar"]):not(:disabled, [aria-disabled="true"]):active {
+    scale: .98;
+  }
+  [data-checkout][data-etapa],
+  [data-checkout] :is([data-etapa], [role="alert"], [role="status"]) {
+    animation: etapa-checkout 30ms ease-out;
+  }
+  [data-checkout][role="dialog"] {
+    animation-duration: 30ms;
+  }
+}
+@keyframes etapa-checkout {
+  from { opacity: .85; }
+  to { opacity: 1; }
+}

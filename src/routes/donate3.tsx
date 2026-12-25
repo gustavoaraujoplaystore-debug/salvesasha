@@ -500,7 +500,7 @@ function Campanha() {
           </blockquote>
         </section>
 
-        <section id="doar" className="mx-auto max-w-2xl scroll-mt-20 px-5 pb-12">
+        <section id="doar" data-checkout className="mx-auto max-w-2xl scroll-mt-20 px-5 pb-12">
           <h2 className="text-4xl font-extrabold leading-tight tracking-[-0.045em] sm:text-5xl">{t("Como o teu donativo pode ajudar a Shamila", "How your donation can help Shamila")}</h2>
           <p className="mt-3 text-foreground/70">
             {t(`Escolhe um donativo, em ${nomeMoeda[moeda]}. `, `Choose a donation in ${nomeMoeda[moeda]}. `)}
@@ -522,7 +522,7 @@ function Campanha() {
               criarPagamento={pagarOferta}
             />
           ) : cartao ? (
-            <div className="mt-6 rounded-md border border-border bg-card p-5">
+            <div data-etapa className="mt-6 rounded-md border border-border bg-card p-5">
               <div className="mb-5 rounded-md bg-cause-soft px-4 py-3 text-sm">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span
@@ -555,7 +555,7 @@ function Campanha() {
             </div>
           ) : (
             <>
-              <div className="mt-5 flex flex-wrap items-center gap-3">
+              <div data-etapa className="mt-5 flex flex-wrap items-center gap-3">
                 <div role="group" aria-label={t("Frequência do donativo", "Donation frequency")} className="grid grid-cols-2 gap-1 rounded-md border border-input bg-card p-1 text-sm font-bold">
                   {[false, true].map((m) => (
                     <button key={String(m)} type="button" aria-pressed={mensal === m} onClick={() => setMensal(m)} className={`touch-manipulation rounded px-4 py-2 transition-colors duration-75 ${mensal === m ? "bg-[var(--sh-plum)] text-[var(--sh-on)]" : "text-muted-foreground"}`}>
@@ -592,7 +592,7 @@ function Campanha() {
               <div className="mt-4 rounded-md border border-input bg-card p-3">
                 <button type="button" aria-pressed={usarOutro} onClick={() => setUsarOutro(true)} className="w-full text-left text-sm font-bold">{t("Outro valor", "Other amount")}</button>
                 {usarOutro ? (
-                  <div className="mt-3 flex gap-2">
+                  <div data-etapa className="mt-3 flex gap-2">
                     <span className="relative flex-1">
                       <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">{simboloMoeda[moeda]}</span>
                       <input inputMode="decimal" autoFocus value={outro} onChange={(e) => setOutro(e.target.value)} placeholder={lang === "en" ? "0.00" : "0,00"} aria-label={t("Valor personalizado", "Custom amount")} className="w-full rounded-md border border-input bg-card py-3 pl-12 pr-3" />

@@ -535,7 +535,7 @@ function Campanha() {
           </section>
 
           <section
-            id="donation-card"
+            id="donation-card" data-checkout
 
             aria-label={t("Progresso da campanha e donativo", "Campaign progress and donation")}
             className="scroll-mt-20 rounded-2xl border border-cause/25 bg-card p-5 shadow-[var(--shadow-cause)] ring-4 ring-cause/5"
@@ -592,7 +592,7 @@ function Campanha() {
                 criarPagamento={pagarOferta}
               />
             ) : cartao ? (
-              <div className="mt-6 border-t border-border pt-5">
+              <div data-etapa className="mt-6 border-t border-border pt-5">
                 <div className="mb-5 rounded-xl bg-cause-soft px-4 py-3 text-sm">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span
@@ -633,7 +633,7 @@ function Campanha() {
                 />
               </div>
             ) : (
-              <div className="mt-6">
+              <div data-etapa className="mt-6">
                 <div role="group" aria-label={t("Frequência do donativo", "Donation frequency")} className="mb-4 grid w-fit max-w-full grid-cols-2 gap-1 rounded-md border border-input bg-card p-1 text-sm font-bold">
                   {[false, true].map((m) => (
                     <button
@@ -685,7 +685,7 @@ function Campanha() {
                   {t("Outro valor", "Other amount")}
                 </button>
                 {usarOutro ? (
-                  <label className="mt-3 block text-left text-xs font-bold">
+                  <label data-etapa className="mt-3 block text-left text-xs font-bold">
                     {t("Valor em", "Amount in")} {nomeMoeda[moeda]}
                     <span className="relative mt-1.5 block">
                       <span className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground">{simboloMoeda[moeda]}</span>

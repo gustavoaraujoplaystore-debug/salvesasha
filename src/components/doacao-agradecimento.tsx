@@ -23,7 +23,7 @@ export function DoacaoAgradecimento({
   const en = usaTextoIngles(lang);
   const traduzir = (texto: string) => traduzirCampanha(lang, texto);
   return (
-    <div className="mt-4 overflow-hidden rounded-xl border border-cause/20 bg-cause-soft/60 px-4 py-4 text-center" role="status" aria-live="polite">
+    <div data-etapa className="mt-4 overflow-hidden rounded-xl border border-cause/20 bg-cause-soft/60 px-4 py-4 text-center" role="status" aria-live="polite">
       <div className="relative mx-auto flex size-10 items-center justify-center">
         <span className="absolute inset-0 animate-ping rounded-full bg-cause/10" />
         <span className="relative flex size-9 items-center justify-center rounded-full bg-cause text-cause-foreground shadow-[var(--shadow-cause)]">

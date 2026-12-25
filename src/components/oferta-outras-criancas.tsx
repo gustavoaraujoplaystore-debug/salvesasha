@@ -58,7 +58,7 @@ export function OfertaOutrasCriancas({ criancas, moeda, onAvancar, onRecusar, oc
   }
 
   return (
-    <div className="relative mt-6 rounded-2xl border-2 border-dashed border-cause/45 bg-card p-4 pb-3.5 shadow-[var(--shadow-cause)]">
+    <div data-etapa className="relative mt-6 rounded-2xl border-2 border-dashed border-cause/45 bg-card p-4 pb-3.5 shadow-[var(--shadow-cause)]">
       <span className="absolute -top-3 left-4 rounded-full bg-cause px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider text-cause-foreground">
         {t("Ajudar outra criança", "Help another child")}
       </span>

@@ -137,7 +137,7 @@ function RetentarPagamento() {
           </div>
         </header>
       ) : <SiteHeader />}
-      <main className="mx-auto max-w-lg px-5 py-14">
+      <main data-checkout data-etapa className="mx-auto max-w-lg px-5 py-14">
         <div className="card-soft p-6">
           {pago ? (
             <div className="py-8 text-center">
@@ -172,7 +172,7 @@ function RetentarPagamento() {
               {erro ? <p role="alert" className="mt-5 rounded-xl bg-destructive/10 p-3 text-sm text-destructive">{erro}</p> : null}
 
               {cartao ? (
-                <div className="mt-6">
+                <div data-etapa className="mt-6">
                   <CartaoForm
                     clientSecret={cartao.clientSecret}
                     publishableKey={cartao.publishableKey}

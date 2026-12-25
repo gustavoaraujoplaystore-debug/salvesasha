@@ -36,7 +36,7 @@ export function UpsellOutraCrianca({ crianca, alternativa, moeda, onEscolher, on
   const falta = Math.max(0, crianca.meta - crianca.angariado);
 
   return (
-    <div className="mt-6 overflow-hidden rounded-2xl border border-cause/25 bg-card shadow-[var(--shadow-cause)]">
+    <div data-etapa className="mt-6 overflow-hidden rounded-2xl border border-cause/25 bg-card shadow-[var(--shadow-cause)]">
       <div className="relative h-64">
         <img src={crianca.hero.url} alt={t(crianca.heroAlt.pt, crianca.heroAlt.en)} className="size-full object-cover" />
         <div className="absolute inset-0 bg-gradient-to-b from-transparent via-black/45 to-black/85" aria-hidden="true" />

@@ -199,7 +199,7 @@ function FormularioInterno({ totalCentavos, email, pedidoId, onPago, onVoltar, l
   }
 
   return (
-    <form onSubmit={confirmar} className="space-y-4">
+    <form data-checkout data-etapa onSubmit={confirmar} className="space-y-4">
       {!somenteLink || mostrarCarteiras ? (
       <div className={temCarteira ? "space-y-3" : "hidden"}>
         <ExpressCheckoutElement

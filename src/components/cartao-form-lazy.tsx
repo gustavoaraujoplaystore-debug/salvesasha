@@ -36,7 +36,7 @@ export function PreparandoPagamento({ titulo, valor }: { titulo: string; valor: 
     painel.current?.scrollIntoView({ behavior: "instant", block: "nearest" });
   }, []);
   return (
-    <div ref={painel} role="status" className="mt-6 scroll-my-20 rounded-xl border border-border bg-card p-5">
+    <div data-etapa ref={painel} role="status" className="mt-6 scroll-my-20 rounded-xl border border-border bg-card p-5">
       <div className="flex flex-wrap items-center gap-3 font-semibold">
         <span aria-hidden="true" className="size-4 rounded-full border-2 border-current border-r-transparent motion-safe:animate-spin" />
         {titulo}

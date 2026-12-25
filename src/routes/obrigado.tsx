@@ -62,7 +62,7 @@ function RetornoDoacao({ resultado, status, onVerificar }: { resultado: Resultad
 
   return (
     <div className="donation-page min-h-screen bg-card">
-      <main className="mx-auto max-w-md px-4 py-10">
+      <main data-checkout data-etapa className="mx-auto max-w-md px-4 py-10">
         {status === "pago" ? (
           <DoacaoAgradecimento
             lang={lang}
@@ -150,7 +150,7 @@ function Obrigado() {
   return (
     <div className="min-h-screen">
       <SiteHeader />
-      <main className="mx-auto max-w-3xl px-5 py-20">
+      <main data-checkout data-etapa className="mx-auto max-w-3xl px-5 py-20">
         <div className="text-center">
           <h1 className="text-4xl">{titulo}</h1>
           {pago ? (

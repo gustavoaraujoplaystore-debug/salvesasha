@@ -46,7 +46,7 @@ export function UpsellEntradaCampanha({ open, onOpenChange, campanhaAtual, moeda
 
   return (
     <Dialog open={open} onOpenChange={(novo) => { if (!ocupadoRef.current) onOpenChange(novo); }}>
-      <DialogContent closeLabel={t("Fechar", "Close")} className="max-h-[90dvh] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-lg bg-card p-4">
+      <DialogContent data-checkout closeLabel={t("Fechar", "Close")} className="max-h-[90dvh] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-lg bg-card p-4">
         <DialogTitle className="pr-8">{t("Ajudar outra criança", "Help another child")}</DialogTitle>
         <DialogDescription>{t("Se quiseres, podes apoiar esta história também.", "If you wish, you can support this story too.")}</DialogDescription>
         {pagamento ? pago ? (

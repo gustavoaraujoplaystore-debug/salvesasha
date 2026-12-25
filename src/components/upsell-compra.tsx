@@ -92,7 +92,7 @@ export function UpsellCompra({ produto, precoCentavos, rotuloComprar, pedido, pr
 
   if (jaPossui) {
     return (
-      <div className="card-soft mt-8 p-6">
+      <div data-etapa className="card-soft mt-8 p-6">
         <p className="text-sm text-muted-foreground">{t("Este complemento já está liberado na sua conta.")}</p>
         <button
           type="button"
@@ -106,7 +106,7 @@ export function UpsellCompra({ produto, precoCentavos, rotuloComprar, pedido, pr
   // Sem pedido pago identificado: fluxo normal de checkout.
   if (!pedido || elegivel === false) {
     return (
-      <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+      <div data-etapa className="mt-8 flex flex-col gap-3 sm:flex-row">
         <Link
           to="/checkout"
           search={{ upsell: produto }}
@@ -128,7 +128,7 @@ export function UpsellCompra({ produto, precoCentavos, rotuloComprar, pedido, pr
 
   if (cartao) {
     return (
-      <div className="card-soft mt-8 p-6">
+      <div data-etapa className="card-soft mt-8 p-6">
         <h2 className="text-xl">{t("Confirme o pagamento do complemento")}</h2>
         <p className="mt-2 text-sm text-muted-foreground">
           {t("Valor")}: {brl(cartao.totalCentavos / 100)}
@@ -154,7 +154,7 @@ export function UpsellCompra({ produto, precoCentavos, rotuloComprar, pedido, pr
   }
 
   return (
-    <div className="mt-8">
+    <div data-etapa className="mt-8">
       <div className="flex flex-col gap-3 sm:flex-row">
         <button
           type="button"

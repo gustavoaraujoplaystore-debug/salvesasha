@@ -104,7 +104,7 @@ export function PosPagamentoCampanha({
 
   if (oferta) {
     return (
-      <div className="mt-6 rounded-2xl border border-cause/25 bg-card p-5 shadow-[var(--shadow-cause)]">
+      <div data-etapa className="mt-6 rounded-2xl border border-cause/25 bg-card p-5 shadow-[var(--shadow-cause)]">
         <h3 className="text-lg font-extrabold">{t("Confirma o teu apoio extra", "Confirm your extra support")}</h3>
         <p className="mt-1 text-sm text-muted-foreground">
           {t("Valor", "Amount")}: {formatarCentavosCampanha(oferta.totalCentavos, oferta.moeda)}

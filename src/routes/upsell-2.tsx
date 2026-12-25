@@ -39,7 +39,7 @@ function Upsell2() {
   return (
     <div className="min-h-screen">
       <SiteHeader />
-      <main className="mx-auto max-w-3xl px-5 py-16">
+      <main data-checkout data-etapa className="mx-auto max-w-3xl px-5 py-16">
         <h1 className="text-4xl">{t("Diário de Gratidão e Reflexão")}</h1>
         <p className="mt-4 text-lg text-muted-foreground">
           {t("Trinta páginas guiadas, sete revisões semanais e uma retrospectiva final por")}{" "}

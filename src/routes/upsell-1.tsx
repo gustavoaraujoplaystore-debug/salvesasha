@@ -39,7 +39,7 @@ function Upsell1() {
   return (
     <div className="min-h-screen">
       <SiteHeader />
-      <main className="mx-auto max-w-3xl px-5 py-16">
+      <main data-checkout data-etapa className="mx-auto max-w-3xl px-5 py-16">
         <p className="text-xs tracking-[0.22em] text-muted-foreground uppercase">{t("Você começou uma nova jornada. Quer continuar?")}</p>
         <h1 className="mt-3 text-4xl">{t("Você terminou os 21 dias. Agora transforme oração em hábito.")}</h1>
         <p className="mt-4 text-lg text-muted-foreground">

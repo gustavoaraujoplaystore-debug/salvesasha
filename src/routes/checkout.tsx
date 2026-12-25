@@ -177,7 +177,7 @@ function Checkout() {
   return (
     <div className="min-h-screen">
       <SiteHeader />
-      <main className="mx-auto grid max-w-5xl gap-8 px-5 pt-10 pb-28 md:grid-cols-[1.2fr_1fr] md:py-12">
+      <main data-checkout data-etapa className="mx-auto grid max-w-5xl gap-8 px-5 pt-10 pb-28 md:grid-cols-[1.2fr_1fr] md:py-12">
         <section>
           <h1 className="text-3xl">{t("Finalize sua compra")}</h1>
           <p className="mt-2 text-muted-foreground">{t("Produtos 100% digitais. O acesso é liberado após a confirmação do pagamento.")}</p>
@@ -269,7 +269,7 @@ function Checkout() {
             {carregando ? (
               <PreparandoPagamento titulo={t("Pagamento rápido e seguro")} valor={brl(total)} />
             ) : cartao ? (
-              <div className="mt-6 border-t border-border pt-6">
+              <div data-etapa className="mt-6 border-t border-border pt-6">
                 <h3 className="mb-4 text-lg">{t("Cartão ou Stripe Link")}</h3>
                 <CartaoForm
             lang={lang}
@@ -316,7 +316,7 @@ function Checkout() {
               >{t("Outro valor")}</button>
             </div>
             {usarOutro ? (
-              <input
+              <input data-etapa
                 autoFocus
                 inputMode="decimal"
                 value={outro}
@@ -410,7 +410,7 @@ function Checkout() {
       </main>
 
       {!cartao && !carregando ? (
-        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur md:hidden">
+        <div data-checkout className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur md:hidden">
           <button
             type="button"
             onClick={pagar}

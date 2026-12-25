@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 import { BookOpen, RefreshCw } from "lucide-react";
-import { estadoEnvioEbook, type EstadoEnvioEbook } from "@/lib/envio-ebook";
+import { emailParaEbook, estadoEnvioEbook, type EstadoEnvioEbook } from "@/lib/envio-ebook";
 import { listarEnviosEbook } from "@/lib/envio-ebook.functions";
 
 const titulo = "Envios do ebook — 21 Dias com Deus";
@@ -23,7 +23,8 @@ export const Route = createFileRoute("/_authenticated/admin/ebooks")({
 
 type Envio = Awaited<ReturnType<typeof listarEnviosEbook>>[number];
 
-const ROTULOS: Record<EstadoEnvioEbook, { texto: string; classe: string }> = {
+const ROTULOS: Record<EstadoEnvioEbook | "sem_email", { texto: string; classe: string }> = {
+  sem_email: { texto: "Sem e-mail válido", classe: "bg-accent text-accent-foreground" },
   agendado: { texto: "Agendado", classe: "bg-muted text-muted-foreground" },
   a_enviar: { texto: "A aguardar envio", classe: "bg-accent text-accent-foreground" },
   enviado: { texto: "Enviado", classe: "bg-primary text-primary-foreground" },
@@ -55,7 +56,13 @@ function AdminEbooks() {
   }, [carregar]);
 
   const agora = new Date();
-  const linhas = envios.map((e) => ({ ...e, estado: estadoEnvioEbook(e.status, new Date(e.enviarEm), agora) }));
+  const linhas = envios.map((e) => ({
+    ...e,
+    estado: !emailParaEbook(e.email) && e.status !== "enviado"
+      ? "sem_email" as const
+      : estadoEnvioEbook(e.status, new Date(e.enviarEm), agora),
+  }));
+  const semEmail = linhas.filter((e) => e.estado === "sem_email").length;
   const enviados = linhas.filter((e) => e.estado === "enviado").length;
 
   return (
@@ -87,7 +94,7 @@ function AdminEbooks() {
 
       {!carregando && !erro ? (
         <p className="mt-6 text-sm text-muted-foreground">
-          {linhas.length} registados · {enviados} enviados
+          {linhas.length} registados · {enviados} enviados · {semEmail} sem e-mail válido
         </p>
       ) : null}
 
@@ -102,10 +109,10 @@ function AdminEbooks() {
         {linhas.map((e) => (
           <article key={e.id} className="card-soft grid grid-cols-[minmax(0,1fr)_auto] items-start gap-4 p-5">
             <div className="min-w-0">
-              <h2 className="truncate text-base font-semibold">{e.nome || e.email}</h2>
-              <p className="break-all text-sm text-muted-foreground">{e.email}</p>
+              <h2 className="truncate text-base font-semibold">{e.nome || emailParaEbook(e.email) || "Doador sem e-mail"}</h2>
+              <p className="break-all text-sm text-muted-foreground">{emailParaEbook(e.email) || "Endereço não informado"}</p>
               <p className="mt-2 text-xs text-muted-foreground">
-                Pago em {data(e.pagoEm)} · {e.enviadoEm ? `Enviado em ${data(e.enviadoEm)}` : `Envio previsto para ${data(e.enviarEm)}`}
+                Pago em {data(e.pagoEm)} · {e.estado === "sem_email" ? "Envio indisponível" : e.enviadoEm ? `Enviado em ${data(e.enviadoEm)}` : `Envio previsto para ${data(e.enviarEm)}`}
               </p>
               {e.erro ? <p className="mt-1 text-xs text-destructive">{e.erro}</p> : null}
             </div>

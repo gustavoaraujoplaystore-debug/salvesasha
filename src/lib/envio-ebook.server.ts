@@ -63,6 +63,7 @@ export async function enviarEbooksPendentes() {
     .from("envios_ebook")
     .select("id, email, nome, tentativas, updated_at")
     .or(`status.eq.agendado,and(status.eq.a_enviar,updated_at.lt.${limite})`)
+    .not("email", "like", "%.sem-email")
     .lte("enviar_em", new Date().toISOString())
     .order("enviar_em", { ascending: true })
     .limit(LOTE);

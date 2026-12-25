@@ -7,6 +7,12 @@ const ebooks: NitroAppPlugin = (app) => {
       console.warn("ebook-cron: sem provedor de e-mail");
       return;
     }
+    try {
+      const { recuperarRecibosEbook } = await import("./lib/recibos-ebook.server");
+      await recuperarRecibosEbook();
+    } catch {
+      console.warn("ebook-cron: recuperação de recibos adiada");
+    }
     const { enviarEbooksPendentes } = await import("./lib/envio-ebook.server");
     console.info("ebook-cron", await enviarEbooksPendentes());
   });

@@ -11,7 +11,7 @@ import { useServerFn } from "@tanstack/react-start";
 import useEmblaCarousel from "embla-carousel-react";
 import { ArrowLeft, ArrowRight, ArrowUpRight, Check, ChevronDown, Link2, LockKeyhole, MessageCircle, MessageSquareText } from "lucide-react";
 import { detectarMoedaCampanha, doarCartao } from "@/lib/pagamentos.functions";
-import { CartaoForm } from "@/components/cartao-form-lazy";
+import { CartaoForm, PreparandoPagamento, aquecerPagamento } from "@/components/cartao-form-lazy";
 import { DoacaoAgradecimento } from "@/components/doacao-agradecimento";
 import { PosPagamentoCampanha } from "@/components/pos-pagamento-campanha";
 import { calcularDonativoShamila, idiomaDaMoeda, formatarCentavosCampanha, formatarMoedaCampanha, interpretarValorMonetario, valorSugeridoNaMoedaCampanha, type MoedaCampanha } from "@/lib/moedas";
@@ -24,8 +24,6 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-
-
 
 const titulo = "Ajuda a aliviar a dor da Shamila";
 const descricao =
@@ -42,6 +40,7 @@ export const Route = createFileRoute("/donate3")({
       { name: "twitter:card", content: "summary_large_image" },
     ],
     links: [
+      { rel: "preconnect", href: "https://js.stripe.com" },
       { rel: "preload", as: "image", href: "/media/shamila.webp", fetchPriority: "high" },
     ],
   }),
@@ -100,7 +99,9 @@ function Campanha() {
   const [cobrirTaxas, setCobrirTaxas] = useState(true);
   const [mensal, setMensal] = useState(true);
   const [extraUsado, setExtraUsado] = useState(false);
-  const [carregando, setCarregando] = useState(false);
+  const [preparando, setPreparando] = useState<number | null>(null);
+  const carregando = preparando !== null;
+  const alertaRef = useRef<HTMLParagraphElement>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [copiado, setCopiado] = useState(false);
   const [erroCopia, setErroCopia] = useState(false);
@@ -125,7 +126,7 @@ function Campanha() {
     moeda: MoedaCampanha;
     mensal: boolean;
   } | null>(null);
-  const cartaoRef = useRef<HTMLElement>(null);
+
   const chaveDoacaoRef = useRef<string | null>(null);
   const chaveExtraRef = useRef<string | null>(null);
   const chaveOfertaRef = useRef<string | null>(null);
@@ -267,12 +268,6 @@ function Campanha() {
     };
   }, [galeriaApi]);
 
-  useEffect(() => {
-    if (cartao) {
-      cartaoRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-    }
-  }, [cartao]);
-
   const formatar = (quantia: number) => formatarMoedaCampanha(quantia, moeda);
   const valorPersonalizado = interpretarValorMonetario(outro);
   const valorEscolhido = usarOutro
@@ -293,6 +288,10 @@ function Campanha() {
   }
 
   /** Cria a cobrança de uma oferta (order bump ou upsell) na moeda da pessoa. */
+  useEffect(() => {
+    if (erro && !carregando) alertaRef.current?.scrollIntoView({ behavior: "instant", block: "center" });
+  }, [erro, carregando]);
+
   async function pagarOferta(valorCentavos: number, campanha: string, ofertaPara?: string) {
     if (!chaveOfertaRef.current) chaveOfertaRef.current = crypto.randomUUID();
     const fb = getFbCookies();
@@ -339,19 +338,22 @@ function Campanha() {
       setErro(t(`O valor máximo por donativo é ${formatar(10000)}.`, `The maximum donation is ${formatar(10000)}.`));
       return;
     }
+    if (carregando) return;
     const chaveRef = extra ? chaveExtraRef : chaveDoacaoRef;
     if (!chaveRef.current) chaveRef.current = crypto.randomUUID();
     checkoutIniciadoRef.current = true;
     setLembreteAberto(false);
-    setCarregando(true);
-    window.__lovableEvents?.track?.("project.checkout_started", { page: "donate3", items: 1 });
-    const fb = getFbCookies();
-    const utms = lerUtms();
+    const totalSolicitado = extra ? Math.round(valorSugeridoNaMoedaCampanha(VALOR_EXTRA, moeda) * 100) : centavos;
+    setPreparando(totalSolicitado);
+    aquecerPagamento();
     try {
+      window.__lovableEvents?.track?.("project.checkout_started", { page: "donate3", items: 1 });
+      const fb = getFbCookies();
+      const utms = lerUtms();
       const intent = await fnCartao({
         data: {
           nome: nome.trim().length >= 2 ? nome.trim() : undefined,
-          valorCentavos: extra ? Math.round(valorSugeridoNaMoedaCampanha(VALOR_EXTRA, moeda) * 100) : centavos,
+          valorCentavos: totalSolicitado,
           campanha: "shamila",
           mensal: extra ? false : mensal,
           ...(chaveRef.current ? { chaveIdempotencia: chaveRef.current } : {}),
@@ -385,7 +387,7 @@ function Campanha() {
       const mensagem = t("Ocorreu um erro ao iniciar o donativo.", "Something went wrong while starting your donation.");
       setErro(traduzir(en ? mensagem : ((e as Error)?.message ?? mensagem)));
     } finally {
-      setCarregando(false);
+      setPreparando(null);
     }
   }
 
@@ -497,14 +499,16 @@ function Campanha() {
           </blockquote>
         </section>
 
-        <section id="doar" ref={cartaoRef} className="mx-auto max-w-2xl scroll-mt-20 px-5 pb-12">
+        <section id="doar" className="mx-auto max-w-2xl scroll-mt-20 px-5 pb-12">
           <h2 className="text-4xl font-extrabold leading-tight tracking-[-0.045em] sm:text-5xl">{t("Como o teu donativo pode ajudar a Shamila", "How your donation can help Shamila")}</h2>
           <p className="mt-3 text-foreground/70">
             {t(`Escolhe um donativo, em ${nomeMoeda[moeda]}. `, `Choose a donation in ${nomeMoeda[moeda]}. `)}
             {moeda === "BRL" ? "Pagas com Pix, Link ou cartão em poucos segundos." : t("Pagas com Link ou cartão em poucos segundos.", "Pay with Link or card in seconds.")}
           </p>
 
-          {doacaoConcluida && cartao ? (
+          {preparando !== null ? (
+            <PreparandoPagamento titulo={t("Pagamento seguro", "Secure payment")} valor={formatarCentavosCampanha(preparando, moeda)} />
+          ) : doacaoConcluida && cartao ? (
             <PosPagamentoCampanha
               campanhaAtual="shamila"
               moeda={cartao.moeda}
@@ -553,7 +557,7 @@ function Campanha() {
               <div className="mt-5 flex flex-wrap items-center gap-3">
                 <div role="group" aria-label={t("Frequência do donativo", "Donation frequency")} className="grid grid-cols-2 gap-1 rounded-md border border-input bg-card p-1 text-sm font-bold">
                   {[false, true].map((m) => (
-                    <button key={String(m)} type="button" aria-pressed={mensal === m} onClick={() => setMensal(m)} className={`rounded px-4 py-2 transition ${mensal === m ? "bg-[var(--sh-plum)] text-[var(--sh-on)]" : "text-muted-foreground"}`}>
+                    <button key={String(m)} type="button" aria-pressed={mensal === m} onClick={() => setMensal(m)} className={`touch-manipulation rounded px-4 py-2 transition-colors duration-75 ${mensal === m ? "bg-[var(--sh-plum)] text-[var(--sh-on)]" : "text-muted-foreground"}`}>
                       {m ? t("Mensal", "Monthly") : t("Uma vez", "One time")}
                     </button>
                   ))}
@@ -600,7 +604,7 @@ function Campanha() {
               </div>
               <input className="mt-3 w-full rounded-md border border-input bg-card px-4 py-3 text-sm" autoComplete="name" placeholder={t("O teu nome (opcional)", "Your name (optional)")} value={nome} onChange={(e) => setNome(e.target.value)} />
               {carregando ? <p role="status" className="mt-3 text-center text-sm font-semibold text-[var(--sh-plum)]">{t("A preparar o pagamento...", "Preparing payment...")}</p> : null}
-              {erro ? <p role="alert" className="mt-3 rounded-md bg-cause-soft p-3 text-sm text-destructive">{erro}</p> : null}
+              {erro ? <p ref={alertaRef} role="alert" className="mt-3 rounded-md bg-cause-soft p-3 text-sm text-destructive">{erro}</p> : null}
               <p className="mt-4 flex items-start justify-center gap-1.5 text-center text-xs leading-5 text-muted-foreground">
                 <LockKeyhole className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
                 {t("Os donativos são transferidos para a família da Shamila. Pagamento seguro e encriptado pela Stripe, sem saíres desta página.", "Donations are transferred to Shamila's family. Secure payment encrypted by Stripe, without leaving this page.")}

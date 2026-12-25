@@ -206,9 +206,23 @@ async function enviarUtmify(pedidoOriginal: PedidoTracking, status: "waiting_pay
   return true;
 }
 
-/** Envia o pedido recém-criado (aguardando pagamento) para a Utmify. */
+/** Mantém o aviso pendente ativo após a resposta, sem bloquear o Stripe. */
+export async function agendarPedidoCriado(pedidoId: string) {
+  const tarefa = rastrearPedidoCriado(pedidoId).catch(() => {
+    console.error("Falha ao notificar pedido pendente", pedidoId);
+  });
+  try {
+    const { waitUntil } = await import("cloudflare:workers");
+    waitUntil(tarefa);
+  } catch {
+    // Local execution without a Workers request context.
+    await tarefa;
+  }
+}
+
 export async function rastrearPedidoCriado(pedidoId: string) {
   await (await import("./notificacoes.server")).notificarTransacao(pedidoId, "pendente");
+  if (!process.env["UTMIFY_API_TOKEN"]) return;
   try {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data } = await supabaseAdmin.from("pedidos").select(COLUNAS).eq("id", pedidoId).maybeSingle();

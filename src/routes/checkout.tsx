@@ -5,7 +5,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { PRECO_UPSELL_1, PRECO_UPSELL_2, brl, SiteFooter, SiteHeader } from "@/components/site-chrome";
 import { criarPagamentoCartao } from "@/lib/pagamentos.functions";
-import { CartaoForm } from "@/components/cartao-form-lazy";
+import { CartaoForm, PreparandoPagamento, aquecerPagamento } from "@/components/cartao-form-lazy";
 import { getFbCookies, trackPixelUnico } from "@/components/meta-pixel";
 import { lerUtms } from "@/lib/utm";
 import { interpretarValorMonetario } from "@/lib/moedas";
@@ -90,7 +90,14 @@ function Checkout() {
     });
   }, []);
 
+  const bloqueado = carregando || !!cartao;
+  const erroRef = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (erro) erroRef.current?.scrollIntoView({ behavior: "instant", block: "center" });
+  }, [erro]);
+
   function alternar(id: ProdutoId) {
+    if (bloqueado) return;
     setErro(null);
     setItens((atual) => {
       if (atual.includes(id)) return atual.filter((i) => i !== id);
@@ -106,6 +113,7 @@ function Checkout() {
   }
 
   async function pagar() {
+    if (bloqueado) return;
     setErro(null);
     if (itens.length === 0) {
       setErro(t("Escolha pelo menos um produto para continuar."));
@@ -121,28 +129,29 @@ function Checkout() {
       return;
     }
     setCarregando(true);
-    window.__lovableEvents?.track?.("project.checkout_started", { page: "checkout", items: itens.length });
-    const fb = getFbCookies();
-    trackPixelUnico("InitiateCheckout", `${itens.join("+")}:${upsell}:${total.toFixed(2)}`, {
-      currency: "BRL",
-      value: Number(total.toFixed(2)),
-      content_type: "product",
-      content_ids: [...itens, ...(upsell !== "none" ? [upsell] : [])],
-    });
-    const assinatura = JSON.stringify({ email: emailLimpo, itens, contribuicao: Math.round(donation * 100), upsell });
-    tentativaRef.current = manterChaveDaTentativa(tentativaRef.current, assinatura, crypto.randomUUID());
-    const base = {
-      email: emailLimpo,
-      nome: nome.trim().length >= 2 ? nome.trim() : undefined,
-      produto: "21dias" as const,
-      itens,
-      contribuicao: Math.round(donation * 100),
-      upsell,
-      chaveIdempotencia: tentativaRef.current.chave,
-      ...utms,
-      ...fb,
-    };
+    aquecerPagamento();
     try {
+      window.__lovableEvents?.track?.("project.checkout_started", { page: "checkout", items: itens.length });
+      const fb = getFbCookies();
+      trackPixelUnico("InitiateCheckout", `${itens.join("+")}:${upsell}:${total.toFixed(2)}`, {
+        currency: "BRL",
+        value: Number(total.toFixed(2)),
+        content_type: "product",
+        content_ids: [...itens, ...(upsell !== "none" ? [upsell] : [])],
+      });
+      const assinatura = JSON.stringify({ email: emailLimpo, itens, contribuicao: Math.round(donation * 100), upsell });
+      tentativaRef.current = manterChaveDaTentativa(tentativaRef.current, assinatura, crypto.randomUUID());
+      const base = {
+        email: emailLimpo,
+        nome: nome.trim().length >= 2 ? nome.trim() : undefined,
+        produto: "21dias" as const,
+        itens,
+        contribuicao: Math.round(donation * 100),
+        upsell,
+        chaveIdempotencia: tentativaRef.current.chave,
+        ...utms,
+        ...fb,
+      };
       const intent = await criarCartao({ data: base });
       if (intent.clientSecret) {
         setCartao({
@@ -174,7 +183,7 @@ function Checkout() {
           <p className="mt-2 text-muted-foreground">{t("Produtos 100% digitais. O acesso é liberado após a confirmação do pagamento.")}</p>
 
           {/* Vitrine */}
-          <div className="mt-8">
+          <div inert={bloqueado} className="mt-8">
             <h2 className="font-display text-xl text-primary">{t("Escolha sua experiência")}</h2>
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
               {PRODUTOS_VITRINE.map((p, index) => {
@@ -222,7 +231,7 @@ function Checkout() {
             </div>
           </div>
 
-          <div className="card-soft mt-6 space-y-4 p-6">
+          <div inert={bloqueado} className="card-soft mt-6 space-y-4 p-6">
             <h2 className="text-xl">{t("Seus dados")}</h2>
             <label className="block text-sm">{t("Nome completo")}<input
                 className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2"
@@ -257,7 +266,9 @@ function Checkout() {
               <span className="block text-xs text-muted-foreground">{t("Pagamento rápido e seguro")}</span>
             </div>
 
-            {cartao ? (
+            {carregando ? (
+              <PreparandoPagamento titulo={t("Pagamento rápido e seguro")} valor={brl(total)} />
+            ) : cartao ? (
               <div className="mt-6 border-t border-border pt-6">
                 <h3 className="mb-4 text-lg">{t("Cartão ou Stripe Link")}</h3>
                 <CartaoForm
@@ -277,7 +288,7 @@ function Checkout() {
             ) : null}
           </div>
 
-          <div className="card-soft mt-6 p-6">
+          <div inert={bloqueado} className="card-soft mt-6 p-6">
             <h2 className="text-xl">{t("❤️ Quer aumentar seu impacto?")}</h2>
             <p className="mt-2 text-sm text-muted-foreground">{t("Contribuição voluntária e opcional. Ela é separada do preço do produto e não é obrigatória para concluir a compra.")}</p>
             <div className="mt-4 flex flex-wrap gap-2">
@@ -306,6 +317,7 @@ function Checkout() {
             </div>
             {usarOutro ? (
               <input
+                autoFocus
                 inputMode="decimal"
                 value={outro}
                 onChange={(e) => setOutro(e.target.value)}
@@ -338,6 +350,7 @@ function Checkout() {
                     <p className="truncate text-sm">{t(CATALOGO[id].nome)}</p>
                     <button
                       type="button"
+                      disabled={bloqueado}
                       onClick={() => alternar(id)}
                       className="text-xs text-muted-foreground underline hover:text-primary"
                     >{t("Remover")}</button>
@@ -368,7 +381,7 @@ function Checkout() {
               </div>
             </dl>
 
-            {erro ? <p className="mt-4 text-sm text-red-600">{erro}</p> : null}
+            {erro ? <p role="alert" ref={erroRef} className="mt-4 scroll-my-24 text-sm text-red-600">{erro}</p> : null}
 
             {cartao ? (
               <p className="mt-6 rounded-lg bg-accent px-4 py-3 text-sm">{t("Preencha os dados do cartão ao lado para concluir com segurança, sem sair do site.")}</p>
@@ -396,7 +409,7 @@ function Checkout() {
         </aside>
       </main>
 
-      {!cartao ? (
+      {!cartao && !carregando ? (
         <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur md:hidden">
           <button
             type="button"

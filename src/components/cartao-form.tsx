@@ -315,7 +315,14 @@ function FormularioInterno({ totalCentavos, email, pedidoId, onPago, onVoltar, l
         </div>
       ) : null}
 
+      {!pronto && !erro && (
+        <div role="status" className="flex items-center gap-2 py-3 text-sm text-muted-foreground">
+          <span aria-hidden="true" className="size-4 rounded-full border-2 border-current border-r-transparent motion-safe:animate-spin" />
+          {traduzir(en ? "Getting ready..." : "A preparar...")}
+        </div>
+      )}
       <PaymentElement
+        onLoadError={({ error }) => setErro(error.message || traduzir(en ? "We couldn't complete the payment." : "Não foi possível concluir o pagamento."))}
         onReady={() => setPronto(true)}
         options={{
           layout: { type: "tabs", defaultCollapsed: false },
@@ -329,7 +336,7 @@ function FormularioInterno({ totalCentavos, email, pedidoId, onPago, onVoltar, l
           },
         }}
       />
-      {erro ? <p className="text-sm text-destructive">{erro}</p> : null}
+      {erro ? <p role="alert" className="text-sm text-destructive">{erro}</p> : null}
       {processando ? (
         <p role="status" className="rounded-xl border border-input bg-muted/30 p-3 text-center text-sm text-muted-foreground">
           {traduzir(en ? "Your payment is being processed. Please don't try again." : ptPT ? "O pagamento está a ser processado. Não tentes novamente." : "Seu pagamento está sendo processado. Não tente novamente.")}

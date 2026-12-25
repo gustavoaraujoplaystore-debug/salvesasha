@@ -138,8 +138,8 @@ async function criarPedidoInicial(data: z.infer<typeof checkoutInput>, metodo: "
     if (repetido) return repetido;
   }
   if (error || !pedido) throw new Error(`Erro ao criar pedido: ${error?.message ?? "desconhecido"}`);
-  const { rastrearPedidoCriado } = await import("./tracking.server");
-  await rastrearPedidoCriado(pedido.id);
+  const { agendarPedidoCriado } = await import("./tracking.server");
+  await agendarPedidoCriado(pedido.id);
   return pedido.id;
 }
 
@@ -807,8 +807,8 @@ async function criarPedidoDoacao(
     if (repetido) return repetido;
   }
   if (error || !pedido) throw new Error(`Erro ao registrar a doação: ${error?.message ?? "desconhecido"}`);
-  const { rastrearPedidoCriado } = await import("./tracking.server");
-  await rastrearPedidoCriado(pedido.id);
+  const { agendarPedidoCriado } = await import("./tracking.server");
+  await agendarPedidoCriado(pedido.id);
   return pedido.id;
 }
 
@@ -829,23 +829,29 @@ export const doarCartao = createServerFn({ method: "POST" })
 
     if (data.mensal) {
       const PRODUTO_MENSAL = "prod_21dias_mensal";
-      try {
-        await stripe.products.retrieve(PRODUTO_MENSAL);
-      } catch {
-        await stripe.products.create(
-          { id: PRODUTO_MENSAL, name: `${NOME_PRODUTO_STRIPE} (mensal)` },
-          { idempotencyKey: "produto-mensal-21dias-v1" },
-        );
-      }
       const email = data.email?.toLowerCase().trim();
-      const customer = await stripe.customers.create(
-        {
-          ...(email ? { email } : {}),
-          ...(data.nome ? { name: data.nome } : {}),
-          metadata: { pedido_id: pedidoId },
-        },
-        { idempotencyKey: `gorjeta-cliente:${chaveOperacao}` },
-      );
+      const garantirProduto = async () => {
+        try {
+          await stripe.products.retrieve(PRODUTO_MENSAL);
+        } catch (error) {
+          if (!(error instanceof Stripe.errors.StripeInvalidRequestError) || error.code !== "resource_missing") throw error;
+          await stripe.products.create(
+            { id: PRODUTO_MENSAL, name: `${NOME_PRODUTO_STRIPE} (mensal)` },
+            { idempotencyKey: "produto-mensal-21dias-v1" },
+          );
+        }
+      };
+      const [customer] = await Promise.all([
+        stripe.customers.create(
+          {
+            ...(email ? { email } : {}),
+            ...(data.nome ? { name: data.nome } : {}),
+            metadata: { pedido_id: pedidoId },
+          },
+          { idempotencyKey: `gorjeta-cliente:${chaveOperacao}` },
+        ),
+        garantirProduto(),
+      ]);
       const assinatura = await stripe.subscriptions.create({
         customer: customer.id,
         items: [

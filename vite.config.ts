@@ -9,6 +9,13 @@ import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 
 export default defineConfig({
   vite: {
+    plugins: [{
+      name: "workers-runtime",
+      resolveId(id) {
+        if (id === "cloudflare:workers") return { id, external: true };
+        return null;
+      },
+    }],
     resolve: {
       // React Email precisa da cópia 4.5.0 de «entities»; uma cópia mais nova quebra o servidor.
       alias: [

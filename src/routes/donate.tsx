@@ -21,7 +21,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { detectarMoedaCampanha, doarCartao } from "@/lib/pagamentos.functions";
-import { CartaoForm } from "@/components/cartao-form-lazy";
+import { CartaoForm, PreparandoPagamento, aquecerPagamento } from "@/components/cartao-form-lazy";
 import { DoacaoAgradecimento } from "@/components/doacao-agradecimento";
 import { PosPagamentoCampanha } from "@/components/pos-pagamento-campanha";
 import { idiomaDaMoeda, eurosNaMoedaCampanha, formatarCentavosCampanha, formatarMoedaCampanha, interpretarValorMonetario, valorSugeridoNaMoedaCampanha, type MoedaCampanha } from "@/lib/moedas";
@@ -38,6 +38,7 @@ import {
 
 export const Route = createFileRoute("/donate")({
   head: () => ({
+    links: [{ rel: "preconnect", href: "https://js.stripe.com" }],
     meta: [
       { title: "Apoio à Scarlett — Ajuda a Sua Recuperação" },
       {
@@ -105,7 +106,9 @@ function Doacao() {
   const [cobrirTaxas, setCobrirTaxas] = useState(true);
   const [mensal, setMensal] = useState(true);
   const [extraUsado, setExtraUsado] = useState(false);
-  const [carregando, setCarregando] = useState(false);
+  const [preparando, setPreparando] = useState<number | null>(null);
+  const carregando = preparando !== null;
+  const alertaRef = useRef<HTMLParagraphElement>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [fotoAtual, setFotoAtual] = useState(0);
   const [fundoAnterior, setFundoAnterior] = useState(0);
@@ -130,7 +133,7 @@ function Doacao() {
     moeda: MoedaCampanha;
     mensal: boolean;
   } | null>(null);
-  const cartaoRef = useRef<HTMLElement>(null);
+
   const chaveDoacaoRef = useRef<string | null>(null);
   const chaveExtraRef = useRef<string | null>(null);
   const chaveOfertaRef = useRef<string | null>(null);
@@ -273,12 +276,6 @@ function Doacao() {
     };
   }, [galeriaApi]);
 
-  useEffect(() => {
-    if (cartao) {
-      cartaoRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-    }
-  }, [cartao]);
-
   const formatar = (quantia: number) => formatarMoedaCampanha(quantia, moeda);
   const valorPersonalizado = interpretarValorMonetario(outro);
   const valorEscolhido = usarOutro
@@ -303,6 +300,10 @@ function Doacao() {
   }
 
   /** Cria a cobrança de uma oferta (order bump ou upsell) na moeda da pessoa. */
+  useEffect(() => {
+    if (erro && !carregando) alertaRef.current?.scrollIntoView({ behavior: "instant", block: "center" });
+  }, [erro, carregando]);
+
   async function pagarOferta(valorCentavos: number, campanha: string, ofertaPara?: string) {
     if (!chaveOfertaRef.current) chaveOfertaRef.current = crypto.randomUUID();
     const fb = getFbCookies();
@@ -346,18 +347,21 @@ function Doacao() {
       setErro(t(`O valor máximo por donativo é ${formatar(10000)}.`, `The maximum donation is ${formatar(10000)}.`));
       return;
     }
+    if (carregando) return;
     const chaveRef = extra ? chaveExtraRef : chaveDoacaoRef;
     if (!chaveRef.current) chaveRef.current = crypto.randomUUID();
     checkoutIniciadoRef.current = true;
     setLembreteAberto(false);
-    setCarregando(true);
-    window.__lovableEvents?.track?.("project.checkout_started", { page: "donate", items: 1 });
-    const fb = getFbCookies();
-    const utms = lerUtms();
+    const totalSolicitado = extra ? Math.round(valorSugeridoNaMoedaCampanha(VALOR_EXTRA, moeda) * 100) : valorCentavos;
+    setPreparando(totalSolicitado);
+    aquecerPagamento();
     try {
+      window.__lovableEvents?.track?.("project.checkout_started", { page: "donate", items: 1 });
+      const fb = getFbCookies();
+      const utms = lerUtms();
       const dados = {
         nome: nome.trim().length >= 2 ? nome.trim() : undefined,
-        valorCentavos: extra ? Math.round(valorSugeridoNaMoedaCampanha(VALOR_EXTRA, moeda) * 100) : valorCentavos,
+        valorCentavos: totalSolicitado,
         campanha: "nepal",
         mensal: extra ? false : mensal,
         ...(chaveRef.current ? { chaveIdempotencia: chaveRef.current } : {}),
@@ -391,7 +395,7 @@ function Doacao() {
       const mensagem = t("Ocorreu um erro ao iniciar o donativo.", "Something went wrong while starting your donation.");
       setErro(traduzir(en ? mensagem : ((e as Error)?.message ?? mensagem)));
     } finally {
-      setCarregando(false);
+      setPreparando(null);
     }
   }
 
@@ -545,7 +549,7 @@ function Doacao() {
 
           <section
             id="donation-card"
-            ref={cartaoRef}
+
             aria-label={t("Progresso da campanha e donativo", "Campaign progress and donation")}
             className="scroll-mt-20 rounded-2xl border border-cause/25 bg-card p-5 shadow-[var(--shadow-cause)] ring-4 ring-cause/5"
           >
@@ -582,7 +586,9 @@ function Doacao() {
               </p>
             </div>
 
-            {doacaoConcluida && cartao ? (
+            {preparando !== null ? (
+              <PreparandoPagamento titulo={t("Pagamento seguro", "Secure payment")} valor={formatarCentavosCampanha(preparando, moeda)} />
+            ) : doacaoConcluida && cartao ? (
               <PosPagamentoCampanha
                 campanhaAtual="scarlett"
                 moeda={cartao.moeda}
@@ -648,7 +654,7 @@ function Doacao() {
                       type="button"
                       aria-pressed={mensal === m}
                       onClick={() => setMensal(m)}
-                      className={`rounded px-4 py-2 transition ${mensal === m ? "bg-cause text-cause-foreground" : "text-muted-foreground hover:text-foreground"}`}
+                      className={`touch-manipulation rounded px-4 py-2 transition-colors duration-75 ${mensal === m ? "bg-cause text-cause-foreground" : "text-muted-foreground hover:text-foreground"}`}
                     >
                       {m ? t("Mensal", "Monthly") : t("Uma vez", "One time")}
                     </button>
@@ -736,7 +742,7 @@ function Doacao() {
                 </label>
 
                 {erro ? (
-                  <p role="alert" className="mt-4 rounded-lg bg-cause-soft p-3 text-sm text-destructive">
+                  <p ref={alertaRef} role="alert" className="mt-4 rounded-lg bg-cause-soft p-3 text-sm text-destructive">
                     {erro}
                   </p>
                 ) : null}

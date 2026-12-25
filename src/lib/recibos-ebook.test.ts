@@ -5,7 +5,7 @@ import { emailReciboStripe } from "./recibos-ebook.server";
 
 const pedido = { id: "123", produto: "gorjeta", status: "paid", provider_payment_id: "pi_test" };
 const metadata = { pedido_id: "123" };
-const email = "recibo@example.invalid";
+const email = "recibo@example.org";
 function mock(pi: object, sub: object = {}) {
   return {
     paymentIntents: { retrieve: async () => pi },

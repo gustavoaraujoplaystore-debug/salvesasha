@@ -27,7 +27,8 @@ export function estadoEnvioEbook(status: string, enviarEm: Date, agora: Date): E
   return enviarEm.getTime() <= agora.getTime() ? "a_enviar" : "agendado";
 }
 
-export function emailParaEbook(valor: string) {
-  const email = valor.trim().toLowerCase();
+export function emailParaEbook(valor: string | null | undefined) {
+  const email = valor?.trim().toLowerCase();
+  if (!email || email.endsWith(".invalid") || email.endsWith(".sem-email")) return null;
   return !ehEmailDeReserva(email) && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) ? email : null;
 }

@@ -22,7 +22,7 @@ test("só passa a «a enviar» quando os dois dias terminam", () => {
 
 test("ignora endereços provisórios e normaliza e-mails para o ebook", () => {
   assert.equal(emailParaEbook("  Teste@Example.org  "), "teste@example.org");
-  for (const email of ["", "sem-email", "anonimo@gorjeta.sem-email", "teste@DOACAO.sem-email"]) {
+  for (const email of [null, undefined, "", "sem-email", "teste@anonimo.INVALID ", "teste@outro.sem-email", "anonimo@gorjeta.sem-email", "teste@DOACAO.sem-email"]) {
     assert.equal(emailParaEbook(email), null);
   }
 });

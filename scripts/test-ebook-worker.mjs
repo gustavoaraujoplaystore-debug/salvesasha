@@ -23,7 +23,7 @@ global.fetch = async (input, init) => {
           : [
               {
                 id: "row",
-                email: "test@example.invalid",
+                email: "test@example.org",
                 tentativas: 0,
                 nome: "Teste",
                 updated_at: stamp(),
@@ -49,7 +49,7 @@ global.fetch = async (input, init) => {
     assert.match(msg.text, /Open the attached PDF/);
     assert.equal(msg.attachments[0].filename, "21-days-closer-to-god.pdf");
     assert.deepEqual(Buffer.from(msg.attachments[0].content, "base64"), pdf);
-    assert.deepEqual(msg.to, ["test@example.invalid"]);
+    assert.deepEqual(msg.to, ["test@example.org"]);
     if (providerStatus === 403) return new Response("", { status: 403 });
     sends++;
     return Response.json({ id: "ok" });

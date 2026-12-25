@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 660">
+<defs>
+ <linearGradient id="table"><stop stop-color="#f7ecd8"/><stop offset="1" stop-color="#efbd8e"/></linearGradient>
+ <radialGradient id="dish"><stop offset=".82" stop-color="#f2dfbf"/><stop offset=".9" stop-color="#fff9e7"/><stop offset="1" stop-color="#fffcf5"/></radialGradient>
+ <g id="leaf"><path d="M0 0Q-80-12-56-102Q21-78 0 0Z" fill="#397650"/><path d="M0 0L-42-80M-17-33L-46-46M-26-50L-22-74" stroke="#99bc70" stroke-width="4" fill="none"/></g>
+ <g id="tomato"><circle r="49" fill="#c44427"/><circle r="43" fill="#f87947"/><path d="M-33-6Q-32-26-7-32L-5-9ZM7-32Q29-27 33-5L7-2ZM30 10Q0 54-30 10Z" fill="#dc4e29"/><path d="M-18-15l5 4m31-7-5 5M-12 19l3-4m20 4-3-4" stroke="#ffda8d" stroke-width="5" stroke-linecap="round"/></g>
+ <pattern id="grain" width="42" height="36" patternUnits="userSpaceOnUse"><rect width="42" height="36" fill="#d9a34e"/><g fill="#ffdc8f"><circle cx="10" cy="9" r="8"/><circle cx="30" cy="12" r="9"/><circle cx="19" cy="28" r="7"/></g></pattern>
+ <g id="slices"><path d="M0 0Q20-68 100-48T214 0Q158 49 74 40T0 0" fill="#478350"/><path d="M12-2Q67-90 204 0Q134 32 80 30T12-2" fill="#b8cf61"/><path d="M56 0Q100-38 154 0Q102 27 56 0" fill="#f4eb86"/></g>
+</defs>
+<rect width="1440" height="660" fill="url(#table)"/>
+<path d="M650 0h350L840 660H490Z" fill="#f8dfb7"/>
+<g transform="translate(1050 335) rotate(-13)">
+<circle cy="15" r="309" fill="#9a572d" opacity=".26"/><circle r="309" fill="url(#dish)"/>
+<circle r="251" fill="url(#grain)"/>
+<use href="#leaf" transform="translate(-14 35) rotate(-80) scale(2)"/><use href="#leaf" transform="translate(-26 5) rotate(-40) scale(2.1)"/><use href="#leaf" transform="translate(10 -14) scale(2)"/><use href="#leaf" transform="translate(17 -42) rotate(41) scale(1.9)"/>
+<use href="#tomato" x="-164" y="-65"/><use href="#tomato" x="-80" y="-117"/><use href="#tomato" x="-74" y="-19"/>
+<g transform="translate(25 -105) rotate(4)"><use href="#slices"/><use href="#slices" y="49"/><use href="#slices" y="98"/><use href="#slices" y="147"/></g>
+<g fill="#f18a2c" stroke="#cf621c" stroke-width="3" transform="translate(-166 63) rotate(18)"><rect width="148" height="24" rx="7"/><rect y="34" width="164" height="24" rx="7"/><rect x="42" y="68" width="126" height="24" rx="7"/></g>
+<use href="#leaf" transform="translate(80 170) rotate(82)"/><use href="#leaf" transform="translate(76 177) rotate(127)"/>
+</g><use href="#leaf" transform="translate(1430 100) rotate(-35) scale(1.5)"/><use href="#tomato" x="675" y="540"/>
+</svg>

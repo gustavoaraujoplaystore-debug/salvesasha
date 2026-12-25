@@ -5,17 +5,17 @@ import { useServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { PRECO_UPSELL_1, PRECO_UPSELL_2, brl, SiteFooter, SiteHeader } from "@/components/site-chrome";
 import { criarPagamentoCartao } from "@/lib/pagamentos.functions";
-import { CartaoForm } from "@/components/cartao-form";
+import { CartaoForm } from "@/components/cartao-form-lazy";
 import { getFbCookies, trackPixelUnico } from "@/components/meta-pixel";
 import { lerUtms } from "@/lib/utm";
 import { interpretarValorMonetario } from "@/lib/moedas";
 import { manterChaveDaTentativa } from "@/lib/tentativa-pagamento";
 import { PRODUTOS_VITRINE, CATALOGO, type ProdutoId } from "@/content/produtos";
-import imgCaixinhaAsset from "@/assets/produto-caixinha.png.asset.json";
-import img21dias from "@/assets/produto-21dias.jpg";
+
 
 export const Route = createFileRoute("/checkout")({
   head: () => ({
+    links: [{ rel: "preconnect", href: "https://js.stripe.com" }],
     meta: [
       { title: "Checkout — 21 Dias Mais Perto de Deus" },
       {
@@ -39,8 +39,8 @@ export const Route = createFileRoute("/checkout")({
 const opcoes = [0, 5, 10, 20];
 
 const IMAGENS: Record<ProdutoId, string> = {
-  "21dias": img21dias,
-  caixinha: imgCaixinhaAsset.url,
+  "21dias": "/media/devocional.webp",
+  caixinha: "/media/caixinha.webp",
 };
 
 function Checkout() {
@@ -177,7 +177,7 @@ function Checkout() {
           <div className="mt-8">
             <h2 className="font-display text-xl text-primary">{t("Escolha sua experiência")}</h2>
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
-              {PRODUTOS_VITRINE.map((p) => {
+              {PRODUTOS_VITRINE.map((p, index) => {
                 const ativo = itens.includes(p.id);
                 return (
                   <div
@@ -189,7 +189,8 @@ function Checkout() {
                     <img
                       src={IMAGENS[p.id]}
                       alt={t(p.nome)}
-                      loading="lazy"
+                      loading={index === 0 ? "eager" : "lazy"}
+                      fetchPriority={index === 0 ? "high" : "auto"}
                       width={1024}
                       height={1024}
                       className="aspect-square w-full object-cover"
@@ -326,7 +327,7 @@ function Checkout() {
               {itens.map((id) => (
                 <li key={id} className="flex items-center gap-3">
                   <img
-                    src={IMAGENS[id]}
+                    src={IMAGENS[id].replace(".webp", "-mini.webp")}
                     alt=""
                     loading="lazy"
                     width={1024}

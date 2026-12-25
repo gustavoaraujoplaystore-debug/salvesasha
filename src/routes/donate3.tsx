@@ -7,9 +7,9 @@ import { localizacaoCheckout } from "@/lib/idioma-checkout";
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { flushSync } from "react-dom";
+
 import useEmblaCarousel from "embla-carousel-react";
-import { ArrowLeft, ArrowRight, ArrowUpRight, Check, ChevronDown, Link2, LockKeyhole, MessageCircle, MessageSquareText, Play } from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowUpRight, Check, ChevronDown, Link2, LockKeyhole, MessageCircle, MessageSquareText } from "lucide-react";
 import { detectarMoedaCampanha, doarCartao } from "@/lib/pagamentos.functions";
 import { CartaoForm } from "@/components/cartao-form-lazy";
 import { DoacaoAgradecimento } from "@/components/doacao-agradecimento";
@@ -25,10 +25,6 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 
-import shamilaCartaz from "@/assets/shamila-cartaz.webp.asset.json";
-import shamilaMae from "@/assets/shamila-mae.webp.asset.json";
-import shamilaVsl from "@/assets/shamila-vsl.mp4.asset.json";
-import shamilaVslPoster from "@/assets/shamila-vsl-poster.webp.asset.json";
 
 
 const titulo = "Ajuda a aliviar a dor da Shamila";
@@ -46,7 +42,7 @@ export const Route = createFileRoute("/donate3")({
       { name: "twitter:card", content: "summary_large_image" },
     ],
     links: [
-      { rel: "preload", as: "image", href: shamilaVslPoster.url, fetchPriority: "high" },
+      { rel: "preload", as: "image", href: "/media/shamila.webp", fetchPriority: "high" },
     ],
   }),
   component: Campanha,
@@ -87,8 +83,8 @@ const LINK_WHATSAPP_EN = `https://wa.me/?text=${encodeURIComponent(
 )}`;
 
 const fotos = [
-  { imagem: shamilaCartaz, alt: "A Shamila com um cartaz escrito à mão a pedir ajuda para comprar medicação para a dor.", altEn: "Shamila holding a handwritten sign asking for help to buy pain medication." },
-  { imagem: shamilaMae, alt: "A Shamila com a mãe.", altEn: "Shamila with her mother." },
+  { imagem: { url: "/media/shamila.webp" }, alt: "A Shamila com um cartaz escrito à mão a pedir ajuda para comprar medicação para a dor.", altEn: "Shamila holding a handwritten sign asking for help to buy pain medication." },
+  { imagem: { url: "/media/shamila-rest.webp" }, alt: "Shamila com o seu peluche.", altEn: "Shamila with her soft toy." },
 ];
 
 function eurMeta(v: number) {
@@ -108,9 +104,6 @@ function Campanha() {
   const [copiado, setCopiado] = useState(false);
   const [erroCopia, setErroCopia] = useState(false);
   const [fotoAtual, setFotoAtual] = useState(0);
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const [videoIniciado, setVideoIniciado] = useState(false);
-  const [videoSolicitado, setVideoSolicitado] = useState(false);
   const [, setFundoAnterior] = useState(0);
   const fotoAtualRef = useRef(0);
   const [lembreteAberto, setLembreteAberto] = useState(false);
@@ -138,17 +131,7 @@ function Campanha() {
   const lembretesMostradosRef = useRef({ inatividade: false, abandono: false });
   const pagamentoConcluidoRef = useRef(false);
   const checkoutIniciadoRef = useRef(false);
-  const iniciarVideo = useCallback(() => {
-    // Mount within the click so Safari retains the user's permission to play with sound.
-    flushSync(() => setVideoSolicitado(true));
-    const video = videoRef.current;
-    if (!video) return;
-    video.muted = false;
-    video.play().catch(() => {
-      setVideoSolicitado(false);
-      setVideoIniciado(false);
-    });
-  }, []);
+
   const [galeriaRef, galeriaApi] = useEmblaCarousel({
     align: "start",
     containScroll: "trimSnaps",
@@ -457,53 +440,9 @@ function Campanha() {
             </a>
             <span className="text-sm text-muted-foreground">{t("Pagamento seguro, sem saíres da página", "Secure payment, without leaving the page")}</span>
           </div>
-          <div className="relative mx-auto mt-6 aspect-[576/752] w-full max-w-sm bg-card">
-            {!videoIniciado && (
-              <img
-                src={shamilaVslPoster.url}
-                alt=""
-                width={576}
-                height={752}
-                loading="eager"
-                fetchPriority="high"
-                decoding="async"
-                className="absolute inset-0 size-full object-cover"
-              />
-            )}
-            {videoSolicitado && <video
-              ref={videoRef}
-              src={shamilaVsl.url}
-              poster={shamilaVslPoster.url}
-              controls
-              playsInline
-              preload="none"
-              aria-label={t("Vídeo de apresentação da campanha da Shamila", "Shamila's campaign video")}
-              width={576}
-              height={752}
-              className="absolute inset-0 size-full bg-card object-contain"
-              onPlay={() => setVideoIniciado(true)}
-            >
-              {t("O teu navegador não consegue reproduzir este vídeo.", "Your browser cannot play this video.")}
-            </video>}
-            {!videoIniciado && (
-              <button
-                type="button"
-                onClick={iniciarVideo}
-                aria-label={t("Reproduzir o vídeo da Shamila com som", "Play Shamila's video with sound")}
-                className="group absolute inset-0 flex flex-col items-center justify-center gap-3"
-              >
-                <span className="relative grid place-items-center">
-                  <span className="shamila-play-halo absolute size-24 rounded-full bg-[var(--sh-plum)]/30" aria-hidden="true" />
-                  <span className="relative flex size-20 items-center justify-center rounded-full bg-[var(--sh-plum)] text-[var(--sh-on)] shadow-2xl ring-4 ring-[var(--sh-cream)]/85 transition group-hover:scale-105">
-                    <Play className="size-8 translate-x-0.5" fill="currentColor" aria-hidden="true" />
-                  </span>
-                </span>
-                <span className="rounded-full bg-[var(--sh-cream)]/95 px-3.5 py-1.5 text-xs font-bold text-[var(--sh-plum-dark)] shadow-md">
-                  {t("Ver o vídeo", "Watch the video")}
-                </span>
-              </button>
-            )}
-          </div>
+          <img src="/media/shamila.webp" width={576} height={578} fetchPriority="high"
+            alt={t("Shamila com um cartaz escrito à mão", "Shamila holding a handwritten sign")}
+            className="mx-auto mt-6 w-full max-w-sm rounded-2xl" />
         </section>
 
         <section style={{ contentVisibility: "auto", containIntrinsicSize: "auto 900px" }} className="mx-auto max-w-2xl px-5 pb-12">
@@ -518,7 +457,7 @@ function Campanha() {
               {t("Conhece a menina", "Meet the little girl")}<br />{t("que podes ajudar", "you can help")}
             </h2>
             <p className="mx-auto mt-4 max-w-lg text-center leading-7 text-foreground/70">
-              {t("Aqui está a Shamila a sorrir para a câmara e a descansar ao lado do seu peluche cor-de-rosa. O teu donativo pode ajudar a mãe dela a comprar a medicação que lhe alivia a dor.", "Here is Shamila smiling at the camera and resting next to her pink teddy. Your donation can help her mother buy the medication that eases her pain.")}
+              {t("O teu donativo pode ajudar a mãe dela a comprar a medicação que lhe alivia a dor.", "Your donation can help her mother buy the medication that eases her pain.")}
             </p>
             <div role="region" aria-roledescription={t("carrossel", "carousel")} aria-label={t("Fotografias da Shamila", "Photos of Shamila")} tabIndex={0} onKeyDown={aoUsarTecladoNaGaleria} className="mt-6">
               <div ref={galeriaRef} className="overflow-hidden">
@@ -546,10 +485,7 @@ function Campanha() {
           <h2 className="text-3xl font-extrabold leading-tight tracking-[-0.04em]">{t("Porque é que a Shamila precisa de tratar as feridas todos os dias", "Why Shamila needs her wounds treated every day")}</h2>
           <p className="mt-4 leading-7">{t("A Shamila nasceu com epidermólise bolhosa (EB). Até a manga de uma camisola a roçar na pele pode deixar uma bolha dolorosa. As bolhas já chegaram a cobrir até 80% do corpo dela.", "Shamila was born with epidermolysis bullosa (EB). Even a sleeve rubbing against her skin can leave a painful blister. Blisters have covered up to 80% of her body.")}</p>
           <p className="mt-4 leading-7">{t("Quando a mãe troca um penso, ele pode ficar colado à ferida. Ao tirá-lo, a pele pode voltar a rasgar. O teu donativo pode ajudar a mãe a ter pensos limpos à mão para a próxima troca.", "When her mother changes a dressing, it can stick to the wound. Removing it can tear the skin again. Your donation can help her mother have clean dressings ready for the next change.")}</p>
-          <figure className="mx-auto mt-6 max-w-sm">
-            <img src={shamilaMae.url} alt={t("A Shamila com a mãe.", "Shamila with her mother.")} loading="lazy" className="aspect-square w-full object-cover" />
-            <figcaption className="mt-2 text-sm text-foreground/70">{t("A Shamila com a mãe.", "Shamila with her mother.")}</figcaption>
-          </figure>
+
           <blockquote className="mt-8 border-l-4 border-[var(--sh-plum)] pl-4">
             <p className="text-2xl font-semibold leading-snug text-[var(--sh-plum-dark)]">{t("“Dá-lhe conforto nos momentos difíceis, força para enfrentar cada novo dia e os cuidados de que precisa.”", "“Give her comfort in the hard moments, strength to face each new day and the care she needs.”")}</p>
             <footer className="mt-2 text-sm text-foreground/70">{t("A nossa oração pela Shamila", "Our prayer for Shamila")}</footer>

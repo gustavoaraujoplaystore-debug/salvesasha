@@ -1,10 +1,3 @@
-import bettyFamilia from "@/assets/betty-familia.jpg.asset.json";
-import bettyHospital from "@/assets/betty-hospital.jpg.asset.json";
-import bettySorriso from "@/assets/betty-sorriso.jpg.asset.json";
-import shamilaCartaz from "@/assets/shamila-cartaz.jpg.asset.json";
-import shamilaMae from "@/assets/shamila-mae.jpg.asset.json";
-import yuriiHospital from "@/assets/yurii-hospital.jpg.asset.json";
-import yuriiSmile from "@/assets/yurii-smile.webp.asset.json";
 import { valorSugeridoNaMoedaCampanha, type MoedaCampanha } from "./moedas";
 
 /** As três crianças apoiadas pelo site. */
@@ -39,14 +32,14 @@ export const CRIANCAS: Record<CampanhaId, Crianca> = {
     nome: "Scarlett",
     chavePedido: "nepal",
     url: `${DOMINIO}/donate`,
-    foto: { url: yuriiSmile.url },
+    foto: { url: "/media/scarlett-mini.webp" },
     fotoAlt: { pt: "A Scarlett a sorrir", en: "Scarlett smiling" },
     necessidade: {
       pt: "Cirurgias de reconstrução e reabilitação na Ucrânia",
       en: "Reconstruction surgery and rehabilitation in Ukraine",
     },
-    hero: { url: yuriiHospital.url },
-    heroAlt: { pt: "A Scarlett a receber cuidados no hospital", en: "Scarlett receiving care in the hospital" },
+    hero: { url: "/media/scarlett-red.webp" },
+    heroAlt: { pt: "Scarlett de camisola vermelha", en: "Scarlett in a red shirt" },
     titulo: { pt: "A Scarlett precisa de recuperar", en: "Scarlett needs to recover" },
     resumo: {
       pt: "A primeira operação foi gratuita. A recuperação não é: reabilitação, pensos e acompanhamento custam todos os meses.",
@@ -66,14 +59,14 @@ export const CRIANCAS: Record<CampanhaId, Crianca> = {
     nome: "Betty",
     chavePedido: "betty",
     url: `${DOMINIO}/donate2`,
-    foto: { url: bettySorriso.url },
+    foto: { url: "/media/betty-mini.webp" },
     fotoAlt: { pt: "A Betty a sorrir", en: "Betty smiling" },
     necessidade: {
       pt: "Neuroblastoma em fase 4 — tratamento em Barcelona",
       en: "Stage 4 neuroblastoma — treatment in Barcelona",
     },
-    hero: { url: bettyHospital.url },
-    heroAlt: { pt: "A Betty a descansar na cama do hospital", en: "Betty resting in her hospital bed" },
+    hero: { url: "/media/betty-portrait.webp" },
+    heroAlt: { pt: "Retrato da Betty", en: "Portrait of Betty" },
     titulo: { pt: "A Betty precisa de chegar a Barcelona", en: "Betty needs to reach Barcelona" },
     resumo: {
       pt: "Tem 3 anos e um neuroblastoma em fase 4. O tratamento existe — o que falta é o transporte, o alojamento e os medicamentos em volta dele.",
@@ -93,14 +86,14 @@ export const CRIANCAS: Record<CampanhaId, Crianca> = {
     nome: "Shamila",
     chavePedido: "shamila",
     url: `${DOMINIO}/donate3`,
-    foto: { url: shamilaCartaz.url },
+    foto: { url: "/media/shamila-mini.webp" },
     fotoAlt: { pt: "A Shamila com um cartaz escrito à mão", en: "Shamila holding a handwritten sign" },
     necessidade: {
       pt: "Epidermólise bolhosa — pensos e cuidados diários",
       en: "Epidermolysis bullosa — daily dressings and care",
     },
-    hero: { url: shamilaMae.url },
-    heroAlt: { pt: "A Shamila com a mãe", en: "Shamila with her mother" },
+    hero: { url: "/media/shamila-rest.webp" },
+    heroAlt: { pt: "Shamila com o seu peluche", en: "Shamila with her soft toy" },
     titulo: { pt: "A Shamila precisa de pensos todos os dias", en: "Shamila needs dressings every day" },
     resumo: {
       pt: "Nasceu com epidermólise bolhosa. Até uma manga a roçar deixa bolha. O teu donativo ajuda a ter pensos limpos prontos para a próxima troca.",

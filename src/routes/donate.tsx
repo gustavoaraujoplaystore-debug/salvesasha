@@ -35,24 +35,6 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 
-import yuriiSmile from "@/assets/yurii-smile-grande.webp.asset.json";
-import yuriiSmileMini from "@/assets/yurii-smile-mini.webp.asset.json";
-import yuriiRedShirt from "@/assets/yurii-red-shirt-grande.webp.asset.json";
-import yuriiRedShirtMini from "@/assets/yurii-red-shirt-mini.webp.asset.json";
-import yuriiBlackShirt from "@/assets/yurii-black-shirt-grande.webp.asset.json";
-import yuriiBlackShirtMini from "@/assets/yurii-black-shirt-mini.webp.asset.json";
-import yuriiWheelchair from "@/assets/yurii-wheelchair-grande.webp.asset.json";
-import yuriiWheelchairMini from "@/assets/yurii-wheelchair-mini.webp.asset.json";
-import yuriiColorfulShirt from "@/assets/yurii-colorful-shirt-grande.webp.asset.json";
-import yuriiColorfulShirtMini from "@/assets/yurii-colorful-shirt-mini.webp.asset.json";
-import yuriiBluePajamas from "@/assets/yurii-blue-pajamas-grande.webp.asset.json";
-import yuriiBluePajamasMini from "@/assets/yurii-blue-pajamas-mini.webp.asset.json";
-import yuriiHospital from "@/assets/yurii-hospital-grande.webp.asset.json";
-import yuriiHospitalMini from "@/assets/yurii-hospital-mini.webp.asset.json";
-import yuriiGreenShirt from "@/assets/yurii-green-shirt-grande.webp.asset.json";
-import yuriiGreenShirtMini from "@/assets/yurii-green-shirt-mini.webp.asset.json";
-import yuriiResting from "@/assets/yurii-resting-grande.webp.asset.json";
-import yuriiRestingMini from "@/assets/yurii-resting-mini.webp.asset.json";
 
 export const Route = createFileRoute("/donate")({
   head: () => ({
@@ -99,15 +81,8 @@ const LINK_WHATSAPP_EN = `https://wa.me/?text=${encodeURIComponent(
 )}`;
 
 const fotos = [
-  { imagem: yuriiSmile, miniatura: yuriiSmileMini, alt: "A Scarlett a sorrir para a câmara", altEn: "Scarlett smiling at the camera" },
-  { imagem: yuriiRedShirt, miniatura: yuriiRedShirtMini, alt: "A Scarlett a sorrir com uma camisola vermelha entre os brinquedos", altEn: "Scarlett smiling in a red sweater among her toys" },
-  { imagem: yuriiBlackShirt, miniatura: yuriiBlackShirtMini, alt: "A Scarlett sentada junto a uma mesa com uma camisola preta", altEn: "Scarlett sitting at a table in a black sweater" },
-  { imagem: yuriiWheelchair, miniatura: yuriiWheelchairMini, alt: "A Scarlett a sorrir na sua cadeira adaptada azul", altEn: "Scarlett smiling in her blue adapted chair" },
-  { imagem: yuriiColorfulShirt, miniatura: yuriiColorfulShirtMini, alt: "A Scarlett sentada num sofá com uma camisola colorida", altEn: "Scarlett sitting on a sofa in a colorful sweater" },
-  { imagem: yuriiBluePajamas, miniatura: yuriiBluePajamasMini, alt: "A Scarlett a sorrir com um pijama azul", altEn: "Scarlett smiling in blue pajamas" },
-  { imagem: yuriiHospital, miniatura: yuriiHospitalMini, alt: "A Scarlett a receber cuidados no hospital", altEn: "Scarlett receiving care in the hospital" },
-  { imagem: yuriiGreenShirt, miniatura: yuriiGreenShirtMini, alt: "A Scarlett a sorrir em casa com uma camisola verde", altEn: "Scarlett smiling at home in a green sweater" },
-  { imagem: yuriiResting, miniatura: yuriiRestingMini, alt: "A Scarlett a descansar ao colo de um cuidador", altEn: "Scarlett resting in a caregiver's arms" },
+  { imagem: { url: "/media/scarlett.webp" }, miniatura: { url: "/media/scarlett-mini.webp" }, alt: "Scarlett a sorrir", altEn: "Scarlett smiling" },
+  { imagem: { url: "/media/scarlett-red.webp" }, miniatura: { url: "/media/scarlett-red-mini.webp" }, alt: "Scarlett de camisola vermelha", altEn: "Scarlett in a red shirt" },
 ];
 
 // Valores da meta sem cêntimos, com ponto a separar milhares: 1.131 €
@@ -834,12 +809,6 @@ function Doacao() {
             </p>
           </section>
 
-          <img
-            src={yuriiRedShirt.url}
-            alt={t("A Scarlett a sorrir com uma camisola vermelha entre os brinquedos", "Scarlett smiling in a red sweater among her toys")}
-            className="mt-7 aspect-[0.95] w-full rounded-2xl object-cover object-top shadow-sm"
-            loading="lazy"
-          />
 
           <section className="py-10 text-center">
             <h2 className="text-xl font-extrabold">{t("A primeira operação é gratuita. A recuperação, não.", "The first surgery is free. The recovery isn't.")}</h2>
@@ -876,12 +845,6 @@ function Doacao() {
             </ul>
           </section>
 
-          <img
-            src={yuriiHospital.url}
-            alt={t("A Scarlett a receber cuidados no hospital", "Scarlett receiving care in the hospital")}
-            className="mt-7 aspect-[0.95] w-full rounded-2xl object-cover object-top shadow-sm"
-            loading="lazy"
-          />
 
           <section className="py-10 text-center">
             <h2 className="text-xl font-extrabold">{t("A meta: o primeiro dia de escola", "The goal: her first day of school")}</h2>
@@ -893,12 +856,6 @@ function Doacao() {
             </p>
           </section>
 
-          <img
-            src={yuriiGreenShirt.url}
-            alt={t("A Scarlett a sorrir em casa com uma camisola verde", "Scarlett smiling at home in a green sweater")}
-            className="aspect-[1.2] w-full rounded-2xl object-cover shadow-sm"
-            loading="lazy"
-          />
 
           <section className="py-10">
             <h2 className="text-center text-xl font-extrabold">{t("Ajudar leva um minuto", "Helping takes one minute")}</h2>

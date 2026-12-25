@@ -109,9 +109,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient; supa
     ],
   }),
   loader: async () => {
-    const { getPixelId } = await import("@/lib/tracking.functions");
-    const { pixelId } = await getPixelId({ data: undefined });
-    const local = await detectarLocalDoPedido().catch(() => null);
+    const [pixelId, local] = await Promise.all([
+      import("@/lib/tracking.functions")
+        .then(({ getPixelId }) => getPixelId({ data: undefined }))
+        .then((result) => result.pixelId)
+        .catch(() => null),
+      detectarLocalDoPedido().catch(() => null),
+    ]);
     return { pixelId, local };
   },
   shellComponent: RootShell,

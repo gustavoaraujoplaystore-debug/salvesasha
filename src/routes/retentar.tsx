@@ -5,7 +5,7 @@ import { createFileRoute, useSearch } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { z } from "zod";
 import { CheckCircle2, LockKeyhole } from "lucide-react";
-import { CartaoForm } from "@/components/cartao-form";
+import { CartaoForm } from "@/components/cartao-form-lazy";
 import { SiteFooter, SiteHeader } from "@/components/site-chrome";
 import { obterRetentativa, prepararRetentativa } from "@/lib/retentativas.functions";
 import { dispararPurchase } from "@/lib/purchase-track";

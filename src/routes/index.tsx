@@ -3,7 +3,6 @@ import { useRef } from "react";
 import { ArrowDown, ArrowRight, Check, Leaf, Salad, CalendarDays, Heart, Sprout } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { semanasAlimentacao } from "@/content/alimentacao21";
-import meal from "@/assets/healthy-meal.jpg.asset.json";
 
 const titulo = "21 dias para se alimentar mais saudável — um passo por dia";
 const descricao =
@@ -51,7 +50,7 @@ export function Index({ discreta = false }: { discreta?: boolean } = {}) {
 
       <main>
         <section className="healthy-hero border-b border-border">
-          <img src={meal.url} alt="Prato colorido com vegetais, grãos e alimentos frescos" {...(discreta ? { loading: "lazy" as const } : { fetchPriority: "high" as const })} />
+          <img src="/media/mesa.svg" alt="Ilustração de um prato com vegetais e grãos" {...(discreta ? { loading: "lazy" as const } : { fetchPriority: "high" as const })} />
           <div className="mx-auto max-w-6xl px-5 py-16 md:py-24">
             <div className="max-w-xl animate-rise">
               <p className="healthy-eyebrow flex items-center gap-2 text-xs font-bold uppercase">

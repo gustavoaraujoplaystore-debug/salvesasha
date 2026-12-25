@@ -79,12 +79,27 @@ export async function notificarTransacao(pedidoId: string, tipo: Tipo) {
     const headers = botToken ? { "Content-Type": "application/json" } : cabecalhos(lovableKey ?? "", telegramKey ?? "");
     const chatId = botToken ? destino : await descobrirChatId(headers);
     if (!chatId) return;
-    const res = await fetch(botToken ? `https://api.telegram.org/bot${botToken}/sendMessage` : `${GATEWAY_URL}/sendMessage`, {
-      method: "POST",
-      headers,
-      body: JSON.stringify({ chat_id: chatId, text: linhas.join("\n"), parse_mode: "HTML" }),
-    });
-    if (!res.ok) console.error(`Telegram [${res.status}]`);
+    async function enviarAviso() {
+      if (assinatura && p?.metodo === "stripe" && destino && chatId === destino) {
+        const { resumoAssinaturas } = await import("./resumo-assinaturas.server");
+        const resumo = await resumoAssinaturas(process.env["STRIPE_SECRET_KEY"] ?? "");
+        linhas.push("", ...resumo.map(escapar));
+      }
+      const res = await fetch(botToken ? `https://api.telegram.org/bot${botToken}/sendMessage` : `${GATEWAY_URL}/sendMessage`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ chat_id: chatId, text: linhas.join("\n"), parse_mode: "HTML" }),
+      });
+      if (!res.ok) console.error(`Telegram [${res.status}]`);
+    }
+    if (!assinatura) return await enviarAviso();
+    const tarefa = enviarAviso().catch(() => console.error("Falha ao enviar aviso de assinatura"));
+    try {
+      const { waitUntil } = await import("cloudflare:workers");
+      waitUntil(tarefa);
+    } catch {
+      await tarefa;
+    }
   } catch {
     console.error("Falha ao notificar no Telegram");
   }

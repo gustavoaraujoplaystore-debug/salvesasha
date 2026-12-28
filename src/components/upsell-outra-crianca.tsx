@@ -110,7 +110,7 @@ export function UpsellOutraCrianca({ crianca, alternativa, moeda, onEscolher, on
                 aria-pressed={activo}
                 disabled={ocupado}
                 onClick={() => setEscolhido(unidades)}
-                className={`block h-auto min-h-24 min-w-0 whitespace-normal rounded-lg border-[1.5px] px-1 py-2.5 text-center transition disabled:opacity-60 ${
+                className={`block h-auto min-h-16 min-w-0 whitespace-normal rounded-lg border-[1.5px] px-1 py-2.5 text-center transition disabled:opacity-60 ${
                   activo ? "border-cause bg-cause-soft text-cause hover:bg-cause-soft hover:text-cause" : "border-border bg-background hover:bg-cause-soft"
                 }`}
               >
@@ -118,9 +118,6 @@ export function UpsellOutraCrianca({ crianca, alternativa, moeda, onEscolher, on
                   {activo ? <Check className="size-4" strokeWidth={3} /> : null}
                 </span>
                 <span className={`block text-sm font-extrabold ${activo ? "underline decoration-2 underline-offset-4" : ""}`}>{formatarMoedaCampanha(unidades, moeda)}</span>
-                <span className="mt-0.5 block text-[9.5px] font-bold uppercase tracking-wide text-muted-foreground">
-                  {t("Mensal", "Monthly")}
-                </span>
               </Button>
             );
           })}

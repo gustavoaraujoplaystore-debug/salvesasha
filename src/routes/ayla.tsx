@@ -140,21 +140,21 @@ const textos = {
     "Ricarica di ossigeno",
     "Sauerstoff nachfüllen"
   ],
-  "oxygen": [
-    "Oxigênio de reserva",
-    "Backup oxygen",
-    "Oxígeno de reserva",
-    "Oxygène de secours",
-    "Ossigeno di riserva",
-    "Sauerstoffreserve"
+  "meds": [
+    "Medicamentos",
+    "Medication",
+    "Medicamentos",
+    "Médicaments",
+    "Farmaci",
+    "Medikamente"
   ],
-  "cylinders": [
-    "Ajude a família a manter cilindros de reserva.",
-    "Help the family keep spare cylinders on hand.",
-    "Ayuda a tener cilindros de reserva.",
-    "Aidez la famille à garder des bouteilles de secours.",
-    "Aiuta la famiglia a tenere bombole di riserva.",
-    "Hilf der Familie, Reserveflaschen bereitzuhalten."
+  "medicine": [
+    "Contribui para medicamentos de uso contínuo e controle das crises.",
+    "Helps cover regular medication and manage severe episodes.",
+    "Contribuye a financiar la medicación de uso continuo y el control de las crisis.",
+    "Aide à financer le traitement médicamenteux au long cours et la prise en charge des crises.",
+    "Contribuisce alle spese per i farmaci di uso continuativo e il controllo delle crisi.",
+    "Hilft bei der Finanzierung der Dauermedikation und der Behandlung akuter Krisen."
   ],
   "generator": [
     "Gerador de energia",
@@ -216,7 +216,7 @@ function Campanha() {
   const opcoes = [
     { v: 25, cor: "var(--sh-plum)", titulo: a("care"), descricao: a("diapers") },
     { v: 50, cor: "var(--sh-indigo)", titulo: a("refill"), descricao: a("oxygenRefill") },
-    { v: 100, cor: "var(--sh-raspberry)", titulo: a("oxygen"), descricao: a("cylinders") },
+    { v: 100, cor: "var(--sh-raspberry)", titulo: a("meds"), descricao: a("medicine") },
     { v: 250, cor: "var(--sh-violet)", titulo: a("generator"), descricao: a("backup") },
   ];
 

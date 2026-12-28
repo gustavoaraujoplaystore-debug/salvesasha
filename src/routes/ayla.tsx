@@ -117,12 +117,12 @@ const textos = {
     "Tägliche Pflege"
   ],
   "diapers": [
-    "Ajude com fraldas especiais e itens de higiene.",
-    "Help with special diapers and hygiene supplies.",
-    "Ayuda con pañales especiales y artículos de higiene.",
-    "Aidez à financer les couches adaptées et les produits d’hygiène.",
-    "Contribuisci a pannolini speciali e prodotti per l’igiene.",
-    "Hilf bei speziellen Windeln und Hygieneartikeln."
+    "Garante fraldas especiais e insumos de higiene hospitalar.",
+    "Provides special diapers and hospital hygiene supplies.",
+    "Garantiza pañales especiales y suministros de higiene hospitalaria.",
+    "Assure la fourniture de couches adaptées et de produits d’hygiène hospitalière.",
+    "Garantisce pannolini speciali e prodotti per l’igiene ospedaliera.",
+    "Sichert die Versorgung mit speziellen Windeln und Hygieneartikeln für die Krankenhauspflege."
   ],
   "oxygenRefill": [
     "Auxilia na recarga e manutenção dos cilindros de oxigênio de suporte.",

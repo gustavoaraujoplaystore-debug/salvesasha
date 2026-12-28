@@ -94,10 +94,6 @@ export function UpsellOutraCrianca({ crianca, alternativa, moeda, onEscolher, on
           </div>
         </div>
 
-        <div className="mt-4 rounded-xl bg-cause-soft p-3 text-sm">
-          <p className="font-bold">{t("Doação mensal", "Monthly donation")} · {crianca.nome}</p>
-          <p className="mt-1">{t("O mesmo valor será cobrado automaticamente todos os meses.", "The same amount will be charged automatically every month.")}</p>
-        </div>
         <div className="mt-4 grid grid-cols-3 gap-2">
           {VALORES_UPSELL.map((opcao) => {
             const unidades = valorOferta(opcao.valor, moeda);

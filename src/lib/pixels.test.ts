@@ -45,3 +45,9 @@ test("a moeda do evento é a moeda cobrada, incluindo dólar canadiano", () => {
   assert.equal(moedaDoEvento(true, [], undefined), "BRL");
   assert.equal(moedaDoEvento(false, ["eur"], "EUR"), "BRL");
 });
+
+test("Ayla usa o pixel de campanhas e volta à sua própria página", () => {
+  assert.equal(pixelDaPagina("/ayla"), PIXEL_DOACAO);
+  assert.equal(pixelDaCampanha("ayla"), PIXEL_DOACAO);
+  assert.equal(paginaDaCampanha("ayla"), "/ayla");
+});

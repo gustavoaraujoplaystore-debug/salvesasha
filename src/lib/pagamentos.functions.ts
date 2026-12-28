@@ -824,7 +824,7 @@ export const doarCartao = createServerFn({ method: "POST" })
     if (!publishableKey) throw new Error("Chave publicável da Stripe não configurada.");
     const stripe = new Stripe(stripeSecret, { apiVersion: "2026-07-29.dahlia" });
 
-    const moeda = resolverMoedaCampanha(data.moedaFallback);
+    const moeda = data.campanha === "ayla" ? "EUR" : resolverMoedaCampanha(data.moedaFallback);
     const pedidoId = await criarPedidoDoacao(data, "stripe", moeda);
     const chaveOperacao = data.chaveIdempotencia ?? pedidoId;
 

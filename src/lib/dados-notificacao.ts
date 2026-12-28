@@ -47,7 +47,7 @@ export function ofertaNotificacao(raw: unknown) {
   const campanha = typeof payload['campanha'] === 'string' ? payload['campanha'] : '';
   const tipo = payload['oferta_tipo'] === 'order_bump' || payload['oferta_tipo'] === 'upsell'
     ? payload['oferta_tipo'] : tipoOfertaDaCampanha(campanha);
-  const nomes: Record<string, string> = { nepal: 'Scarlett', scarlett: 'Scarlett', betty: 'Betty', shamila: 'Shamila' };
+  const nomes: Record<string, string> = { nepal: 'Scarlett', scarlett: 'Scarlett', betty: 'Betty', ayla: 'Ayla', shamila: 'Shamila' };
   const destinatarios = typeof payload['oferta_para'] === 'string'
     ? payload['oferta_para'].split('+').filter(Boolean).map((chave) => nomes[chave] ?? chave) : [];
   return { tipo, adicional: Boolean(tipo || destinatarios.length || campanha.includes('-oferta')), destinatarios };
@@ -65,7 +65,7 @@ export function dadosNotificacao(raw: unknown, utm: string | null) {
     ? raw as Record<string, unknown> : {};
   const origem = typeof payload['campanha'] === 'string' ? payload['campanha'] : '';
   const chave = (origem || campanhaDoUtm(utm) || '').replace(/-oferta.*$/, '');
-  const nomes: Record<string, string> = { nepal: 'Scarlett', scarlett: 'Scarlett', betty: 'Betty', shamila: 'Shamila' };
+  const nomes: Record<string, string> = { nepal: 'Scarlett', scarlett: 'Scarlett', betty: 'Betty', ayla: 'Ayla', shamila: 'Shamila' };
   const campanha = nomes[chave] ?? (origem || null);
   const anuncio = utm?.trim() && campanhaDoUtm(utm) !== (origem || chave) ? utm.trim() : null;
   return { campanha, anuncio, pais: codigoPaisNotificacao(payload['pais_visitante']) };

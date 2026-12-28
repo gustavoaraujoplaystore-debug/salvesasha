@@ -12,7 +12,7 @@ export const PIXEL_DOACAO = "3469995069849359";
 export const PIXEL_SHAMILA = "3469995069849359";
 
 /** Páginas de donativo: só carregam o pixel da campanha, nunca o principal. */
-export const PAGINAS_DOACAO = ["/donate", "/donate2", "/betty", "/donate3"] as const;
+export const PAGINAS_DOACAO = ["/donate", "/donate2", "/betty", "/ayla", "/donate3"] as const;
 
 /**
  * Devolve o pixel que deve correr numa página.
@@ -20,7 +20,7 @@ export const PAGINAS_DOACAO = ["/donate", "/donate2", "/betty", "/donate3"] as c
  */
 export function pixelDaPagina(pathname: string, pixelPrincipal?: string | null): string | null {
   if (pathname === "/donate3") return PIXEL_SHAMILA;
-  if (pathname === "/donate" || pathname === "/donate2" || pathname === "/betty") return PIXEL_DOACAO;
+  if (pathname === "/donate" || pathname === "/donate2" || pathname === "/betty" || pathname === "/ayla") return PIXEL_DOACAO;
   return pixelPrincipal ?? null;
 }
 
@@ -37,6 +37,7 @@ export function pixelDaCampanha(campanha: string | null | undefined): string {
 export function paginaDaCampanha(campanha: string | null | undefined): string {
   const origem = (campanha ?? "").split("-oferta")[0] ?? "";
   if (origem.startsWith("shamila")) return "/donate3";
+  if (origem.startsWith("ayla")) return "/ayla";
   if (origem.startsWith("betty")) return "/betty";
   return "/donate";
 }

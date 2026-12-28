@@ -40,10 +40,11 @@ type ResultadoPedido = {
 function RetornoDoacao({ resultado, status, onVerificar }: { resultado: ResultadoPedido; status: StatusPedido; onVerificar: () => void }) {
   const moeda = resultado.moeda ?? "EUR";
   const { en, lang, t, traduzir } = useTraducaoCampanha(moeda);
+  const ayla = resultado.campanha === "ayla" || campanhaDoUtm(resultado.campanha) === "ayla";
   const betty = resultado.campanha === "betty" || campanhaDoUtm(resultado.campanha) === "betty";
   const shamila = resultado.campanha === "shamila" || campanhaDoUtm(resultado.campanha) === "shamila";
-  const nome = shamila ? "Shamila" : betty ? "Betty" : "Scarlett";
-  const rota = shamila ? "/donate3" : betty ? "/betty" : "/donate";
+  const nome = ayla ? "Ayla" : shamila ? "Shamila" : betty ? "Betty" : "Scarlett";
+  const rota = ayla ? "/ayla" : shamila ? "/donate3" : betty ? "/betty" : "/donate";
   const link = `${SITE_PUBLICO}${rota}`;
 
   useEffect(() => {
@@ -66,7 +67,7 @@ function RetornoDoacao({ resultado, status, onVerificar }: { resultado: Resultad
         {status === "pago" ? (
           <DoacaoAgradecimento
             lang={lang}
-            campanha={betty ? t("a Betty e à sua família", "Betty and her family") : t("a Scarlett", "Scarlett")}
+            campanha={ayla ? "Ayla" : betty ? t("a Betty e à sua família", "Betty and her family") : t("a Scarlett", "Scarlett")}
             valorFormatado={formatarCentavosCampanha(resultado.total ?? 0, moeda)}
             linkWhatsApp={`https://wa.me/?text=${encodeURIComponent(traduzir(en ? `See ${nome}'s story and help if you can: ${link}` : `Vê a história da ${nome} e ajuda se puderes: ${link}`))}`}
             onVoltar={() => window.location.assign(rota)}

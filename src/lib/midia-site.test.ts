@@ -22,7 +22,7 @@ test("Campaign and product images resolve to local media", () => {
 test("Gallery coverage includes full photos, thumbnails and story images", () => {
   for (const [route, name, count, story] of [
     ["donate", "scarlett", 9, 3],
-    ["betty", "betty", 9, 3],
+    ["betty", "betty", 9, 2],
     ["donate3", "shamila", 3, 2],
   ] as const) {
     const page = readFileSync("src/routes/" + route + ".tsx", "utf8");

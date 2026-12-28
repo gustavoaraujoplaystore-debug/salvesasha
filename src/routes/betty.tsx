@@ -8,24 +8,14 @@ import { localizacaoCheckout } from "@/lib/idioma-checkout";
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useServerFn } from "@tanstack/react-start";
+
 import useEmblaCarousel from "embla-carousel-react";
-import {
-  Activity,
-  Check,
-  Heart,
-  Home,
-  Link2,
-  LockKeyhole,
-  MapPin,
-  MessageCircle,
-  MoveHorizontal,
-  ShieldCheck,
-} from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowUpRight, Check, ChevronDown, Link2, LockKeyhole, MessageCircle } from "lucide-react";
 import { detectarMoedaCampanha, doarCartao } from "@/lib/pagamentos.functions";
 import { CartaoForm, PreparandoPagamento, aquecerPagamento } from "@/components/cartao-form-lazy";
 import { DoacaoAgradecimento } from "@/components/doacao-agradecimento";
 import { PosPagamentoCampanha } from "@/components/pos-pagamento-campanha";
-import { VALORES_SUGERIDOS_BETTY, calcularDonativoCampanha, formatarCentavosCampanha, formatarMoedaCampanha, interpretarValorMonetario, valorSugeridoNaMoedaCampanha, type MoedaCampanha } from "@/lib/moedas";
+import { VALORES_SUGERIDOS_BETTY, calcularDonativoCampanha, idiomaDaMoeda, formatarCentavosCampanha, formatarMoedaCampanha, interpretarValorMonetario, valorSugeridoNaMoedaCampanha, type MoedaCampanha } from "@/lib/moedas";
 import { dispararPurchase } from "@/lib/purchase-track";
 import { getFbCookies, trackPixelUnico } from "@/components/meta-pixel";
 import { lerUtms } from "@/lib/utm";
@@ -36,21 +26,20 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 
-
 const titulo = "Ajuda a Betty na luta contra o cancro";
 const descricao =
   "A Betty tem 3 anos e um neuroblastoma em fase 4. O teu donativo ajuda a família a levá-la ao tratamento em Barcelona.";
 
 export const Route = createFileRoute("/betty")({
   head: () => ({
-    links: [{ rel: "canonical", href: LINKS_CAMPANHAS.betty }, { rel: "preconnect", href: "https://js.stripe.com" }],
+    links: [{ rel: "preload", as: "image", href: "/media/betty-portrait.webp", fetchPriority: "high" }, { rel: "canonical", href: LINKS_CAMPANHAS.betty }, { rel: "preconnect", href: "https://js.stripe.com" }],
     meta: [
       { title: titulo },
       { name: "description", content: descricao },
       { property: "og:title", content: titulo },
       { property: "og:description", content: descricao },
       { property: "og:url", content: LINKS_CAMPANHAS.betty },
-      { property: "og:image", content: new URL("/media/betty.webp", LINKS_CAMPANHAS.betty).href },
+      { property: "og:image", content: new URL("/media/betty-portrait.webp", LINKS_CAMPANHAS.betty).href },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -58,13 +47,20 @@ export const Route = createFileRoute("/betty")({
   component: Campanha,
 });
 
-const valoresSugeridos = VALORES_SUGERIDOS_BETTY;
+const opcoes = VALORES_SUGERIDOS_BETTY.map((v, i) => ({
+  v,
+  cor: ["var(--sh-plum)", "var(--sh-indigo)", "var(--sh-raspberry)", "var(--sh-violet)"][i],
+  titulo: [
+    ["Deslocação até Barcelona", "Travel to Barcelona"],
+    ["Tratamento da Betty", "Betty's treatment"],
+    ["Cuidados diários", "Daily care"],
+    ["Cuidados contínuos", "Ongoing care"],
+  ][i]!,
+}));
 const VALOR_EXTRA = 15; // valor redondo na moeda local; convertido apenas em BRL
-// A nova campanha começa com os números de angariação a zero.
 const ANGIARIADO = 300;
 const META = 2200;
 const PESSOAS_DOARAM = 12;
-const FALTA = META - ANGIARIADO;
 const PERCENTAGEM = Math.round((ANGIARIADO / META) * 100);
 const LINK_DOACAO = LINKS_CAMPANHAS.betty;
 const CHAVES_LEMBRETE = {
@@ -91,13 +87,14 @@ const fotos = [
   { imagem: { url: "/media/betty-outono.webp" }, miniatura: { url: "/media/betty-outono-mini.webp" }, alt: "Betty entre folhas de outono", altEn: "Betty among autumn leaves" },
 ];
 
+
 function eurMeta(v: number) {
   return `${Math.round(v).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".")} €`;
 }
 
 function Campanha() {
   const [nome, setNome] = useState("");
-  const [valor, setValor] = useState(25);
+  const [valor, setValor] = useState<number>(VALORES_SUGERIDOS_BETTY[0]);
   const [outro, setOutro] = useState("");
   const [usarOutro, setUsarOutro] = useState(false);
   const [cobrirTaxas, setCobrirTaxas] = useState(true);
@@ -110,7 +107,7 @@ function Campanha() {
   const [copiado, setCopiado] = useState(false);
   const [erroCopia, setErroCopia] = useState(false);
   const [fotoAtual, setFotoAtual] = useState(0);
-  const [fundoAnterior, setFundoAnterior] = useState(0);
+  const [, setFundoAnterior] = useState(0);
   const fotoAtualRef = useRef(0);
   const [lembreteAberto, setLembreteAberto] = useState(false);
   const localInicial = useLocalInicial();
@@ -137,6 +134,7 @@ function Campanha() {
   const lembretesMostradosRef = useRef({ inatividade: false, abandono: false });
   const pagamentoConcluidoRef = useRef(false);
   const checkoutIniciadoRef = useRef(false);
+
   const [galeriaRef, galeriaApi] = useEmblaCarousel({
     align: "start",
     containScroll: "trimSnaps",
@@ -280,10 +278,6 @@ function Campanha() {
   const valorTotal = valorCentavos / 100;
   const fotoSelecionada = fotos[fotoAtual] ?? fotos[0]!;
 
-  function escolherFoto(indice: number) {
-    galeriaApi?.scrollTo(indice);
-  }
-
   function aoUsarTecladoNaGaleria(evento: KeyboardEvent<HTMLDivElement>) {
     if (evento.key !== "ArrowLeft" && evento.key !== "ArrowRight") return;
     evento.preventDefault();
@@ -328,17 +322,20 @@ function Campanha() {
     };
   }
 
-  async function doar(extra = false) {
+  async function doar(extra = false, valorDireto?: number) {
+    const centavos = valorDireto !== undefined
+      ? calcularDonativoCampanha(valorSugeridoNaMoedaCampanha(valorDireto, moeda), cobrirTaxas).totalCentavos
+      : valorCentavos;
     setErro(null);
     if (extra) {
       setExtraUsado(true);
       setDoacaoConcluida(false);
     }
-    if (!extra && ((usarOutro && !Number.isFinite(valorPersonalizado)) || valorCentavos < 100)) {
+    if (!extra && valorDireto === undefined && ((usarOutro && !Number.isFinite(valorPersonalizado)) || valorCentavos < 100)) {
       setErro(t(`Escolhe um valor válido de, pelo menos, ${formatar(1)}.`, `Please choose a valid amount of at least ${formatar(1)}.`));
       return;
     }
-    if (!extra && valorCentavos > 1000000) {
+    if (!extra && centavos > 1000000) {
       setErro(t(`O valor máximo por donativo é ${formatar(10000)}.`, `The maximum donation is ${formatar(10000)}.`));
       return;
     }
@@ -347,7 +344,7 @@ function Campanha() {
     if (!chaveRef.current) chaveRef.current = crypto.randomUUID();
     checkoutIniciadoRef.current = true;
     setLembreteAberto(false);
-    const totalSolicitado = extra ? Math.round(valorSugeridoNaMoedaCampanha(VALOR_EXTRA, moeda) * 100) : valorCentavos;
+    const totalSolicitado = extra ? Math.round(valorSugeridoNaMoedaCampanha(VALOR_EXTRA, moeda) * 100) : centavos;
     setPreparando(totalSolicitado);
     aquecerPagamento();
     try {
@@ -406,526 +403,276 @@ function Campanha() {
     }
   }
 
+  const tile = "relative flex min-h-48 flex-col overflow-hidden rounded-md p-3 text-left text-[var(--sh-on)] transition hover:-translate-y-0.5 hover:shadow-lg disabled:opacity-60";
+
   return (
     <div hidden={!moedaPronta} onClickCapture={(evento) => {
       const alvo = evento.target;
       if (alvo instanceof Element && alvo.closest('a[href="#doar"], a[href="#donation-card"]')) {
         checkoutIniciadoRef.current = true;
       }
-    }} className="donation-page min-h-screen bg-card text-foreground">
+    }} className="shamila-page min-h-screen">
       <ImagemTopoCampanhas />
       <header className="sticky top-0 z-50 border-b border-border bg-card/95 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-lg items-center justify-between gap-4 px-4">
-          <div className="flex min-w-0 items-center gap-2.5">
-            <Heart className="size-5 shrink-0 fill-cause text-cause" aria-hidden="true" />
-            <div className="min-w-0">
-              <p className="truncate text-sm font-extrabold">{t("Apoio à Betty", "Support Betty")}</p>
-              <p className="truncate text-[11px] text-muted-foreground">{t("Ajuda na luta contra o cancro", "Help in the fight against cancer")}</p>
+        <div className="mx-auto flex h-[74px] max-w-3xl items-center justify-between gap-4 px-4">
+          <div className="mx-auto flex items-center gap-2.5">
+            <Borboleta />
+            <div className="leading-tight">
+              <p className="shamila-serif text-lg text-[var(--sh-plum)]">{t("Apoio à Betty", "Support Betty")}</p>
+              <p className="text-[11px] text-muted-foreground">{t("Ajuda na luta contra o cancro", "Help in the fight against cancer")}</p>
             </div>
           </div>
-          <a
-            href="#donation-card"
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-cause px-4 py-2 text-sm font-extrabold text-cause-foreground shadow-sm transition hover:opacity-90"
-          >
-            <Heart className="size-4 fill-current" aria-hidden="true" />
-            {t("Doar", "Donate")}
+          <a href="#doar" className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-[var(--sh-plum)] px-3.5 py-2 text-sm font-bold text-[var(--sh-on)] transition hover:opacity-90">
+            {t("Doar", "Donate")} <ArrowUpRight className="size-4" aria-hidden="true" />
           </a>
         </div>
       </header>
 
       <main>
-        <div className="mx-auto max-w-md px-4 pb-12 pt-5">
-          <section aria-label={t("Fotografias da Betty", "Photos of Betty")}>
-            <div
-              role="region"
-              aria-roledescription={t("carrossel", "carousel")}
-              aria-label={t("Fotografias da Betty. Arrasta para os lados ou usa as setas do teclado para trocar.", "Photos of Betty. Swipe or use the arrow keys to browse.")}
-              tabIndex={0}
-              onKeyDown={aoUsarTecladoNaGaleria}
-              className="relative overflow-hidden rounded-2xl bg-muted shadow-sm outline-offset-4"
-            >
-              <img
-                key={`fundo-anterior-${fundoAnterior}`}
-                src={fotos[fundoAnterior]?.imagem.url ?? fotoSelecionada.imagem.url}
-                alt=""
-                aria-hidden="true"
-                draggable={false}
-                decoding="async"
-                className="pointer-events-none absolute inset-0 h-full w-full scale-150 object-cover opacity-55 blur-2xl"
-              />
-              <img
-                key={`fundo-atual-${fotoAtual}`}
-                src={fotoSelecionada.imagem.url}
-                alt=""
-                aria-hidden="true"
-                draggable={false}
-                decoding="async"
-                className="animate-foto-fundo pointer-events-none absolute inset-0 h-full w-full scale-150 object-cover blur-2xl"
-              />
-              <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-background/25" />
-              <div ref={galeriaRef} className="relative cursor-grab overflow-hidden rounded-2xl active:cursor-grabbing">
-                <div className="flex touch-pan-y select-none [backface-visibility:hidden] [will-change:transform]">
+        <section className="mx-auto max-w-2xl px-5 pb-8 pt-12 text-center">
+          <h1 className="text-balance text-5xl font-extrabold leading-[0.98] tracking-[-0.045em] sm:text-7xl">
+            {t("Ajuda a Betty na", "Help Betty in her")}
+            <span className="shamila-serif mt-2 block tracking-[-0.02em] text-[var(--sh-plum)]">{t("luta contra o cancro.", "fight against cancer.")}</span>
+          </h1>
+          <p className="mx-auto mt-6 max-w-xl text-lg leading-8 text-foreground/80">
+              {t(descricao, "Betty is 3 years old and has stage 4 neuroblastoma. Your donation helps her family take her to treatment in Barcelona.")}
+          </p>
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-4">
+            <a href="#doar" className="rounded-md bg-[var(--sh-plum)] px-6 py-3.5 font-bold text-[var(--sh-on)] shadow-md transition hover:opacity-90">
+              {t("Doar com carinho", "Donate with love")}
+            </a>
+            <span className="text-sm text-muted-foreground">{t("Pagamento seguro, sem saíres da página", "Secure payment, without leaving the page")}</span>
+          </div>
+          <img src="/media/betty-portrait.webp" width={780} height={886} fetchPriority="high"
+            alt={t("Betty a sorrir", "Betty smiling")}
+            className="mx-auto mt-6 w-full max-w-sm rounded-2xl" />
+        </section>
+
+        <section style={{ contentVisibility: "auto", containIntrinsicSize: "auto 900px" }} className="mx-auto max-w-2xl px-5 pb-12">
+          <h2 className="text-4xl font-extrabold tracking-[-0.04em] text-[var(--sh-plum-dark)]">{t("A Betty precisa de chegar a Barcelona", "Betty needs to reach Barcelona")}</h2>
+          <p className="mt-4 text-lg leading-8">{t("A Betty tem apenas 3 anos. Foi-lhe diagnosticado um neuroblastoma em fase 4 com metástases, que voltou pela segunda vez. Apesar de tudo, continua a sorrir.", "Betty is only 3. She was diagnosed with stage 4 metastatic neuroblastoma, which has come back for the second time. Despite everything, she keeps smiling.")}</p>
+          <p className="mt-4 text-lg leading-8">{t("O teu donativo ajuda a família a levá-la ao tratamento em Barcelona que não está disponível no Reino Unido.", "Your donation helps her family take her to a treatment in Barcelona that isn't available in the UK.")}</p>
+        </section>
+
+        <section style={{ contentVisibility: "auto", containIntrinsicSize: "auto 900px" }} className="bg-[var(--sh-lilac)] px-5 py-14">
+          <div className="mx-auto max-w-2xl">
+            <h2 className="text-center text-4xl font-extrabold leading-tight tracking-[-0.04em] text-[var(--sh-indigo)]">
+              {t("Conhece a menina", "Meet the little girl")}<br />{t("que podes ajudar", "you can help")}
+            </h2>
+            <p className="mx-auto mt-4 max-w-lg text-center leading-7 text-foreground/70">
+              {t("O teu donativo ajuda a Betty a chegar ao tratamento em Barcelona.", "Your donation helps Betty get to her treatment in Barcelona.")}
+            </p>
+            <div role="region" aria-roledescription={t("carrossel", "carousel")} aria-label={t("Fotografias da Betty", "Photos of Betty")} tabIndex={0} onKeyDown={aoUsarTecladoNaGaleria} className="mt-6">
+              <div ref={galeriaRef} className="overflow-hidden">
+                <div className="flex touch-pan-y select-none">
                   {fotos.map((foto, indice) => (
-                    <div
-                      key={foto.imagem.url}
-                      role="group"
-                      aria-roledescription={t("fotografia", "photo")}
-                      aria-label={`${indice + 1} ${t("de", "of")} ${fotos.length}`}
-                      aria-hidden={fotoAtual !== indice}
-                      className="relative aspect-[0.95] min-w-0 flex-[0_0_100%] overflow-hidden"
-                    >
-                      <img
-                        src={foto.imagem.url}
-                        alt={traduzir(en ? foto.altEn : foto.alt)}
-                        draggable={false}
-                        decoding="async"
-                        loading={indice === 0 ? "eager" : "lazy"}
-                        fetchPriority={indice === 0 ? "high" : "auto"}
-                        className="absolute inset-0 h-full w-full object-contain"
-                      />
+                    <div key={foto.imagem.url} aria-hidden={fotoAtual !== indice} className="min-w-0 flex-[0_0_100%]">
+                      <img src={foto.imagem.url} alt={traduzir(en ? foto.altEn : foto.alt)} draggable={false} loading="lazy" decoding="async" className="aspect-[0.9] w-full bg-card object-contain" />
                     </div>
                   ))}
                 </div>
               </div>
-              <p aria-live="polite" className="sr-only">
-                {t("Fotografia", "Photo")} {fotoAtual + 1} {t("de", "of")} {fotos.length}: {traduzir(en ? fotoSelecionada.altEn : fotoSelecionada.alt)}
-              </p>
-              <div className="absolute inset-x-0 bottom-3 z-10 flex justify-center gap-1.5">
-                {fotos.map((foto, indice) => (
-                  <button
-                    key={foto.imagem.url}
-                    type="button"
-                    aria-label={`${t("Mostrar fotografia", "Show photo")} ${indice + 1}`}
-                    aria-pressed={fotoAtual === indice}
-                    onClick={() => escolherFoto(indice)}
-                    className={`h-1.5 rounded-full shadow-sm transition-all ${
-                      fotoAtual === indice ? "w-5 bg-card" : "w-1.5 bg-card/60"
-                    }`}
-                  />
-                ))}
+              <p className="mt-2 text-sm text-foreground/70">{traduzir(en ? fotoSelecionada.altEn : fotoSelecionada.alt)}</p>
+              <div className="mt-2 flex items-center justify-between border-b border-foreground/15 pb-3 text-sm">
+                <span>{fotoAtual + 1} / {fotos.length}</span>
+                <span className="flex gap-4 text-[var(--sh-plum)]">
+                  <button type="button" aria-label={t("Fotografia anterior", "Previous photo")} onClick={() => galeriaApi?.scrollPrev()}><ArrowLeft className="size-5" /></button>
+                  <button type="button" aria-label={t("Fotografia seguinte", "Next photo")} onClick={() => galeriaApi?.scrollNext()}><ArrowRight className="size-5" /></button>
+                </span>
               </div>
             </div>
-            <p className="mt-3 flex items-center justify-center gap-1.5 text-xs text-muted-foreground">
-              <MoveHorizontal className="size-4" aria-hidden="true" />
-              {t("Arrasta a fotografia para o lado para veres mais", "Swipe the photo to see more")}
-            </p>
-            <div className="mt-2 flex gap-2 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-              {fotos.map((foto, indice) => (
-                <button
-                  key={foto.imagem.url}
-                  type="button"
-                  aria-label={`${t("Abrir fotografia", "Open photo")} ${indice + 1}`}
-                  aria-pressed={fotoAtual === indice}
-                  onClick={() => escolherFoto(indice)}
-                  className={`aspect-square w-20 shrink-0 overflow-hidden rounded-lg border-2 transition ${
-                    fotoAtual === indice ? "border-cause" : "border-transparent opacity-75"
-                  }`}
-                >
-                  <img src={foto.miniatura.url} alt="" width={200} height={200} loading="lazy" decoding="async" className="h-full w-full object-cover" />
-                </button>
-              ))}
-            </div>
-          </section>
+          </div>
+        </section>
 
-          <section className="px-1 pb-7 pt-6 text-center">
-            <h1 className="text-balance text-3xl font-extrabold leading-[1.12] tracking-tight">
-              {t("Ajuda a Betty na", "Help Betty in her")} <span className="text-cause">{t("luta contra o cancro.", "fight against cancer.")}</span>
-            </h1>
-            <p className="mt-4 flex items-center justify-center gap-1.5 text-xs text-muted-foreground">
-              <MapPin className="size-3.5" aria-hidden="true" />
-              {t("Reino Unido", "United Kingdom")}
-            </p>
-            <p className="mx-auto mt-3 max-w-sm text-sm leading-6 text-muted-foreground">
-              {t("A Betty tem 3 anos e um cancro em fase 4 que voltou pela segunda vez. No Reino Unido já só há cuidados paliativos, mas em Barcelona há um tratamento que lhe pode dar uma hipótese. Podes dar o valor de uma refeição fora este mês?", "Betty is 3 years old and has stage 4 cancer that has come back for the second time. In the UK only palliative care is left, but in Barcelona there is a treatment that could give her a chance. Could you give the cost of one meal out this month?")}
-            </p>
-          </section>
+        <section style={{ contentVisibility: "auto", containIntrinsicSize: "auto 900px" }} className="mx-auto max-w-2xl px-5 py-12">
+          <h2 className="text-3xl font-extrabold leading-tight tracking-[-0.04em]">{t("Porque é que a Betty precisa de ir a Barcelona", "Why Betty needs to go to Barcelona")}</h2>
+          <p className="mt-4 leading-7">{t("No Reino Unido, o neuroblastoma em fase 4 da Betty é considerado terminal e as opções locais esgotaram-se. Para uma menina de 3 anos, isso é devastador.", "In the UK, Betty's stage 4 neuroblastoma is considered terminal and local options have run out. For a 3-year-old girl, that is devastating.")}</p>
+          <p className="mt-4 leading-7">{t("Em Barcelona, um hospital oferece um tratamento que não existe no Reino Unido e que tem como objetivo tratar este tipo de cancro. A equipa está pronta para a receber. O único obstáculo é o custo.", "In Barcelona, a hospital offers a treatment that doesn't exist in the UK and aims to treat this type of cancer. The team is ready to receive her. The only obstacle is the cost.")}</p>
 
-          <section
-            id="donation-card" data-checkout
+          <figure className="mx-auto mt-6 max-w-sm">
+            <img src="/media/betty-colo.webp" alt={t("Betty ao colo", "Betty being held")} loading="lazy" className="w-full rounded-2xl" />
+            <figcaption className="mt-2 text-sm text-foreground/70">{t("Betty ao colo", "Betty being held")}</figcaption>
+          </figure>
+          <blockquote className="mt-8 border-l-4 border-[var(--sh-plum)] pl-4">
+            <p className="text-2xl font-semibold leading-snug text-[var(--sh-plum-dark)]">{t("“Dá à Betty força para cada dia, conforto nos momentos difíceis e a hipótese de um tratamento que a cure.”", "“Give Betty strength for each day, comfort in the hard moments and the chance of a treatment that heals her.”")}</p>
+          </blockquote>
+        </section>
 
-            aria-label={t("Progresso da campanha e donativo", "Campaign progress and donation")}
-            className="scroll-mt-20 rounded-2xl border border-cause/25 bg-card p-5 shadow-[var(--shadow-cause)] ring-4 ring-cause/5"
-          >
-            <div aria-label={t("Progresso da campanha", "Campaign progress")}>
-              <p className="text-3xl font-extrabold leading-none tracking-tight">
-                {meta(ANGIARIADO)}
-              </p>
-              <p className="mt-2 text-sm text-muted-foreground">
-                {t("angariados de uma meta de", "raised of a")} {meta(META)}{lang === "en" ? " goal" : ""}
-              </p>
-              <div
-                role="progressbar"
-                aria-valuenow={PERCENTAGEM}
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-label={t(`Meta de ${meta(META)}`, `Goal of ${meta(META)}`)}
-                className="mt-4 h-2 w-full overflow-hidden rounded-full bg-cause-info"
-              >
-                <div
-                  className="h-full rounded-full bg-cause transition-all duration-700"
-                  style={{ width: `${PERCENTAGEM}%` }}
-                />
+        <section id="doar" data-checkout className="mx-auto max-w-2xl scroll-mt-20 px-5 pb-12">
+          <h2 className="text-4xl font-extrabold leading-tight tracking-[-0.045em] sm:text-5xl">{t("Como o teu donativo pode ajudar a Betty", "How your donation can help Betty")}</h2>
+          <p className="mt-3 text-foreground/70">
+            {t(`Escolhe um donativo, em ${nomeMoeda[moeda]}. `, `Choose a donation in ${nomeMoeda[moeda]}. `)}
+            {moeda === "BRL" ? "Pagas com Pix, Link ou cartão em poucos segundos." : t("Pagas com Link ou cartão em poucos segundos.", "Pay with Link or card in seconds.")}
+          </p>
+
+          {preparando !== null ? (
+            <PreparandoPagamento titulo={t("Pagamento seguro", "Secure payment")} valor={formatarCentavosCampanha(preparando, moeda)} />
+          ) : doacaoConcluida && cartao ? (
+            <PosPagamentoCampanha
+              campanhaAtual="betty"
+              moeda={cartao.moeda}
+              lang={lang}
+              pais={pais}
+              valorPagoCentavos={cartao.totalCentavos}
+              campanhaLabel={t("a Betty e a sua família", "Betty and her family")}
+              linkWhatsApp={idiomaTraduzido(lang) ? `https://wa.me/?text=${encodeURIComponent(traduzir(`See Betty's story and help if you can: ${LINK_DOACAO}`))}` : en ? LINK_WHATSAPP_EN : LINK_WHATSAPP}
+              onVoltar={() => { setDoacaoConcluida(false); setCartao(null); }}
+              criarPagamento={pagarOferta}
+            />
+          ) : cartao ? (
+            <div data-etapa className="mt-6 rounded-md border border-border bg-card p-5">
+              <div className="mb-5 rounded-md bg-cause-soft px-4 py-3 text-sm">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span
+                    className="inline-flex items-center gap-1 rounded px-3 py-2 text-sm font-bold bg-[var(--sh-plum)] text-[var(--sh-on)]"
+                    title={cartao.mensal ? t("O mesmo valor será cobrado automaticamente todos os meses.", "The same amount will be charged automatically every month.") : undefined}
+                  >
+                    {cartao.mensal && <span aria-hidden="true">↻</span>}
+                    {cartao.mensal ? t("Mensal", "Monthly") : t("Uma vez", "One time")}
+                  </span>
+                  <strong>{formatarCentavosCampanha(cartao.totalCentavos, cartao.moeda)}</strong>
+                </div>
+                <p className="mt-1 text-right text-xs text-muted-foreground">{t("Pagamento processado em", "Payment processed in")} {nomeMoeda[cartao.moeda]}.</p>
               </div>
-              <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-                <span>
-                  <strong className="font-extrabold">{PESSOAS_DOARAM}</strong>{" "}
-                  <span className="text-muted-foreground">{t("pessoas já doaram", "people have donated")}</span>
-                </span>
-                <span aria-hidden="true" className="h-3.5 w-px bg-border" />
-                <span>
-                  <strong className="font-extrabold">{meta(FALTA)}</strong>{" "}
-                  <span className="text-muted-foreground">{t("ainda em falta", "still to go")}</span>
-                </span>
-              </p>
-            </div>
-
-            {preparando !== null ? (
-              <PreparandoPagamento titulo={t("Pagamento seguro", "Secure payment")} valor={formatarCentavosCampanha(preparando, moeda)} />
-            ) : doacaoConcluida && cartao ? (
-              <PosPagamentoCampanha
-                campanhaAtual="betty"
-                moeda={cartao.moeda}
+              <h3 className="mb-4 text-lg font-extrabold">{t("Pagamento seguro", "Secure payment")}</h3>
+              <CartaoForm
+                clientSecret={cartao.clientSecret}
+                publishableKey={cartao.publishableKey}
+                pedidoId={cartao.pedidoId}
+                totalCentavos={cartao.totalCentavos}
                 lang={lang}
                 pais={pais}
-                valorPagoCentavos={cartao.totalCentavos}
-                campanhaLabel={t("a Betty e à sua família", "Betty and her family")}
-                linkWhatsApp={idiomaTraduzido(lang) ? `https://wa.me/?text=${encodeURIComponent(traduzir(`See Betty's story and help if you can: ${LINK_DOACAO}`))}` : en ? LINK_WHATSAPP_EN : LINK_WHATSAPP}
-                onVoltar={() => {
-                  setDoacaoConcluida(false);
-                  setCartao(null);
-                  window.scrollTo({ top: 0, behavior: "smooth" });
-                }}
-                criarPagamento={pagarOferta}
-              />
-            ) : cartao ? (
-              <div data-etapa className="mt-6 border-t border-border pt-5">
-                <div className="mb-5 rounded-xl bg-cause-soft px-4 py-3 text-sm">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span
-                      className="inline-flex items-center gap-1 rounded px-3 py-2 text-sm font-bold bg-cause text-cause-foreground"
-                      title={cartao.mensal ? t("O mesmo valor será cobrado automaticamente todos os meses.", "The same amount will be charged automatically every month.") : undefined}
-                    >
-                      {cartao.mensal && <span aria-hidden="true">↻</span>}
-                      {cartao.mensal ? t("Mensal", "Monthly") : t("Uma vez", "One time")}
-                    </span>
-                    <strong>{formatarCentavosCampanha(cartao.totalCentavos, cartao.moeda)}</strong>
-                  </div>
-                  <p className="mt-1 text-right text-xs text-muted-foreground">
-                    {t("Pagamento processado em", "Payment processed in")} {nomeMoeda[cartao.moeda]}.
-                  </p>
-                </div>
-                <h3 className="mb-4 text-lg font-extrabold">{t("Pagamento seguro", "Secure payment")}</h3>
-                <CartaoForm
-                  clientSecret={cartao.clientSecret}
-                  publishableKey={cartao.publishableKey}
-                  pedidoId={cartao.pedidoId}
-                  totalCentavos={cartao.totalCentavos}
-                  lang={lang}
-                  pais={pais}
-                  variant="cause"
-                  somenteLink
-                  mostrarCarteiras
+                variant="cause"
+                somenteLink
+                mostrarCarteiras
                   permitirPix={cartao.moeda === "BRL" && !cartao.mensal}
-                  valorFormatado={formatarCentavosCampanha(cartao.totalCentavos, cartao.moeda)}
-                  onPago={(pedidoId) => {
-                    pagamentoConcluidoRef.current = true;
-                    void dispararPurchase(pedidoId);
-                    setDoacaoConcluida(true);
-                  }}
-                  onVoltar={() => {
-                    setCartao(null);
-                    mostrarLembrete("abandono");
-                  }}
-                />
-              </div>
-            ) : (
-              <div data-etapa className="mt-6">
-                <div role="group" aria-label={t("Frequência do donativo", "Donation frequency")} className="mb-4 grid w-fit max-w-full grid-cols-2 gap-1 rounded-md border border-input bg-card p-1 text-sm font-bold">
+                valorFormatado={formatarCentavosCampanha(cartao.totalCentavos, cartao.moeda)}
+                onPago={(pedidoId) => { pagamentoConcluidoRef.current = true; void dispararPurchase(pedidoId); setDoacaoConcluida(true); }}
+                onVoltar={() => { setCartao(null); mostrarLembrete("abandono"); }}
+              />
+            </div>
+          ) : (
+            <>
+              <div data-etapa className="mt-5 flex flex-wrap items-center gap-3">
+                <div role="group" aria-label={t("Frequência do donativo", "Donation frequency")} className="grid grid-cols-2 gap-1 rounded-md border border-input bg-card p-1 text-sm font-bold">
                   {[false, true].map((m) => (
-                    <button
-                      key={String(m)}
-                      type="button"
-                      aria-pressed={mensal === m}
-                      onClick={() => setMensal(m)}
-                      className={`touch-manipulation rounded px-4 py-2 transition-colors duration-75 ${mensal === m ? "bg-cause text-cause-foreground" : "text-muted-foreground hover:text-foreground"}`}
-                    >
+                    <button key={String(m)} type="button" aria-pressed={mensal === m} onClick={() => setMensal(m)} className={`touch-manipulation rounded px-4 py-2 transition-colors duration-75 ${mensal === m ? "bg-[var(--sh-plum)] text-[var(--sh-on)]" : "text-muted-foreground"}`}>
                       {m ? t("Mensal", "Monthly") : t("Uma vez", "One time")}
                     </button>
                   ))}
                 </div>
-                <p className="mb-2.5 text-left text-xs font-extrabold">{t("Escolhe um valor", "Choose an amount")}</p>
-                <div className="grid grid-cols-2 gap-2.5">
-                  {valoresSugeridos.map((v) => (
-                    <button
-                      key={v}
-                      type="button"
-                      aria-pressed={!usarOutro && valor === v}
-                      onClick={() => {
-                        setUsarOutro(false);
-                        setValor(v);
-                        setErro(null);
-                      }}
-                      className={`rounded-xl border px-3 py-3.5 text-base font-extrabold transition ${
-                        !usarOutro && valor === v
-                          ? "border-cause bg-cause-soft ring-1 ring-cause"
-                          : "border-input bg-card hover:border-cause/50"
-                      }`}
-                    >
-                      {formatar(valorSugeridoNaMoedaCampanha(v, moeda))}
-                    </button>
-                  ))}
-                </div>
-                <button
-                  type="button"
-                  aria-pressed={usarOutro}
-                  onClick={() => {
-                    setUsarOutro(true);
-                    setErro(null);
-                  }}
-                  className={`mt-2.5 w-full rounded-xl border px-3 py-3 text-sm font-bold transition ${
-                    usarOutro
-                      ? "border-cause bg-cause-soft ring-1 ring-cause"
-                      : "border-input bg-card hover:border-cause/50"
-                  }`}
-                >
-                  {t("Outro valor", "Other amount")}
-                </button>
-                {usarOutro ? (
-                  <label data-etapa className="mt-3 block text-left text-xs font-bold">
-                    {t("Valor em", "Amount in")} {nomeMoeda[moeda]}
-                    <span className="relative mt-1.5 block">
-                      <span className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground">{simboloMoeda[moeda]}</span>
-                      <input
-                        inputMode="decimal"
-                        autoFocus
-                        value={outro}
-                        onChange={(e) => setOutro(e.target.value)}
-                        placeholder={lang === "en" ? "0.00" : "0,00"}
-                        aria-label={t(`Valor personalizado do donativo em ${nomeMoeda[moeda]}`, `Custom donation amount in ${nomeMoeda[moeda]}`)}
-                        className={`w-full rounded-xl border border-input bg-card py-3 pr-4 ${moeda === "EUR" ? "pl-8" : moeda === "BRL" ? "pl-12" : "pl-14"}`}
-                      />
+                <label className="flex cursor-pointer items-center gap-2 text-sm">
+                  <input type="checkbox" checked={cobrirTaxas} onChange={(e) => setCobrirTaxas(e.target.checked)} className="size-4 accent-[var(--sh-plum)]" />
+                  {t(`Adicionar ${formatarCentavosCampanha(taxaCentavos, moeda)} para cobrir a taxa`, `Add ${formatarCentavosCampanha(taxaCentavos, moeda)} to cover the fee`)}
+                </label>
+              </div>
+              <div className="mt-4 grid grid-cols-2 gap-2.5">
+                {opcoes.map((o, i) => (
+                  <button
+                    key={o.v}
+                    type="button"
+                    disabled={carregando || !moedaPronta}
+                    onClick={() => { setUsarOutro(false); setValor(o.v); void doar(false, o.v); }}
+                    style={{ background: o.cor }}
+                    className={`${tile} ${opcoes.length % 2 === 1 && i === opcoes.length - 1 ? "col-span-2 mx-auto w-[calc(50%-0.3rem)]" : ""} ${!usarOutro && valor === o.v ? "ring-2 ring-[var(--sh-plum-dark)] ring-offset-2" : ""}`}
+                  >
+                    <span aria-hidden="true" className="absolute -right-10 -top-16 size-40 rounded-full bg-[var(--sh-on)]/15" />
+                    <span aria-hidden="true" className="absolute -right-6 -top-6 size-16 rounded-full bg-[var(--sh-on)]/10" />
+                    <span className="relative flex items-start justify-between border-b border-[var(--sh-on)]/40 pb-2">
+                      <span className="text-[clamp(1.25rem,6vw,2.25rem)] font-extrabold tracking-tight">{formatar(valorSugeridoNaMoedaCampanha(o.v, moeda)).replace(/[,.]00(?=\D*$)/, "")}</span>
+                      <ArrowRight className="mt-2 size-5" aria-hidden="true" />
                     </span>
-                  </label>
-                ) : null}
-
-                <label className="mt-4 flex cursor-pointer items-start gap-3 rounded-xl border border-input bg-cause-soft/50 p-3 text-left text-xs">
-                  <input
-                    type="checkbox"
-                    checked={cobrirTaxas}
-                    onChange={(e) => setCobrirTaxas(e.target.checked)}
-                    className="mt-0.5 size-4 shrink-0 accent-[var(--cause)]"
-                  />
-                  <span>
-                    <strong>{t(`Adicionar ${formatarCentavosCampanha(taxaCentavos, moeda)} para cobrir a taxa`, `Add ${formatarCentavosCampanha(taxaCentavos, moeda)} to cover the fee`)}</strong>
-                    <span className="block text-muted-foreground">{t("Assim todo o teu donativo chega à Betty e à sua família.", "That way your whole donation reaches Betty and her family.")}</span>
-                  </span>
-                </label>
-
-                <label className="mt-5 block text-left text-xs font-extrabold">
-                  {t("Nome (opcional)", "Name (optional)")}
-                  <input
-                    className="mt-1.5 w-full rounded-xl border border-input bg-card px-4 py-3 text-sm font-normal"
-                    autoComplete="name"
-                    autoCapitalize="words"
-                    enterKeyHint="next"
-                    placeholder={t("O teu nome", "Your name")}
-                    value={nome}
-                    onChange={(e) => setNome(e.target.value)}
-                  />
-                </label>
-
-                {erro ? (
-                  <p ref={alertaRef} role="alert" className="mt-4 rounded-lg bg-cause-soft p-3 text-sm text-destructive">
-                    {erro}
-                  </p>
-                ) : null}
-
-                <p className="mt-5 text-center text-xs font-bold text-cause">
-                  {t("O teu donativo ajuda a Betty a chegar ao tratamento em Barcelona.", "Your donation helps Betty get to her treatment in Barcelona.")}
-                </p>
-                <button
-                  type="button"
-                  onClick={() => void doar()}
-                  disabled={carregando || !moedaPronta}
-                  className="animate-chamada-doacao mt-2.5 inline-flex w-full items-center justify-center gap-2 rounded-full bg-cause py-4 text-base font-extrabold text-cause-foreground shadow-[var(--shadow-cause)] transition hover:scale-[1.01] hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  <Heart className="size-5 fill-current" aria-hidden="true" />
-                  {!moedaPronta ? t("A preparar...", "Getting ready...") : carregando ? t("A processar...", "Processing...") : `${t("Continuar", "Continue")} · ${formatar(valorTotal)}`}
-                </button>
-                <p className="mt-3 flex items-start justify-center gap-1.5 text-center text-[11px] leading-5 text-muted-foreground">
-                  <LockKeyhole className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
-                  {moeda === "BRL"
-                    ? "Pagamento seguro com Pix, Link ou cartão em reais (1 € = R$ 6,00), sem saíres desta página."
-                    : traduzir(en
-                      ? `Secure payment with Link or card in ${nomeMoeda[moeda]}, without leaving this page.`
-                      : "Pagamento seguro com Link ou cartão em euros, sem saíres desta página.")}
-                </p>
+                    <span className="relative mt-2 font-bold">{traduzir(en ? o.titulo[1] ?? "" : o.titulo[0] ?? "")}</span>
+                    <span className="relative mt-auto pt-3 text-sm opacity-90">
+                      {t("Total", "Total")} · {formatarCentavosCampanha(calcularDonativoCampanha(valorSugeridoNaMoedaCampanha(o.v, moeda), cobrirTaxas).totalCentavos, moeda)}
+                    </span>
+                  </button>
+                ))}
               </div>
-            )}
-
-            <div className="mt-5 border-t border-border pt-5 text-center">
-              <p className="text-xs font-bold">{t("Não podes doar agora? Partilhar também ajuda.", "Can't donate right now? Sharing helps too.")}</p>
-              <div className="mt-3 grid grid-cols-2 gap-2.5">
-                <a
-                  href={idiomaTraduzido(lang) ? `https://wa.me/?text=${encodeURIComponent(traduzir(`See Betty's story and help if you can: ${LINK_DOACAO}`))}` : en ? LINK_WHATSAPP_EN : LINK_WHATSAPP}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center justify-center gap-2 rounded-full border border-input px-3 py-2.5 text-xs font-bold transition hover:bg-cause-soft"
-                >
-                  <MessageCircle className="size-4" aria-hidden="true" />
-                  WhatsApp
-                </a>
-                <button
-                  type="button"
-                  onClick={copiarLink}
-                  className="inline-flex items-center justify-center gap-2 rounded-full border border-input px-3 py-2.5 text-xs font-bold transition hover:bg-cause-soft"
-                >
-                  {copiado ? <Check className="size-4" /> : <Link2 className="size-4" />}
-                  {copiado ? t("Ligação copiada", "Link copied") : t("Copiar ligação", "Copy link")}
-                </button>
+              <div className="mt-4 rounded-md border border-input bg-card p-3">
+                <button type="button" aria-pressed={usarOutro} onClick={() => setUsarOutro(true)} className="w-full text-left text-sm font-bold">{t("Outro valor", "Other amount")}</button>
+                {usarOutro ? (
+                  <div data-etapa className="mt-3 flex gap-2">
+                    <span className="relative flex-1">
+                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">{simboloMoeda[moeda]}</span>
+                      <input inputMode="decimal" autoFocus value={outro} onChange={(e) => setOutro(e.target.value)} placeholder={lang === "en" ? "0.00" : "0,00"} aria-label={t("Valor personalizado", "Custom amount")} className="w-full rounded-md border border-input bg-card py-3 pl-12 pr-3" />
+                    </span>
+                    <button type="button" onClick={() => void doar()} disabled={carregando || !moedaPronta} className="rounded-md bg-[var(--sh-plum)] px-4 font-bold text-[var(--sh-on)] disabled:opacity-60">
+                      {carregando ? t("A processar...", "Processing...") : `${t("Doar", "Donate")} ${formatar(valorTotal)}`}
+                    </button>
+                  </div>
+                ) : null}
               </div>
-              {erroCopia ? (
-                <p className="mt-2 text-xs text-destructive">{t("Não foi possível copiar a ligação. Copia-a diretamente no navegador.", "We couldn't copy the link. Please copy it from your browser.")}</p>
-              ) : null}
+              <input className="mt-3 w-full rounded-md border border-input bg-card px-4 py-3 text-sm" autoComplete="name" placeholder={t("O teu nome (opcional)", "Your name (optional)")} value={nome} onChange={(e) => setNome(e.target.value)} />
+              {carregando ? <p role="status" className="mt-3 text-center text-sm font-semibold text-[var(--sh-plum)]">{t("A preparar o pagamento...", "Preparing payment...")}</p> : null}
+              {erro ? <p ref={alertaRef} role="alert" className="mt-3 rounded-md bg-cause-soft p-3 text-sm text-destructive">{erro}</p> : null}
+              <p className="mt-4 flex items-start justify-center gap-1.5 text-center text-xs leading-5 text-muted-foreground">
+                <LockKeyhole className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+                {t("Pagamento seguro, sem saíres da página", "Secure payment, without leaving the page")}
+              </p>
+            </>
+          )}
+        </section>
+
+        <section style={{ contentVisibility: "auto", containIntrinsicSize: "auto 900px" }} className="mx-auto max-w-2xl px-5">
+          <details className="group border-b border-border pb-3">
+            <summary className="flex cursor-pointer list-none items-center justify-between text-xl font-bold text-[var(--sh-plum-dark)]">
+              {t("A história da Betty", "Betty's story")}
+              <ChevronDown className="size-5 transition group-open:rotate-180" aria-hidden="true" />
+            </summary>
+            <div className="mt-3 space-y-3 leading-7 text-foreground/80">
+              <p>{t("A Betty tem apenas 3 anos. Foi-lhe diagnosticado um neuroblastoma em fase 4 com metástases, que voltou pela segunda vez. Apesar de tudo, continua a sorrir.", "Betty is only 3. She was diagnosed with stage 4 metastatic neuroblastoma, which has come back for the second time. Despite everything, she keeps smiling.")}</p>
+              <p>{t("Em Barcelona, um hospital oferece um tratamento que não existe no Reino Unido e que tem como objetivo tratar este tipo de cancro. A equipa está pronta para a receber. O único obstáculo é o custo.", "In Barcelona, a hospital offers a treatment that doesn't exist in the UK and aims to treat this type of cancer. The team is ready to receive her. The only obstacle is the cost.")}</p>
+              <p>{t("Cada contribuição ajuda a família a custear a possibilidade de tratamento em Barcelona e a manter a Betty rodeada de cuidado, conforto e esperança.", "Every contribution helps the family pay for the chance of treatment in Barcelona and keep Betty surrounded by care, comfort and hope.")}</p>
             </div>
-          </section>
+          </details>
+        </section>
 
-          <section className="py-10 text-center">
-            <p className="text-sm leading-7 text-muted-foreground">{t("A Betty tem apenas 3 anos. Foi-lhe diagnosticado um neuroblastoma em fase 4 com metástases, que voltou pela segunda vez. Apesar de tudo, continua a sorrir.", "Betty is only 3. She was diagnosed with stage 4 metastatic neuroblastoma, which has come back for the second time. Despite everything, she keeps smiling.")}</p>
-            <div className="mt-7 grid grid-cols-3 border-y border-border py-5">
-              <div className="px-1">
-                <p className="text-lg font-extrabold">{t("3 anos", "3 years")}</p>
-                <p className="mt-1 text-[11px] leading-4 text-muted-foreground">{t("Idade da Betty", "Betty's age")}</p>
+        <section style={{ contentVisibility: "auto", containIntrinsicSize: "auto 900px" }} className="mx-auto mt-14 max-w-3xl px-0 sm:px-5">
+          <div className="relative overflow-hidden bg-gradient-to-br from-[var(--sh-plum-dark)] to-[var(--sh-plum)] px-8 pb-8 pt-10 text-[var(--sh-on)]">
+            <span aria-hidden="true" className="absolute -right-24 -top-10 size-80 rounded-full border-[40px] border-[var(--sh-on)]/10" />
+            <h2 className="relative text-4xl font-extrabold tracking-[-0.045em] sm:text-5xl">{t("Apoio à Betty", "Support Betty")}</h2>
+            <p className="relative mt-2 text-sm">{t("A tua bondade pode ajudar a Betty hoje.", "Your kindness can help Betty today.")}</p>
+            <div className="relative mt-6 flex gap-12">
+              <div className="border-r border-[var(--sh-on)]/25 pr-12">
+                <p className="text-sm">{t("Angariado", "Raised")}</p>
+                <p className="text-4xl font-extrabold tracking-tight">{meta(ANGIARIADO)}</p>
+                <p className="text-sm">{t("de", "of")} {meta(META)}</p>
               </div>
-              <div className="border-x border-border px-1">
-                <p className="text-lg font-extrabold">{t("Fase 4", "Stage 4")}</p>
-                <p className="mt-1 text-[11px] leading-4 text-muted-foreground">{t("Neuroblastoma", "Neuroblastoma")}</p>
-              </div>
-              <div className="px-1">
-                <p className="text-base font-extrabold">Barcelona</p>
-                <p className="mt-1 text-[11px] leading-4 text-muted-foreground">{t("Destino do tratamento", "Treatment destination")}</p>
+              <div>
+                <p className="text-sm">{t("Donativos", "Donations")}</p>
+                <p className="text-4xl font-extrabold tracking-tight">{PESSOAS_DOARAM}</p>
               </div>
             </div>
-          </section>
+            <div role="progressbar" aria-valuenow={PERCENTAGEM} aria-valuemin={0} aria-valuemax={100} aria-label={t("Progresso da campanha", "Campaign progress")} className="relative mt-5 h-2 overflow-hidden rounded-full bg-[var(--sh-on)]/25">
+              <div className="h-full rounded-full bg-[var(--sh-on)]" style={{ width: `${PERCENTAGEM}%` }} />
+            </div>
+          </div>
+        </section>
 
-          <section className="text-center">
-            <h2 className="text-xl font-extrabold">{t("Conhece a menina que podes ajudar", "Meet the little girl you can help")}</h2>
-            <p className="mt-3 text-sm leading-7 text-muted-foreground">{t("O teu donativo ajuda a família a levá-la ao tratamento em Barcelona que não está disponível no Reino Unido.", "Your donation helps her family take her to a treatment in Barcelona that isn't available in the UK.")}</p>
-          </section>
-          <img
-            src="/media/betty-casa.webp"
-            alt={t(fotos[1]!.alt, fotos[1]!.altEn)}
-            loading="lazy" decoding="async"
-            className="mt-7 aspect-[0.95] w-full rounded-2xl object-contain object-top shadow-sm"
-          />
-          <section className="py-10 text-center">
-            <h2 className="text-xl font-extrabold">{t("Porque é que a Betty precisa de ir a Barcelona", "Why Betty needs to go to Barcelona")}</h2>
-            <p className="mt-3 text-sm leading-7 text-muted-foreground">{t("No Reino Unido, o neuroblastoma em fase 4 da Betty é considerado terminal e as opções locais esgotaram-se. Para uma menina de 3 anos, isso é devastador.", "In the UK, Betty's stage 4 neuroblastoma is considered terminal and local options have run out. For a 3-year-old girl, that is devastating.")}</p>
-            <p className="mt-3 text-sm leading-7 text-muted-foreground">{t("Em Barcelona, um hospital oferece um tratamento que não existe no Reino Unido e que tem como objetivo tratar este tipo de cancro. A equipa está pronta para a receber. O único obstáculo é o custo.", "In Barcelona, a hospital offers a treatment that doesn't exist in the UK and aims to treat this type of cancer. The team is ready to receive her. The only obstacle is the cost.")}</p>
-          </section>
-          <section>
-            <h2 className="text-center text-xl font-extrabold">{t("Para onde vai o teu donativo", "Where your donation goes")}</h2>
-            <ul className="mt-5 space-y-4 text-sm leading-6">
-              <li className="flex items-start gap-3">
-                <Heart className="mt-1 size-4 shrink-0 fill-cause text-cause" aria-hidden="true" />
-                {t("Deslocação até Barcelona", "Travel to Barcelona")}
-              </li>
-              <li className="flex items-start gap-3">
-                <Heart className="mt-1 size-4 shrink-0 fill-cause text-cause" aria-hidden="true" />
-                {t("Tratamento da Betty", "Betty's treatment")}
-              </li>
-            </ul>
-          </section>
-          <img
-            src="/media/betty-colo.webp"
-            alt={t(fotos[2]!.alt, fotos[2]!.altEn)}
-            loading="lazy" decoding="async"
-            className="mt-7 aspect-[0.95] w-full rounded-2xl object-contain object-top shadow-sm"
-          />
-          <section className="pt-10 text-center">
-            <h2 className="text-xl font-extrabold">{t("Como o teu donativo pode ajudar a Betty", "How your donation can help Betty")}</h2>
-            <p className="mt-3 text-sm leading-7 text-muted-foreground">{t("Cada contribuição ajuda a família a custear a possibilidade de tratamento em Barcelona e a manter a Betty rodeada de cuidado, conforto e esperança.", "Every contribution helps the family pay for the chance of treatment in Barcelona and keep Betty surrounded by care, comfort and hope.")}</p>
-            <blockquote className="mt-7 rounded-2xl bg-cause-info p-5 text-sm font-semibold leading-6">{t("“Dá à Betty força para cada dia, conforto nos momentos difíceis e a hipótese de um tratamento que a cure.”", "“Give Betty strength for each day, comfort in the hard moments and the chance of a treatment that heals her.”")}</blockquote>
-          </section>
-          <img
-            src="/media/betty-outono.webp"
-            alt={t(fotos[8]!.alt, fotos[8]!.altEn)}
-            loading="lazy" decoding="async"
-            className="mt-7 aspect-[1.2] w-full rounded-2xl object-contain object-top shadow-sm"
-          />
-
-          <section className="py-10">
-            <h2 className="text-center text-xl font-extrabold">{t("Ajudar leva um minuto", "Helping takes one minute")}</h2>
-            <ol className="mt-5 space-y-5">
-              <li className="flex gap-3">
-                <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-cause-info text-xs font-extrabold">1</span>
-                <div>
-                  <h3 className="text-sm font-extrabold">{t("Escolhe um valor", "Choose an amount")}</h3>
-                  <p className="mt-1 text-xs leading-5 text-muted-foreground">{t("Escolhe um dos valores acima ou escreve o teu.", "Pick one of the amounts above or enter your own.")}</p>
-                </div>
-              </li>
-              <li className="flex gap-3">
-                <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-cause-info text-xs font-extrabold">2</span>
-                <div>
-                  <h3 className="text-sm font-extrabold">{moeda === "BRL" ? "Paga com Pix, Link ou cartão" : t("Paga com Link", "Pay with Link")}</h3>
-                  <p className="mt-1 text-xs leading-5 text-muted-foreground">{t("O pagamento é encriptado e processado pela Stripe nesta página.", "Payment is encrypted and processed by Stripe right on this page.")}</p>
-                </div>
-              </li>
-              <li className="flex gap-3">
-                <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-cause-info text-xs font-extrabold">3</span>
-                <div>
-                  <h3 className="text-sm font-extrabold">{t("Partilha a ligação", "Share the link")}</h3>
-                  <p className="mt-1 text-xs leading-5 text-muted-foreground">{t("Uma mensagem pode ajudar a história da Betty a chegar a mais pessoas.", "One message can help Betty's story reach more people.")}</p>
-                </div>
-              </li>
-            </ol>
-          </section>
-
-          <section>
-            <h2 className="border-b border-border pb-3 text-left text-xl font-extrabold">{t("Perguntas frequentes", "Frequently asked questions")}</h2>
-            <Accordion type="single" collapsible>
-              <AccordionItem value="destination">
-                <AccordionTrigger className="font-bold hover:no-underline">{t("Para onde vai o meu dinheiro?", "Where does my money go?")}</AccordionTrigger>
-                <AccordionContent className="leading-6 text-muted-foreground">
-                  {t("O teu donativo destina-se a apoiar a possibilidade de tratamento da Betty em Barcelona e os cuidados de que ela precisa.", "Your donation supports Betty's chance of treatment in Barcelona and the care she needs.")}
-                </AccordionContent>
-              </AccordionItem>
-              <AccordionItem value="security">
-                <AccordionTrigger className="font-bold hover:no-underline">{t("É seguro doar?", "Is it safe to donate?")}</AccordionTrigger>
-                <AccordionContent className="leading-6 text-muted-foreground">
-                  {moeda === "BRL"
-                    ? "Sim. Os pagamentos por Pix, Link ou cartão são encriptados e processados com segurança pela Stripe. No Pix, o QR Code oficial é apresentado pela Stripe."
-                    : t("Sim. Os pagamentos são encriptados e processados com segurança pela Stripe, sem te enviarmos para outra página de pagamento.", "Yes. Payments are encrypted and securely processed by Stripe, without sending you to another payment page.")}
-                </AccordionContent>
-              </AccordionItem>
-              <AccordionItem value="purchase">
-                <AccordionTrigger className="font-bold hover:no-underline">{t("Isto é uma compra?", "Is this a purchase?")}</AccordionTrigger>
-                <AccordionContent className="leading-6 text-muted-foreground">
-                  {t("Não. Este é um donativo voluntário e não dá acesso a nenhum produto digital.", "No. This is a voluntary donation and does not give access to any digital product.")}
-                </AccordionContent>
-              </AccordionItem>
-              <AccordionItem value="sharing">
-                <AccordionTrigger className="font-bold hover:no-underline">{t("Agora não posso doar. Posso ajudar de outra forma?", "I can't donate right now. Can I help another way?")}</AccordionTrigger>
-                <AccordionContent className="leading-6 text-muted-foreground">
-                  {t("Sim. Partilhar esta página com amigos e familiares é outra forma importante de ajudar a história da Betty a chegar a mais pessoas.", "Yes. Sharing this page with friends and family is another important way to help Betty's story reach more people.")}
-                </AccordionContent>
-              </AccordionItem>
-            </Accordion>
-          </section>
-        </div>
-
-        <section className="bg-cause-info px-5 py-12 text-center">
-          <Heart className="mx-auto size-7 fill-cause text-cause" aria-hidden="true" />
-          <h2 className="mx-auto mt-4 max-w-sm text-3xl font-extrabold leading-tight">
-            {t("A tua bondade pode ajudar a Betty hoje.", "Your kindness can help Betty today.")}
-          </h2>
-          <a
-            href="#donation-card"
-            className="mt-6 inline-flex items-center justify-center gap-2 rounded-full bg-cause px-7 py-3.5 font-extrabold text-cause-foreground shadow-md transition hover:opacity-90"
-          >
-            <Heart className="size-5 fill-current" aria-hidden="true" />
-            {t("Doar com carinho", "Donate with love")}
-          </a>
+        <section style={{ contentVisibility: "auto", containIntrinsicSize: "auto 900px" }} className="mx-auto max-w-2xl px-5 py-10">
+          <h2 className="border-b border-border pb-3 text-3xl font-extrabold tracking-[-0.04em]">{t("Perguntas frequentes", "Frequently asked questions")}</h2>
+          <Accordion type="single" collapsible>
+            <AccordionItem value="d">
+              <AccordionTrigger className="font-bold hover:no-underline">{t("Para onde vai o meu dinheiro?", "Where does my money go?")}</AccordionTrigger>
+              <AccordionContent className="leading-6 text-muted-foreground">{t("O teu donativo destina-se a apoiar a possibilidade de tratamento da Betty em Barcelona e os cuidados de que ela precisa.", "Your donation supports Betty's chance of treatment in Barcelona and the care she needs.")}</AccordionContent>
+            </AccordionItem>
+            <AccordionItem value="s">
+              <AccordionTrigger className="font-bold hover:no-underline">{t("É seguro doar?", "Is it safe to donate?")}</AccordionTrigger>
+              <AccordionContent className="leading-6 text-muted-foreground">{t("Sim. Os pagamentos são encriptados e processados com segurança pela Stripe, nesta mesma página.", "Yes. Payments are encrypted and securely processed by Stripe on this same page.")}</AccordionContent>
+            </AccordionItem>
+            <AccordionItem value="p">
+              <AccordionTrigger className="font-bold hover:no-underline">{t("Agora não posso doar. Posso ajudar de outra forma?", "I can't donate right now. Can I help another way?")}</AccordionTrigger>
+              <AccordionContent className="leading-6 text-muted-foreground">
+                {t("Sim. Partilhar esta página com amigos e familiares é outra forma importante de ajudar a história da Betty a chegar a mais pessoas.", "Yes. Sharing this page with friends and family is another important way to help Betty's story reach more people.")}
+                <span className="mt-3 flex gap-2">
+                  <a href={idiomaTraduzido(lang) ? `https://wa.me/?text=${encodeURIComponent(traduzir(`See Betty's story and help if you can: ${LINK_DOACAO}`))}` : en ? LINK_WHATSAPP_EN : LINK_WHATSAPP} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-md border border-input px-3 py-2 text-xs font-bold"><MessageCircle className="size-4" />WhatsApp</a>
+                  <button type="button" onClick={copiarLink} className="inline-flex items-center gap-1.5 rounded-md border border-input px-3 py-2 text-xs font-bold">{copiado ? <Check className="size-4" /> : <Link2 className="size-4" />}{copiado ? t("Ligação copiada", "Link copied") : t("Copiar ligação", "Copy link")}</button>
+                </span>
+                {erroCopia ? <span className="mt-2 block text-xs text-destructive">{t("Não foi possível copiar a ligação.", "We couldn't copy the link.")}</span> : null}
+              </AccordionContent>
+            </AccordionItem>
+          </Accordion>
         </section>
       </main>
 
@@ -937,20 +684,20 @@ function Campanha() {
         criarPagamento={pagarOferta}
       />
 
-      <footer className="px-5 py-8 text-center">
-        <div className="mx-auto flex max-w-md items-center justify-center gap-2 text-xs font-bold">
-          <ShieldCheck className="size-4 text-cause" aria-hidden="true" />
-          {t("Donativos voluntários para apoiar o tratamento da Betty", "Voluntary donations to support Betty's treatment")}
-        </div>
-        <p className="mx-auto mt-2 max-w-sm text-[11px] leading-5 text-muted-foreground">
-          {t("Pagamentos seguros, processados pela Stripe em euros. Este donativo é independente de qualquer compra de produtos.", "Secure payments processed by Stripe. This donation is separate from any product purchase.")}
-        </p>
-        <div className="mt-5 flex items-center justify-center gap-4 text-muted-foreground" aria-hidden="true">
-          <Activity className="size-4" />
-          <Heart className="size-4 fill-cause text-cause" />
-          <Home className="size-4" />
-        </div>
+      <footer className="px-5 py-8 text-center text-[11px] leading-5 text-muted-foreground">
+        {t("Donativos voluntários para apoiar o tratamento da Betty", "Voluntary donations to support Betty's treatment")}
       </footer>
     </div>
+  );
+}
+
+function Borboleta() {
+  return (
+    <svg viewBox="0 0 32 28" className="h-7 w-8 text-[var(--sh-plum)]" aria-hidden="true" fill="currentColor">
+      <ellipse cx="9" cy="8" rx="7.5" ry="6.5" />
+      <ellipse cx="23" cy="8" rx="7.5" ry="6.5" />
+      <ellipse cx="10" cy="20" rx="5" ry="6" transform="rotate(-25 10 20)" />
+      <ellipse cx="22" cy="20" rx="5" ry="6" transform="rotate(25 22 20)" />
+    </svg>
   );
 }

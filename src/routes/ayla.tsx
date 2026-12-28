@@ -93,12 +93,12 @@ const textos = {
     "Bei schweren Anfällen kann Ayla mit dem Kopf gegen das Bettgitter stoßen. Die Familie hat Schaumstoffstücke angebracht und braucht geeignete Polster."
   ],
   "costs": [
-    "Segundo a família, um exame necessário custa mais de € 2.500. A meta inclui esse exame, equipamentos, medicamentos, fraldas especiais e os cuidados diários de UTI domiciliar.",
-    "The family says a necessary test costs over €2,500. The goal includes this test, equipment, medication, special diapers and daily intensive care at home.",
-    "Según la familia, una prueba necesaria cuesta más de 2.500 €. La meta incluye la prueba, equipos, medicamentos, pañales especiales y cuidados intensivos diarios en casa.",
-    "Selon la famille, un examen nécessaire coûte plus de 2 500 €. L’objectif couvre cet examen, le matériel, les médicaments, les couches adaptées et les soins intensifs quotidiens à domicile.",
-    "Secondo la famiglia, un esame necessario costa oltre 2.500 €. L’obiettivo comprende esame, attrezzature, farmaci, pannolini speciali e terapia intensiva quotidiana a casa.",
-    "Laut der Familie kostet eine notwendige Untersuchung über 2.500 €. Das Spendenziel umfasst die Untersuchung, Geräte, Medikamente, spezielle Windeln und die tägliche Intensivpflege zu Hause."
+    "Segundo a família, o exame genético custa €15.000. A meta inclui esse exame, equipamentos, medicamentos, fraldas especiais e os cuidados diários de UTI domiciliar.",
+    "The family says the genetic test costs €15,000. The goal includes this test, equipment, medication, special diapers and daily intensive care at home.",
+    "Según la familia, la prueba genética cuesta 15.000 €. La meta incluye la prueba, equipos, medicamentos, pañales especiales y cuidados intensivos diarios en casa.",
+    "Selon la famille, le test génétique coûte 15 000 €. L’objectif couvre cet examen, le matériel, les médicaments, les couches adaptées et les soins intensifs quotidiens à domicile.",
+    "Secondo la famiglia, il test genetico costa 15.000 €. L’obiettivo comprende esame, attrezzature, farmaci, pannolini speciali e terapia intensiva quotidiana a casa.",
+    "Laut der Familie kostet der Gentest 15.000 €. Das Spendenziel umfasst die Untersuchung, Geräte, Medikamente, spezielle Windeln und die tägliche Intensivpflege zu Hause."
   ],
   "help": [
     "Como ajudar a Ayla",
@@ -157,20 +157,20 @@ const textos = {
     "Hilft bei der Finanzierung der Dauermedikation und der Behandlung akuter Krisen."
   ],
   "generator": [
-    "Gerador de energia",
-    "Power generator",
-    "Generador eléctrico",
-    "Groupe électrogène",
-    "Generatore elettrico",
-    "Notstromaggregat"
+    "Gerador e exame",
+    "Generator and test",
+    "Generador y prueba",
+    "Groupe électrogène et test",
+    "Generatore e test",
+    "Generator und Gentest"
   ],
   "backup": [
-    "Contribua para a compra de um gerador para os aparelhos.",
-    "Help buy a generator for Ayla’s equipment.",
-    "Ayuda a comprar un generador para los equipos.",
-    "Participez à l’achat d’un générateur pour les appareils.",
-    "Contribuisci a un generatore per le apparecchiature.",
-    "Hilf beim Kauf eines Generators für die Geräte."
+    "Ajuda diretamente o fundo para a compra do gerador de energia e o exame genético de €15.000.",
+    "Supports the fund for a power generator and the €15,000 genetic test.",
+    "Contribuye directamente al fondo para el generador eléctrico y la prueba genética de 15.000 €.",
+    "Contribue directement au fonds pour le groupe électrogène et le test génétique de 15 000 €.",
+    "Contribuisce direttamente al fondo per il generatore elettrico e il test genetico da 15.000 €.",
+    "Unterstützt den Fonds für das Notstromaggregat und den Gentest im Wert von 15.000 €."
   ],
   "quote": [
     "Chegamos ao nosso limite financeiro. Eu só quero conseguir oferecer à minha filha os cuidados e a segurança que ela tanto precisa para sobreviver. Por favor, se você puder doar qualquer valor, ajude a minha Ayla. Sua contribuição faz uma diferença enorme.",

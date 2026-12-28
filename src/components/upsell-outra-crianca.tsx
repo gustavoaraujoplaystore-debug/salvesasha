@@ -127,7 +127,7 @@ export function UpsellOutraCrianca({ crianca, alternativa, moeda, onEscolher, on
           className="animate-chamada-doacao mt-3.5 inline-flex h-auto min-h-12 w-full items-center justify-center gap-2 whitespace-normal rounded-full bg-cause px-3 text-sm font-extrabold text-cause-foreground transition hover:bg-cause hover:text-cause-foreground hover:opacity-95 disabled:opacity-60"
         >
           <Heart className="size-4 fill-current" aria-hidden="true" />
-          {t("Doação mensal", "Monthly donation")} · {formatarMoedaCampanha(escolhido, moeda)}
+          {t("Ajude com {amount}", "Help with {amount}").replace("{amount}", formatarMoedaCampanha(escolhido, moeda))}
         </Button>
 
         <a

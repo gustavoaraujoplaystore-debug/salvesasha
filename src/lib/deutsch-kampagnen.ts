@@ -16,6 +16,7 @@ const texte: Record<string, string> = {
   "Treatment destination": "Behandlungsort",
   "Travel to Barcelona": "Reise nach Barcelona",
   "Betty's treatment": "Bettys Behandlung",
+  "Help with {amount}": "Hilf mit {amount}",
   "Monthly donation": "Monatliche Spende",
   "The same amount will be charged automatically every month.": "Derselbe Betrag wird jeden Monat automatisch abgebucht.",
   "Confirm monthly donation": "Monatliche Spende bestätigen",

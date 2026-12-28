@@ -16,6 +16,7 @@ const testi: Record<string, string> = {
   "Treatment destination": "Luogo delle cure",
   "Travel to Barcelona": "Viaggio a Barcellona",
   "Betty's treatment": "Cure di Betty",
+  "Help with {amount}": "Aiuta con {amount}",
   "Monthly donation": "Donazione mensile",
   "The same amount will be charged automatically every month.": "Lo stesso importo verrà addebitato automaticamente ogni mese.",
   "Confirm monthly donation": "Conferma donazione mensile",

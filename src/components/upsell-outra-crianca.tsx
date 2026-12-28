@@ -35,12 +35,24 @@ export function UpsellOutraCrianca({ crianca, alternativa, moeda, onEscolher, on
   const percentagem = percentagemMeta(crianca);
   const falta = Math.max(0, crianca.meta - crianca.angariado);
 
+  const retratoCompleto = crianca.id === "scarlett";
   return (
     <div data-etapa className="mt-6 overflow-hidden rounded-2xl border border-cause/25 bg-card shadow-[var(--shadow-cause)]">
-      <div className="relative h-64">
-        <img src={crianca.hero.url} alt={t(crianca.heroAlt.pt, crianca.heroAlt.en)} className="size-full object-cover" />
-        <div className="absolute inset-0 bg-gradient-to-b from-transparent via-black/45 to-black/85" aria-hidden="true" />
-        <div className="absolute inset-x-5 bottom-4">
+      <div className={retratoCompleto ? "bg-slate-900" : "relative h-64"}>
+        {retratoCompleto ? (
+          <div className="relative isolate h-[clamp(13rem,34dvh,18rem)] overflow-hidden">
+            <img src={crianca.hero.url} alt="" aria-hidden="true"
+              className="absolute inset-0 size-full scale-125 object-cover opacity-60 blur-xl" />
+            <img src={crianca.hero.url} alt={t(crianca.heroAlt.pt, crianca.heroAlt.en)}
+              className="relative size-full object-contain" />
+          </div>
+        ) : (
+          <>
+            <img src={crianca.hero.url} alt={t(crianca.heroAlt.pt, crianca.heroAlt.en)} className="size-full object-cover" />
+            <div className="absolute inset-0 bg-gradient-to-b from-transparent via-black/45 to-black/85" aria-hidden="true" />
+          </>
+        )}
+        <div className={retratoCompleto ? "px-5 py-4" : "absolute inset-x-5 bottom-4"}>
           <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-white/80">
             {t("Ainda há mais uma história", "There is one more story")}
           </p>
@@ -131,7 +143,7 @@ export function UpsellOutraCrianca({ crianca, alternativa, moeda, onEscolher, on
             src={alternativa.foto.url}
             alt={t(alternativa.fotoAlt.pt, alternativa.fotoAlt.en)}
             loading="lazy"
-            className="size-11 shrink-0 rounded-lg object-cover"
+            className={alternativa.id === "scarlett" ? "h-12 w-11 shrink-0 rounded-lg object-contain" : "size-11 shrink-0 rounded-lg object-cover"}
           />
           <span className="min-w-0 flex-1 text-[11.5px] leading-4 text-muted-foreground">
             <strong className="block text-[12.5px] font-extrabold text-foreground">

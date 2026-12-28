@@ -1,6 +1,6 @@
 import { idiomaTraduzido, type IdiomaCampanha, type PaisCampanha } from "@/lib/pais-campanha";
 import { traduzirCampanha, usaTextoIngles } from "@/lib/traducao-campanhas";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { loadStripe, type PaymentIntentResult } from "@stripe/stripe-js";
 import {
@@ -38,9 +38,16 @@ type Props = {
 
 export function CartaoForm(props: Props) {
   const stripePromise = useMemo(
-    () => loadStripe(props.publishableKey, {
-      locale: idiomaTraduzido(props.lang) ? props.lang : props.lang === "en" ? "en" : props.lang === "pt-PT" ? "pt" : "pt-BR",
-    }),
+    () =>
+      loadStripe(props.publishableKey, {
+        locale: idiomaTraduzido(props.lang)
+          ? props.lang
+          : props.lang === "en"
+            ? "en"
+            : props.lang === "pt-PT"
+              ? "pt"
+              : "pt-BR",
+      }),
     [props.publishableKey, props.lang],
   );
   const causa = props.variant === "cause";
@@ -57,7 +64,9 @@ export function CartaoForm(props: Props) {
             colorBackground: "#ffffff",
             colorText: "#1f2530",
             colorDanger: "#b3261e",
-            fontFamily: causa ? "Nunito Sans, ui-sans-serif, system-ui" : "Karla, ui-sans-serif, system-ui",
+            fontFamily: causa
+              ? "Nunito Sans, ui-sans-serif, system-ui"
+              : "Karla, ui-sans-serif, system-ui",
             borderRadius: "10px",
             spacingUnit: "4px",
           },
@@ -76,7 +85,22 @@ export function CartaoForm(props: Props) {
   );
 }
 
-function FormularioInterno({ totalCentavos, email, pedidoId, onPago, onVoltar, lang, pais, valorFormatado, confirmarMensal = false, variant, pagamentoRapidoDestacado = false, somenteLink = false, mostrarCarteiras = false, permitirPix = false }: Props) {
+function FormularioInterno({
+  totalCentavos,
+  email,
+  pedidoId,
+  onPago,
+  onVoltar,
+  lang,
+  pais,
+  valorFormatado,
+  confirmarMensal = false,
+  variant,
+  pagamentoRapidoDestacado = false,
+  somenteLink = false,
+  mostrarCarteiras = false,
+  permitirPix = false,
+}: Props) {
   const en = usaTextoIngles(lang);
   const traduzir = (texto: string) => traduzirCampanha(lang, texto);
   const ptPT = lang === "pt-PT";
@@ -87,6 +111,9 @@ function FormularioInterno({ totalCentavos, email, pedidoId, onPago, onVoltar, l
   const [erro, setErro] = useState<string | null>(null);
   const [pronto, setPronto] = useState(false);
   const [temCarteira, setTemCarteira] = useState(false);
+  const [temApplePay, setTemApplePay] = useState(false);
+  const areaCarteiras = useRef<HTMLDivElement>(null);
+  const pedidoRolado = useRef<string | null>(null);
   const [temLinkExpresso, setTemLinkExpresso] = useState(false);
   const [metodo, setMetodo] = useState<"link" | "cartao">("link");
   const [emailLink, setEmailLink] = useState(email ?? "");
@@ -118,7 +145,19 @@ function FormularioInterno({ totalCentavos, email, pedidoId, onPago, onVoltar, l
     };
   }, [processando, pedidoId, onPago]);
 
-  function atualizarCarteiras(disponiveis: { link: boolean } | undefined) {
+  useEffect(() => {
+    if (!confirmarMensal || !pronto || !temApplePay || pedidoRolado.current === pedidoId) return;
+    const quadro = requestAnimationFrame(() => {
+      const area = areaCarteiras.current;
+      if (!area || !area.offsetHeight) return;
+      pedidoRolado.current = pedidoId;
+      area.scrollIntoView({ block: "center", behavior: "instant" });
+    });
+    return () => cancelAnimationFrame(quadro);
+  }, [confirmarMensal, pronto, temApplePay, pedidoId]);
+
+  function atualizarCarteiras(disponiveis: { link: boolean; applePay?: boolean } | undefined) {
+    setTemApplePay(Boolean(disponiveis?.applePay));
     setTemCarteira(Boolean(disponiveis && Object.values(disponiveis).some(Boolean)));
     setTemLinkExpresso(Boolean(disponiveis?.link));
   }
@@ -131,8 +170,13 @@ function FormularioInterno({ totalCentavos, email, pedidoId, onPago, onVoltar, l
     window.__lovableEvents?.track?.("project.payment_attempted", { page: pagina });
     const emailConfirmacao = emailParaRecibo(emailLink);
     // Sem e-mail válido para entregar à Stripe, o formulário deixa de o exigir antes de confirmar.
-    const campoEmailVisivel = metodo === "link" && !semEmail && !(pagamentoRapidoDestacado && temLinkExpresso);
-    if (!emailConfirmacao && !semEmail && (estadoEmailPagamento(emailLink) === "vazio" || !campoEmailVisivel)) {
+    const campoEmailVisivel =
+      metodo === "link" && !semEmail && !(pagamentoRapidoDestacado && temLinkExpresso);
+    if (
+      !emailConfirmacao &&
+      !semEmail &&
+      (estadoEmailPagamento(emailLink) === "vazio" || !campoEmailVisivel)
+    ) {
       flushSync(() => setSemEmail(true));
       await new Promise((resolver) => window.setTimeout(resolver, 0));
     }
@@ -150,23 +194,41 @@ function FormularioInterno({ totalCentavos, email, pedidoId, onPago, onVoltar, l
         redirect: "if_required",
         confirmParams: {
           ...(emailConfirmacao
-            ? { receipt_email: emailConfirmacao, payment_method_data: { billing_details: { email: emailConfirmacao } } }
+            ? {
+                receipt_email: emailConfirmacao,
+                payment_method_data: { billing_details: { email: emailConfirmacao } },
+              }
             : {}),
           return_url: `${window.location.origin}/obrigado?pedido=${pedidoId}`,
         },
       });
     } catch {
       // Uma falha inesperada da Stripe não pode deixar o botão preso em «a processar».
-      window.__lovableEvents?.track?.("project.payment_failed", { page: pagina, reason: "confirm_exception" });
-      setErro(traduzir(en ? "We couldn't complete the payment." : "Não foi possível concluir o pagamento."));
+      window.__lovableEvents?.track?.("project.payment_failed", {
+        page: pagina,
+        reason: "confirm_exception",
+      });
+      setErro(
+        traduzir(
+          en ? "We couldn't complete the payment." : "Não foi possível concluir o pagamento.",
+        ),
+      );
       setSemEmail(false);
       setCarregando(false);
       return;
     }
     const { error, paymentIntent } = resultado;
     if (error) {
-      window.__lovableEvents?.track?.("project.payment_failed", { page: pagina, reason: error.code ?? error.type ?? "unknown" });
-      setErro(error.message ?? (traduzir(en ? "We couldn't complete the payment." : "Não foi possível concluir o pagamento.")));
+      window.__lovableEvents?.track?.("project.payment_failed", {
+        page: pagina,
+        reason: error.code ?? error.type ?? "unknown",
+      });
+      setErro(
+        error.message ??
+          traduzir(
+            en ? "We couldn't complete the payment." : "Não foi possível concluir o pagamento.",
+          ),
+      );
       setSemEmail(false);
       setCarregando(false);
       return;
@@ -182,13 +244,18 @@ function FormularioInterno({ totalCentavos, email, pedidoId, onPago, onVoltar, l
       setCarregando(false);
       return;
     }
-    window.__lovableEvents?.track?.("project.payment_failed", { page: pagina, reason: paymentIntent?.status ?? "not_confirmed" });
+    window.__lovableEvents?.track?.("project.payment_failed", {
+      page: pagina,
+      reason: paymentIntent?.status ?? "not_confirmed",
+    });
     setErro(
-      traduzir(en
-        ? "Payment not confirmed. Please try again."
-        : ptPT
-          ? "Pagamento não confirmado. Tenta novamente."
-          : "Pagamento não confirmado. Tente novamente."),
+      traduzir(
+        en
+          ? "Payment not confirmed. Please try again."
+          : ptPT
+            ? "Pagamento não confirmado. Tenta novamente."
+            : "Pagamento não confirmado. Tente novamente.",
+      ),
     );
     setSemEmail(false);
     setCarregando(false);
@@ -199,10 +266,14 @@ function FormularioInterno({ totalCentavos, email, pedidoId, onPago, onVoltar, l
     await finalizar();
   }
 
-  return (
-    <form data-checkout data-etapa onSubmit={confirmar} className="space-y-4">
-      {!somenteLink || mostrarCarteiras ? (
-      <div className={temCarteira ? "space-y-3" : "hidden"}>
+  const carteiras =
+    !somenteLink || mostrarCarteiras ? (
+      <div ref={areaCarteiras} className={temCarteira ? "space-y-3" : "hidden"}>
+        {confirmarMensal && temApplePay && (
+          <p className="text-center text-sm font-semibold">
+            {traduzir(en ? "Monthly donation" : "Doação mensal")} · {valor}
+          </p>
+        )}
         <ExpressCheckoutElement
           options={{
             buttonTheme: { applePay: "black", googlePay: "black" },
@@ -218,37 +289,75 @@ function FormularioInterno({ totalCentavos, email, pedidoId, onPago, onVoltar, l
               : pagamentoRapidoDestacado
                 ? ["applePay", "googlePay", "link"]
                 : ["applePay", "googlePay"],
-            layout: somenteLink || pagamentoRapidoDestacado
-              ? { maxColumns: 1, maxRows: 3, overflow: "auto" }
-              : { maxColumns: 2, maxRows: 2 },
+            layout:
+              somenteLink || pagamentoRapidoDestacado
+                ? { maxColumns: 1, maxRows: 3, overflow: "auto" }
+                : { maxColumns: 2, maxRows: 2 },
           }}
           onReady={({ availablePaymentMethods }) => atualizarCarteiras(availablePaymentMethods)}
           onAvailablePaymentMethodsChange={({ paymentMethods }) => {
-            setTemCarteira(Boolean(
-              paymentMethods && Object.values(paymentMethods).some((metodo) => metodo?.available),
-            ));
+            setTemApplePay(Boolean(paymentMethods?.applePay?.available));
+            setTemCarteira(
+              Boolean(
+                paymentMethods && Object.values(paymentMethods).some((metodo) => metodo?.available),
+              ),
+            );
             setTemLinkExpresso(Boolean(paymentMethods?.link?.available));
           }}
           onConfirm={() => void finalizar()}
         />
 
-        <div className="flex items-center gap-3 text-xs text-muted-foreground">
-          <span className="h-px flex-1 bg-border" />
-          {somenteLink
-            ? permitirPix ? traduzir(en ? "or pay with Link or Pix" : ptPT ? "ou paga com Link ou Pix" : "ou pague com Link ou Pix") : traduzir(en ? "or pay with Link" : ptPT ? "ou paga com Link" : "ou pague com Link")
-            : traduzir(en ? "or pay with card" : ptPT ? "ou paga com cartão" : "ou pague com cartão")}
-          <span className="h-px flex-1 bg-border" />
-        </div>
+        {!confirmarMensal && (
+          <div className="flex items-center gap-3 text-xs text-muted-foreground">
+            <span className="h-px flex-1 bg-border" />
+            {somenteLink
+              ? permitirPix
+                ? traduzir(
+                    en
+                      ? "or pay with Link or Pix"
+                      : ptPT
+                        ? "ou paga com Link ou Pix"
+                        : "ou pague com Link ou Pix",
+                  )
+                : traduzir(
+                    en ? "or pay with Link" : ptPT ? "ou paga com Link" : "ou pague com Link",
+                  )
+              : traduzir(
+                  en ? "or pay with card" : ptPT ? "ou paga com cartão" : "ou pague com cartão",
+                )}
+            <span className="h-px flex-1 bg-border" />
+          </div>
+        )}
       </div>
-      ) : null}
+    ) : null;
 
-      <div className={somenteLink || (pagamentoRapidoDestacado && temLinkExpresso) ? "hidden" : undefined}>
-        <p className={pagamentoRapidoDestacado ? "sr-only" : "mb-2.5 text-center text-sm font-semibold"}>
-          {traduzir(en ? "How would you like to pay?" : ptPT ? "Como queres pagar?" : "Como você quer pagar?")}
+  return (
+    <form data-checkout data-etapa onSubmit={confirmar} className="space-y-4">
+      {!confirmarMensal && carteiras}
+
+      <div
+        className={
+          somenteLink || (pagamentoRapidoDestacado && temLinkExpresso) ? "hidden" : undefined
+        }
+      >
+        <p
+          className={
+            pagamentoRapidoDestacado ? "sr-only" : "mb-2.5 text-center text-sm font-semibold"
+          }
+        >
+          {traduzir(
+            en
+              ? "How would you like to pay?"
+              : ptPT
+                ? "Como queres pagar?"
+                : "Como você quer pagar?",
+          )}
         </p>
         <div
           role="group"
-          aria-label={traduzir(en ? "Payment method" : ptPT ? "Método de pagamento" : "Forma de pagamento")}
+          aria-label={traduzir(
+            en ? "Payment method" : ptPT ? "Método de pagamento" : "Forma de pagamento",
+          )}
           className={pagamentoRapidoDestacado ? "grid gap-2.5" : "grid grid-cols-2 gap-2.5"}
         >
           <button
@@ -265,7 +374,9 @@ function FormularioInterno({ totalCentavos, email, pedidoId, onPago, onVoltar, l
                   : "border-input bg-background hover:border-primary/40"
             }`}
           >
-            <span className={`block text-base font-extrabold ${pagamentoRapidoDestacado ? "text-center" : ""}`}>
+            <span
+              className={`block text-base font-extrabold ${pagamentoRapidoDestacado ? "text-center" : ""}`}
+            >
               {pagamentoRapidoDestacado
                 ? traduzir(en ? "Pay with Link" : "Pagar com Link")
                 : "Stripe Link"}
@@ -292,7 +403,9 @@ function FormularioInterno({ totalCentavos, email, pedidoId, onPago, onVoltar, l
               {traduzir(en ? "Card" : ptPT ? "Cartão" : "Cartão")}
             </span>
             <span className="mt-0.5 block text-xs text-muted-foreground">
-              {traduzir(en ? "Enter card details" : ptPT ? "Introduzir os dados" : "Informar os dados")}
+              {traduzir(
+                en ? "Enter card details" : ptPT ? "Introduzir os dados" : "Informar os dados",
+              )}
             </span>
           </button>
         </div>
@@ -301,11 +414,13 @@ function FormularioInterno({ totalCentavos, email, pedidoId, onPago, onVoltar, l
       {metodo === "link" && !semEmail && !(pagamentoRapidoDestacado && temLinkExpresso) ? (
         <div className="rounded-xl border border-border bg-muted/30 p-3">
           <p className="mb-3 text-xs leading-5 text-muted-foreground">
-            {traduzir(en
-              ? "Optional email: to get your receipt and use your saved Link details."
-              : ptPT
-                ? "E-mail opcional: para receberes o recibo e usares os dados guardados no Link."
-                : "E-mail opcional: para receber o recibo e usar os dados salvos no Link.")}
+            {traduzir(
+              en
+                ? "Optional email: to get your receipt and use your saved Link details."
+                : ptPT
+                  ? "E-mail opcional: para receberes o recibo e usares os dados guardados no Link."
+                  : "E-mail opcional: para receber o recibo e usar os dados salvos no Link.",
+            )}
           </p>
           <div aria-label={traduzir(en ? "Link email" : "E-mail do Link")}>
             <LinkAuthenticationElement
@@ -318,12 +433,22 @@ function FormularioInterno({ totalCentavos, email, pedidoId, onPago, onVoltar, l
 
       {!pronto && !erro && (
         <div role="status" className="flex items-center gap-2 py-3 text-sm text-muted-foreground">
-          <span aria-hidden="true" className="size-4 rounded-full border-2 border-current border-r-transparent motion-safe:animate-spin" />
+          <span
+            aria-hidden="true"
+            className="size-4 rounded-full border-2 border-current border-r-transparent motion-safe:animate-spin"
+          />
           {traduzir(en ? "Getting ready..." : "A preparar...")}
         </div>
       )}
       <PaymentElement
-        onLoadError={({ error }) => setErro(error.message || traduzir(en ? "We couldn't complete the payment." : "Não foi possível concluir o pagamento."))}
+        onLoadError={({ error }) =>
+          setErro(
+            error.message ||
+              traduzir(
+                en ? "We couldn't complete the payment." : "Não foi possível concluir o pagamento.",
+              ),
+          )
+        }
         onReady={() => setPronto(true)}
         options={{
           layout: { type: "tabs", defaultCollapsed: false },
@@ -332,15 +457,45 @@ function FormularioInterno({ totalCentavos, email, pedidoId, onPago, onVoltar, l
           defaultValues: {
             billingDetails: {
               ...(email ? { email } : {}),
-              address: { country: pais ?? (lang === "es" ? "ES" : lang === "fr" ? "FR" : lang === "de" ? "DE" : lang === "it" ? "IT" : en ? "US" : ptPT ? "PT" : "BR") },
+              address: {
+                country:
+                  pais ??
+                  (lang === "es"
+                    ? "ES"
+                    : lang === "fr"
+                      ? "FR"
+                      : lang === "de"
+                        ? "DE"
+                        : lang === "it"
+                          ? "IT"
+                          : en
+                            ? "US"
+                            : ptPT
+                              ? "PT"
+                              : "BR"),
+              },
             },
           },
         }}
       />
-      {erro ? <p role="alert" className="text-sm text-destructive">{erro}</p> : null}
+      {confirmarMensal && carteiras}
+      {erro ? (
+        <p role="alert" className="text-sm text-destructive">
+          {erro}
+        </p>
+      ) : null}
       {processando ? (
-        <p role="status" className="rounded-xl border border-input bg-muted/30 p-3 text-center text-sm text-muted-foreground">
-          {traduzir(en ? "Your payment is being processed. Please don't try again." : ptPT ? "O pagamento está a ser processado. Não tentes novamente." : "Seu pagamento está sendo processado. Não tente novamente.")}
+        <p
+          role="status"
+          className="rounded-xl border border-input bg-muted/30 p-3 text-center text-sm text-muted-foreground"
+        >
+          {traduzir(
+            en
+              ? "Your payment is being processed. Please don't try again."
+              : ptPT
+                ? "O pagamento está a ser processado. Não tentes novamente."
+                : "Seu pagamento está sendo processado. Não tente novamente.",
+          )}
         </p>
       ) : null}
       <button
@@ -357,12 +512,18 @@ function FormularioInterno({ totalCentavos, email, pedidoId, onPago, onVoltar, l
         {carregando
           ? traduzir(en ? "Processing..." : ptPT ? "A processar..." : "Processando...")
           : processando
-            ? traduzir(en ? "Awaiting confirmation..." : ptPT ? "A aguardar confirmação..." : "Aguardando confirmação...")
+            ? traduzir(
+                en
+                  ? "Awaiting confirmation..."
+                  : ptPT
+                    ? "A aguardar confirmação..."
+                    : "Aguardando confirmação...",
+              )
             : confirmarMensal
               ? traduzir(en ? "Confirm donation" : "Confirmar doação")
-            : somenteLink
-              ? traduzir(en ? `Pay · ${valor}` : `Pagar · ${valor}`)
-              : traduzir(en ? `Pay ${valor}` : `Pagar ${valor}`)}
+              : somenteLink
+                ? traduzir(en ? `Pay · ${valor}` : `Pagar · ${valor}`)
+                : traduzir(en ? `Pay ${valor}` : `Pagar ${valor}`)}
       </button>
       <Button
         type="button"
@@ -375,11 +536,13 @@ function FormularioInterno({ totalCentavos, email, pedidoId, onPago, onVoltar, l
         {traduzir(en ? "Go back and edit details" : "Voltar e alterar os dados")}
       </Button>
       <p className="text-center text-xs text-muted-foreground">
-        {traduzir(en
-          ? "Payment encrypted and processed by Stripe. You never leave this site."
-          : ptPT
-            ? "Pagamento encriptado e processado pela Stripe. Não sais desta página."
-            : "Pagamento criptografado e processado pela Stripe. Você não sai deste site.")}
+        {traduzir(
+          en
+            ? "Payment encrypted and processed by Stripe. You never leave this site."
+            : ptPT
+              ? "Pagamento encriptado e processado pela Stripe. Não sais desta página."
+              : "Pagamento criptografado e processado pela Stripe. Você não sai deste site.",
+        )}
       </p>
     </form>
   );

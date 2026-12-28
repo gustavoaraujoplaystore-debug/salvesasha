@@ -116,6 +116,14 @@ const textos = {
     "Cure quotidiane",
     "Tägliche Pflege"
   ],
+  "diapers": [
+    "Ajude com fraldas especiais e itens de higiene.",
+    "Help with special diapers and hygiene supplies.",
+    "Ayuda con pañales especiales y artículos de higiene.",
+    "Aidez à financer les couches adaptées et les produits d’hygiène.",
+    "Contribuisci a pannolini speciali e prodotti per l’igiene.",
+    "Hilf bei speziellen Windeln und Hygieneartikeln."
+  ],
   "oxygenRefill": [
     "Auxilia na recarga e manutenção dos cilindros de oxigênio de suporte.",
     "Helps refill and maintain the oxygen cylinders used for breathing support.",
@@ -124,21 +132,13 @@ const textos = {
     "Aiuta a ricaricare e mantenere le bombole di ossigeno per il supporto respiratorio.",
     "Hilft, die Sauerstoffflaschen für die Atemunterstützung aufzufüllen und zu warten."
   ],
-  "meds": [
-    "Medicamentos",
-    "Medication",
-    "Medicamentos",
-    "Médicaments",
-    "Farmaci",
-    "Medikamente"
-  ],
-  "medicine": [
-    "Contribua para os remédios de uso contínuo.",
-    "Contribute to Ayla’s regular medication.",
-    "Contribuye a la medicación habitual de Ayla.",
-    "Participez au coût du traitement régulier d’Ayla.",
-    "Aiuta a pagare i farmaci che Ayla assume regolarmente.",
-    "Unterstütze Aylas regelmäßige Medikamentenversorgung."
+  "refill": [
+    "Recarga de oxigênio",
+    "Oxygen refills",
+    "Recarga de oxígeno",
+    "Recharge d’oxygène",
+    "Ricarica di ossigeno",
+    "Sauerstoff nachfüllen"
   ],
   "oxygen": [
     "Oxigênio de reserva",
@@ -214,8 +214,8 @@ function Campanha() {
   const idioma = ({ "pt-PT": 0, en: 1, es: 2, fr: 3, de: 5, it: 4 } as const)[lang] ?? 0;
   const a = (key: keyof typeof textos) => textos[key][idioma];
   const opcoes = [
-    { v: 25, cor: "var(--sh-plum)", titulo: a("care"), descricao: a("oxygenRefill") },
-    { v: 50, cor: "var(--sh-indigo)", titulo: a("meds"), descricao: a("medicine") },
+    { v: 25, cor: "var(--sh-plum)", titulo: a("care"), descricao: a("diapers") },
+    { v: 50, cor: "var(--sh-indigo)", titulo: a("refill"), descricao: a("oxygenRefill") },
     { v: 100, cor: "var(--sh-raspberry)", titulo: a("oxygen"), descricao: a("cylinders") },
     { v: 250, cor: "var(--sh-violet)", titulo: a("generator"), descricao: a("backup") },
   ];

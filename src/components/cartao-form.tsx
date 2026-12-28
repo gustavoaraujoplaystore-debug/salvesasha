@@ -269,11 +269,6 @@ function FormularioInterno({
   const carteiras =
     !somenteLink || mostrarCarteiras ? (
       <div ref={areaCarteiras} className={temCarteira ? "space-y-3" : "hidden"}>
-        {confirmarMensal && temApplePay && (
-          <p className="text-center text-sm font-semibold">
-            {traduzir(en ? "Monthly donation" : "Doação mensal")} · {valor}
-          </p>
-        )}
         <ExpressCheckoutElement
           options={{
             buttonTheme: { applePay: "black", googlePay: "black" },

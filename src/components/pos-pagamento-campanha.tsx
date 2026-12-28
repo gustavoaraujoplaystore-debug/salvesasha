@@ -114,10 +114,12 @@ export function PosPagamentoCampanha({
     const mensal = destino === "fim";
     return (
       <div data-etapa className="mt-6 rounded-2xl border border-cause/25 bg-card p-5 shadow-[var(--shadow-cause)]">
-        <h3 className="text-lg font-extrabold">{mensal ? t("Doação mensal", "Monthly donation") : t("Confirma o teu apoio extra", "Confirm your extra support")}</h3>
-        <p className="mt-1 text-sm text-muted-foreground">
-          {t("Valor", "Amount")}: {formatarCentavosCampanha(oferta.totalCentavos, oferta.moeda)}
-        </p>
+        <div className={mensal ? "sticky top-0 z-10 bg-card py-1" : undefined}>
+          <h3 className="text-lg font-extrabold">{mensal ? t("Doação mensal", "Monthly donation") : t("Confirma o teu apoio extra", "Confirm your extra support")}</h3>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {t("Valor", "Amount")}: {formatarCentavosCampanha(oferta.totalCentavos, oferta.moeda)}
+          </p>
+        </div>
         {mensal && <p className="mt-2 text-sm font-medium">{t("O mesmo valor será cobrado automaticamente todos os meses.", "The same amount will be charged automatically every month.")}</p>}
         <div className="mt-4">
           <CartaoForm

@@ -34,7 +34,8 @@ test("a compra vai para o mesmo pixel que a página da campanha abriu", () => {
 
 test("a página de origem ignora o sufixo da oferta", () => {
   assert.equal(paginaDaCampanha("shamila-oferta-upsell"), "/donate3");
-  assert.equal(paginaDaCampanha("betty"), "/donate2");
+  assert.equal(paginaDaCampanha("betty"), "/betty");
+  assert.equal(pixelDaPagina("/betty", "999"), PIXEL_DOACAO);
   assert.equal(paginaDaCampanha("nepal"), "/donate");
 });
 

@@ -25,7 +25,7 @@ test("payment links stay private without limiting embedded payment providers", (
 });
 
 test("campaigns keep cookies and caching behavior", async () => {
-  for (const path of ["/donate", "/donate2", "/donate3"]) {
+  for (const path of ["/donate", "/donate2", "/betty", "/donate3"]) {
     const r = page(path);
     assert.equal(r.headers.get("set-cookie"), "a=b");
     assert.equal(r.headers.get("cache-control"), null);

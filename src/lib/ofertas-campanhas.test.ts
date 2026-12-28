@@ -27,7 +27,7 @@ test("o valor apresentado é cobrado na moeda da pessoa", () => {
 
 test("cada criança tem página, foto e necessidade escritas", () => {
   for (const crianca of Object.values(CRIANCAS)) {
-    const rotas = { scarlett: "/donate", betty: "/donate2", shamila: "/donate3" };
+    const rotas = { scarlett: "/donate", betty: "/betty", shamila: "/donate3" };
     assert.equal(crianca.url, "https://childrenwithlove.org" + rotas[crianca.id]);
     assert.ok(crianca.foto.url.length > 0);
     assert.ok(crianca.hero.url.length > 0);

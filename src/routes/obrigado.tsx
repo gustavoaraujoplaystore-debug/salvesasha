@@ -43,7 +43,7 @@ function RetornoDoacao({ resultado, status, onVerificar }: { resultado: Resultad
   const betty = resultado.campanha === "betty" || campanhaDoUtm(resultado.campanha) === "betty";
   const shamila = resultado.campanha === "shamila" || campanhaDoUtm(resultado.campanha) === "shamila";
   const nome = shamila ? "Shamila" : betty ? "Betty" : "Scarlett";
-  const rota = shamila ? "/donate3" : betty ? "/donate2" : "/donate";
+  const rota = shamila ? "/donate3" : betty ? "/betty" : "/donate";
   const link = `${SITE_PUBLICO}${rota}`;
 
   useEffect(() => {

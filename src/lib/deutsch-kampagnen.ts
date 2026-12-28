@@ -1,6 +1,14 @@
 import { criarTradutor } from './tradutor-campanhas';
 
 const texte: Record<string, string> = {
+  "United Kingdom": "Vereinigtes Königreich",
+  "3 years": "3 Jahre",
+  "Betty's age": "Bettys Alter",
+  "Stage 4": "Stadium 4",
+  "Neuroblastoma": "Neuroblastom",
+  "Treatment destination": "Behandlungsort",
+  "Travel to Barcelona": "Reise nach Barcelona",
+  "Betty's treatment": "Bettys Behandlung",
   "Monthly donation": "Monatliche Spende",
   "The same amount will be charged automatically every month.": "Derselbe Betrag wird jeden Monat automatisch abgebucht.",
   "Confirm monthly donation": "Monatliche Spende bestätigen",

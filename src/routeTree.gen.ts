@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AtualizarSenhaRouteImport } from './routes/atualizar-senha'
+import { Route as BettyRouteImport } from './routes/betty'
 import { Route as CadastrarRouteImport } from './routes/cadastrar'
 import { Route as CheckoutRouteImport } from './routes/checkout'
 import { Route as DeusRouteImport } from './routes/deus'
@@ -53,6 +54,11 @@ const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
 const AtualizarSenhaRoute = AtualizarSenhaRouteImport.update({
   id: '/atualizar-senha',
   path: '/atualizar-senha',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BettyRoute = BettyRouteImport.update({
+  id: '/betty',
+  path: '/betty',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CadastrarRoute = CadastrarRouteImport.update({
@@ -206,6 +212,7 @@ const LovableEmailTransactionalPreviewRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/atualizar-senha': typeof AtualizarSenhaRoute
+  '/betty': typeof BettyRoute
   '/cadastrar': typeof CadastrarRoute
   '/checkout': typeof CheckoutRoute
   '/deus': typeof DeusRoute
@@ -238,6 +245,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/atualizar-senha': typeof AtualizarSenhaRoute
+  '/betty': typeof BettyRoute
   '/cadastrar': typeof CadastrarRoute
   '/checkout': typeof CheckoutRoute
   '/deus': typeof DeusRoute
@@ -271,6 +279,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/atualizar-senha': typeof AtualizarSenhaRoute
+  '/betty': typeof BettyRoute
   '/cadastrar': typeof CadastrarRoute
   '/checkout': typeof CheckoutRoute
   '/deus': typeof DeusRoute
@@ -305,6 +314,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/atualizar-senha'
+    | '/betty'
     | '/cadastrar'
     | '/checkout'
     | '/deus'
@@ -337,6 +347,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/atualizar-senha'
+    | '/betty'
     | '/cadastrar'
     | '/checkout'
     | '/deus'
@@ -369,6 +380,7 @@ export interface FileRouteTypes {
     | '/'
     | '/_authenticated'
     | '/atualizar-senha'
+    | '/betty'
     | '/cadastrar'
     | '/checkout'
     | '/deus'
@@ -403,6 +415,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AtualizarSenhaRoute: typeof AtualizarSenhaRoute
+  BettyRoute: typeof BettyRoute
   CadastrarRoute: typeof CadastrarRoute
   CheckoutRoute: typeof CheckoutRoute
   DeusRoute: typeof DeusRoute
@@ -447,6 +460,13 @@ declare module '@tanstack/react-router' {
       path: '/atualizar-senha'
       fullPath: '/atualizar-senha'
       preLoaderRoute: typeof AtualizarSenhaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/betty': {
+      id: '/betty'
+      path: '/betty'
+      fullPath: '/betty'
+      preLoaderRoute: typeof BettyRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/cadastrar': {
@@ -684,6 +704,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AtualizarSenhaRoute: AtualizarSenhaRoute,
+  BettyRoute: BettyRoute,
   CadastrarRoute: CadastrarRoute,
   CheckoutRoute: CheckoutRoute,
   DeusRoute: DeusRoute,

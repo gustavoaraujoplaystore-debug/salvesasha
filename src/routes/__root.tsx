@@ -142,7 +142,7 @@ function RootComponent() {
   const pathname = useLocation({ select: location => location.pathname });
   const pagina = <Outlet />;
   const { pixelId, local } = Route.useLoaderData() ?? { pixelId: null, local: null };
-  const experiencia = ["/checkout", "/upsell-1", "/upsell-2", "/donate", "/donate2", "/donate3", "/retentar", "/obrigado"].includes(pathname)
+  const experiencia = ["/checkout", "/upsell-1", "/upsell-2", "/donate", "/donate2", "/betty", "/donate3", "/retentar", "/obrigado"].includes(pathname)
     ? <IdiomaCheckoutProvider inicial={local}><PrecarregarPagamento />{pagina}</IdiomaCheckoutProvider> : pagina;
   const { queryClient, supabase } = Route.useRouteContext();
   const garantir = useServerFn(garantirAcessosAposCadastro);

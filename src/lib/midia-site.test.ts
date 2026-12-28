@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 test("Campaign and product images resolve to local media", () => {
-  const pages = ["index", "checkout", "donate", "donate2", "donate3"].map(
+  const pages = ["index", "checkout", "donate", "betty", "donate3"].map(
     name => readFileSync("src/routes/" + name + ".tsx", "utf8")
   );
   const source = [...pages, readFileSync("src/lib/ofertas-campanhas.ts", "utf8")].join("\n");
@@ -22,7 +22,7 @@ test("Campaign and product images resolve to local media", () => {
 test("Gallery coverage includes full photos, thumbnails and story images", () => {
   for (const [route, name, count, story] of [
     ["donate", "scarlett", 9, 3],
-    ["donate2", "betty", 9, 0],
+    ["betty", "betty", 9, 3],
     ["donate3", "shamila", 3, 2],
   ] as const) {
     const page = readFileSync("src/routes/" + route + ".tsx", "utf8");

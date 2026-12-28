@@ -53,8 +53,9 @@ export function UpsellEntradaCampanha({ open, onOpenChange, campanhaAtual, moeda
           <DoacaoAgradecimento lang={lang} campanha={alvo.nome} valorFormatado={formatarCentavosCampanha(pagamento.totalCentavos, pagamento.moeda)} linkWhatsApp={`https://wa.me/?text=${encodeURIComponent(alvo.url)}`} onVoltar={() => onOpenChange(false)} />
         ) : (
           <div>
-            <p className="mb-4 font-semibold">{alvo.nome} · {formatarCentavosCampanha(pagamento.totalCentavos, pagamento.moeda)}</p>
-            <CartaoForm clientSecret={pagamento.clientSecret} publishableKey={pagamento.publishableKey} pedidoId={pagamento.pedidoId} totalCentavos={pagamento.totalCentavos} valorFormatado={formatarCentavosCampanha(pagamento.totalCentavos, pagamento.moeda)} lang={lang} pais={pais} variant="cause" somenteLink mostrarCarteiras permitirPix={pagamento.moeda === "BRL"} onPago={(pedidoId) => { void dispararPurchase(pedidoId); setPago(true); }} onVoltar={() => setPagamento(null)} />
+            <p className="font-semibold">{alvo.nome} · {t("Doação mensal", "Monthly donation")} · {formatarCentavosCampanha(pagamento.totalCentavos, pagamento.moeda)}</p>
+            <p className="mb-4 mt-1 text-sm">{t("O mesmo valor será cobrado automaticamente todos os meses.", "The same amount will be charged automatically every month.")}</p>
+            <CartaoForm confirmarMensal clientSecret={pagamento.clientSecret} publishableKey={pagamento.publishableKey} pedidoId={pagamento.pedidoId} totalCentavos={pagamento.totalCentavos} valorFormatado={formatarCentavosCampanha(pagamento.totalCentavos, pagamento.moeda)} lang={lang} pais={pais} variant="cause" somenteLink mostrarCarteiras onPago={(pedidoId) => { void dispararPurchase(pedidoId); setPago(true); }} onVoltar={() => setPagamento(null)} />
           </div>
         ) : (
           <UpsellOutraCrianca crianca={alvo} alternativa={alternativa} moeda={moeda} onEscolher={(valor) => void escolher(valor)} onRecusar={() => onOpenChange(false)} ocupado={ocupado} jaAjudou={false} />

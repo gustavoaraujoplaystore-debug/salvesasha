@@ -87,3 +87,14 @@ test('assinaturas antigas sem frequência guardada não são classificadas como 
   assert.deepEqual(assinaturaNotificacao(null, 'sub_123'), { mensal: false, renovacao: false });
   assert.equal(assinaturaNotificacao(null, 'cs_123'), null);
 });
+
+test("upsell mensal e adicional avulso ficam separados em todas as campanhas com ofertas", () => {
+  for (const origem of ["nepal", "scarlett", "betty", "shamila"]) {
+    const campanha = origem + "-oferta-upsell";
+    const mensal = tipoOfertaDaCampanha(campanha) === "upsell";
+    assert.equal(mensal, true);
+    assert.deepEqual(assinaturaNotificacao({ campanha, mensal }), { mensal: true, renovacao: false });
+    assert.equal(tipoOfertaDaCampanha(origem + "-oferta-order-bump"), "order_bump");
+    assert.equal(tipoOfertaDaCampanha(origem), null);
+  }
+});

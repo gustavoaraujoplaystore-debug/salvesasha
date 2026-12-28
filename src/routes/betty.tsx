@@ -1,3 +1,4 @@
+import { tipoOfertaDaCampanha } from "@/lib/dados-notificacao";
 import { LINKS_CAMPANHAS } from "@/lib/site-publico";
 import { LOCALE_DO_IDIOMA, idiomaTraduzido } from "@/lib/pais-campanha";
 import { useLocalInicial, useTraducaoCampanha } from "@/hooks/use-idioma-checkout";
@@ -130,7 +131,7 @@ function Campanha() {
 
   const chaveDoacaoRef = useRef<string | null>(null);
   const chaveExtraRef = useRef<string | null>(null);
-  const chaveOfertaRef = useRef<string | null>(null);
+  const chaveOfertaRef = useRef<{ dados: string; id: string } | null>(null);
   const lembretesMostradosRef = useRef({ inatividade: false, abandono: false });
   const pagamentoConcluidoRef = useRef(false);
   const checkoutIniciadoRef = useRef(false);
@@ -294,7 +295,8 @@ function Campanha() {
   }, [erro, carregando]);
 
   async function pagarOferta(valorCentavos: number, campanha: string, ofertaPara?: string) {
-    if (!chaveOfertaRef.current) chaveOfertaRef.current = crypto.randomUUID();
+    const dados = JSON.stringify([campanha, ofertaPara, valorCentavos, moeda]);
+    if (chaveOfertaRef.current?.dados !== dados) chaveOfertaRef.current = { dados, id: crypto.randomUUID() };
     const fb = getFbCookies();
     const utms = lerUtms();
     const intent = await fnCartao({
@@ -302,9 +304,9 @@ function Campanha() {
         nome: nome.trim().length >= 2 ? nome.trim() : undefined,
         valorCentavos,
         campanha,
-        mensal: false,
+        mensal: tipoOfertaDaCampanha(campanha) === "upsell",
         ...(ofertaPara ? { ofertaPara } : {}),
-        ...(chaveOfertaRef.current ? { chaveIdempotencia: chaveOfertaRef.current } : {}),
+        chaveIdempotencia: chaveOfertaRef.current.id,
         moedaFallback: moeda,
         ...utms,
         ...fb,

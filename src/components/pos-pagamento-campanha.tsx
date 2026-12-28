@@ -1,6 +1,6 @@
 import type { IdiomaCampanha, PaisCampanha } from "@/lib/pais-campanha";
 import { useTraducaoCampanha } from "@/hooks/use-idioma-checkout";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { CartaoForm } from "@/components/cartao-form-lazy";
 import { DoacaoAgradecimento } from "@/components/doacao-agradecimento";
 import { OfertaOutrasCriancas, type EscolhaOferta } from "@/components/oferta-outras-criancas";
@@ -50,6 +50,8 @@ export function PosPagamentoCampanha({
   const [etapa, setEtapa] = useState<Etapa>("bump");
   const [ajudadas, setAjudadas] = useState<CampanhaId[]>([]);
   const [oferta, setOferta] = useState<PagamentoOferta | null>(null);
+  const iniciando = useRef(false);
+  const [ocupado, setOcupado] = useState(false);
   const [destino, setDestino] = useState<Etapa>("upsell");
   const [erro, setErro] = useState<string | null>(null);
 
@@ -64,6 +66,9 @@ export function PosPagamentoCampanha({
   }
 
   async function iniciar(valorUnidades: number, campanha: string, paraOnde: Etapa, ofertaPara?: string) {
+    if (iniciando.current) return;
+    iniciando.current = true;
+    setOcupado(true);
     setErro(null);
     try {
       const pagamento = await criarPagamento(Math.round(valorUnidades * 100), campanha, ofertaPara);
@@ -71,6 +76,9 @@ export function PosPagamentoCampanha({
       setOferta(pagamento);
     } catch {
       setErro(t("Não foi possível iniciar o pagamento. Tenta novamente.", "We couldn't start the payment. Please try again."));
+    } finally {
+      iniciando.current = false;
+      setOcupado(false);
     }
   }
 
@@ -103,14 +111,17 @@ export function PosPagamentoCampanha({
   );
 
   if (oferta) {
+    const mensal = destino === "fim";
     return (
       <div data-etapa className="mt-6 rounded-2xl border border-cause/25 bg-card p-5 shadow-[var(--shadow-cause)]">
-        <h3 className="text-lg font-extrabold">{t("Confirma o teu apoio extra", "Confirm your extra support")}</h3>
+        <h3 className="text-lg font-extrabold">{mensal ? t("Doação mensal", "Monthly donation") : t("Confirma o teu apoio extra", "Confirm your extra support")}</h3>
         <p className="mt-1 text-sm text-muted-foreground">
           {t("Valor", "Amount")}: {formatarCentavosCampanha(oferta.totalCentavos, oferta.moeda)}
         </p>
+        {mensal && <p className="mt-2 text-sm font-medium">{t("O mesmo valor será cobrado automaticamente todos os meses.", "The same amount will be charged automatically every month.")}</p>}
         <div className="mt-4">
           <CartaoForm
+            confirmarMensal={mensal}
             lang={lang}
             pais={pais}
             clientSecret={oferta.clientSecret}
@@ -121,7 +132,7 @@ export function PosPagamentoCampanha({
             variant="cause"
             somenteLink
             mostrarCarteiras
-            permitirPix={oferta.moeda === "BRL"}
+            permitirPix={!mensal && oferta.moeda === "BRL"}
             onPago={pagamentoConcluido}
             onVoltar={() => {
               setOferta(null);
@@ -151,6 +162,7 @@ export function PosPagamentoCampanha({
           crianca={alvo}
           alternativa={alternativa}
           moeda={moeda}
+          ocupado={ocupado}
           onEscolher={(v) => void aceitarUpsell(v)}
           onRecusar={() => setEtapa("fim")}
         />

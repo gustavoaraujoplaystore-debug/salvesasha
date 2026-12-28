@@ -94,6 +94,10 @@ export function UpsellOutraCrianca({ crianca, alternativa, moeda, onEscolher, on
           </div>
         </div>
 
+        <div className="mt-4 rounded-xl bg-cause-soft p-3 text-sm">
+          <p className="font-bold">{t("Doação mensal", "Monthly donation")} · {crianca.nome}</p>
+          <p className="mt-1">{t("O mesmo valor será cobrado automaticamente todos os meses.", "The same amount will be charged automatically every month.")}</p>
+        </div>
         <div className="mt-4 grid grid-cols-3 gap-2">
           {VALORES_UPSELL.map((opcao) => {
             const unidades = valorOferta(opcao.valor, moeda);
@@ -115,7 +119,7 @@ export function UpsellOutraCrianca({ crianca, alternativa, moeda, onEscolher, on
                 </span>
                 <span className={`block text-sm font-extrabold ${activo ? "underline decoration-2 underline-offset-4" : ""}`}>{formatarMoedaCampanha(unidades, moeda)}</span>
                 <span className="mt-0.5 block text-[9.5px] font-bold uppercase tracking-wide text-muted-foreground">
-                  {t(opcao.dias.pt, opcao.dias.en)}
+                  {t("Mensal", "Monthly")}
                 </span>
               </Button>
             );
@@ -130,7 +134,7 @@ export function UpsellOutraCrianca({ crianca, alternativa, moeda, onEscolher, on
           className="animate-chamada-doacao mt-3.5 inline-flex h-auto min-h-12 w-full items-center justify-center gap-2 whitespace-normal rounded-full bg-cause px-3 text-sm font-extrabold text-cause-foreground transition hover:bg-cause hover:text-cause-foreground hover:opacity-95 disabled:opacity-60"
         >
           <Heart className="size-4 fill-current" aria-hidden="true" />
-          {t(`Ajudar a ${crianca.nome} com ${formatarMoedaCampanha(escolhido, moeda)}`, `Help ${crianca.nome} with ${formatarMoedaCampanha(escolhido, moeda)}`)}
+          {t("Doação mensal", "Monthly donation")} · {formatarMoedaCampanha(escolhido, moeda)}
         </Button>
 
         <a

@@ -824,6 +824,10 @@ export const doarCartao = createServerFn({ method: "POST" })
     if (!publishableKey) throw new Error("Chave publicável da Stripe não configurada.");
     const stripe = new Stripe(stripeSecret, { apiVersion: "2026-07-29.dahlia" });
 
+    // A client that displayed a one-time offer must never start a subscription.
+    if (tipoOfertaDaCampanha(data.campanha) === "upsell" && !data.mensal) {
+      throw new Error("Atualize a página para consultar as condições do apoio mensal.");
+    }
     const moeda = data.campanha === "ayla" ? "EUR" : resolverMoedaCampanha(data.moedaFallback);
     const pedidoId = await criarPedidoDoacao(data, "stripe", moeda);
     const chaveOperacao = data.chaveIdempotencia ?? pedidoId;

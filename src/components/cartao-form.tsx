@@ -26,6 +26,7 @@ type Props = {
   pais?: PaisCampanha;
   lang?: "pt" | IdiomaCampanha;
   valorFormatado?: string;
+  confirmarMensal?: boolean;
   variant?: "default" | "cause";
   pagamentoRapidoDestacado?: boolean;
   somenteLink?: boolean;
@@ -75,7 +76,7 @@ export function CartaoForm(props: Props) {
   );
 }
 
-function FormularioInterno({ totalCentavos, email, pedidoId, onPago, onVoltar, lang, pais, valorFormatado, variant, pagamentoRapidoDestacado = false, somenteLink = false, mostrarCarteiras = false, permitirPix = false }: Props) {
+function FormularioInterno({ totalCentavos, email, pedidoId, onPago, onVoltar, lang, pais, valorFormatado, confirmarMensal = false, variant, pagamentoRapidoDestacado = false, somenteLink = false, mostrarCarteiras = false, permitirPix = false }: Props) {
   const en = usaTextoIngles(lang);
   const traduzir = (texto: string) => traduzirCampanha(lang, texto);
   const ptPT = lang === "pt-PT";
@@ -357,6 +358,8 @@ function FormularioInterno({ totalCentavos, email, pedidoId, onPago, onVoltar, l
           ? traduzir(en ? "Processing..." : ptPT ? "A processar..." : "Processando...")
           : processando
             ? traduzir(en ? "Awaiting confirmation..." : ptPT ? "A aguardar confirmação..." : "Aguardando confirmação...")
+            : confirmarMensal
+              ? <>{traduzir(en ? "Confirm monthly donation" : "Confirmar doação mensal")} · {valor}</>
             : somenteLink
               ? traduzir(en ? `Pay · ${valor}` : `Pagar · ${valor}`)
               : traduzir(en ? `Pay ${valor}` : `Pagar ${valor}`)}

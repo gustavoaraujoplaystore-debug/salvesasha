@@ -50,11 +50,11 @@ export const Route = createFileRoute("/betty")({
 const opcoes = VALORES_SUGERIDOS_BETTY.map((v, i) => ({
   v,
   cor: ["var(--sh-plum)", "var(--sh-indigo)", "var(--sh-raspberry)", "var(--sh-violet)"][i],
-  titulo: [
-    ["Deslocação até Barcelona", "Travel to Barcelona"],
-    ["Tratamento da Betty", "Betty's treatment"],
-    ["Cuidados diários", "Daily care"],
-    ["Cuidados contínuos", "Ongoing care"],
+  texto: [
+    { titulo: ["Idas ao hospital", "Hospital trips"], descricao: ["Pode ajudar a pagar o transporte da Betty até ao hospital.", "Can help pay for Betty’s ride to the hospital."] },
+    { titulo: ["Viagem a Barcelona", "Trip to Barcelona"], descricao: ["Pode cobrir parte das passagens da Betty e da família.", "Can help cover travel fares for Betty and her family."] },
+    { titulo: ["Dias de consulta", "Appointment days"], descricao: ["Pode ajudar com as despesas da família nos dias de consulta em Barcelona.", "Can help with family expenses on appointment days in Barcelona."] },
+    { titulo: ["Tratamento da Betty", "Betty's treatment"], descricao: ["Pode ajudar a pagar parte do tratamento do neuroblastoma em Barcelona.", "Can help pay for part of Betty’s neuroblastoma treatment in Barcelona."] },
   ][i]!,
 }));
 const VALOR_EXTRA = 15; // valor redondo na moeda local; convertido apenas em BRL
@@ -582,7 +582,8 @@ function Campanha() {
                       <span className="text-[clamp(1.25rem,6vw,2.25rem)] font-extrabold tracking-tight">{formatar(valorSugeridoNaMoedaCampanha(o.v, moeda)).replace(/[,.]00(?=\D*$)/, "")}</span>
                       <ArrowRight className="mt-2 size-5" aria-hidden="true" />
                     </span>
-                    <span className="relative mt-2 font-bold">{traduzir(en ? o.titulo[1] ?? "" : o.titulo[0] ?? "")}</span>
+                    <span className="relative mt-2 font-bold">{t(o.texto.titulo[0]!, o.texto.titulo[1]!)}</span>
+                    <span className="relative mt-1 text-sm leading-5 text-pretty">{t(o.texto.descricao[0]!, o.texto.descricao[1]!)}</span>
                     <span className="relative mt-auto pt-3 text-sm opacity-90">
                       {t("Total", "Total")} · {formatarCentavosCampanha(calcularDonativoCampanha(valorSugeridoNaMoedaCampanha(o.v, moeda), cobrirTaxas).totalCentavos, moeda)}
                     </span>

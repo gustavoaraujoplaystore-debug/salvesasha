@@ -1,6 +1,13 @@
 import { criarTradutor } from './tradutor-campanhas';
 
 const textes: Record<string, string> = {
+  "Hospital trips": "Trajets à l’hôpital",
+  "Can help pay for Betty’s ride to the hospital.": "Peut aider à payer le trajet de Betty jusqu’à l’hôpital.",
+  "Trip to Barcelona": "Voyage à Barcelone",
+  "Can help cover travel fares for Betty and her family.": "Peut couvrir une partie des billets de Betty et de sa famille.",
+  "Appointment days": "Jours de consultation",
+  "Can help with family expenses on appointment days in Barcelona.": "Peut aider la famille à couvrir ses frais les jours de consultation à Barcelone.",
+  "Can help pay for part of Betty’s neuroblastoma treatment in Barcelona.": "Peut financer une partie du traitement du neuroblastome à Barcelone.",
   "United Kingdom": "Royaume-Uni",
   "3 years": "3 ans",
   "Betty's age": "Âge de Betty",

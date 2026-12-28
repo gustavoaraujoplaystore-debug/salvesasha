@@ -343,11 +343,6 @@ function FormularioInterno({ totalCentavos, email, pedidoId, onPago, onVoltar, l
           {traduzir(en ? "Your payment is being processed. Please don't try again." : ptPT ? "O pagamento está a ser processado. Não tentes novamente." : "Seu pagamento está sendo processado. Não tente novamente.")}
         </p>
       ) : null}
-      {confirmarMensal && (
-        <p className="text-center text-base font-semibold">
-          {traduzir(en ? "Monthly donation" : "Doação mensal")} · {valor}
-        </p>
-      )}
       <button
         type="submit"
         disabled={!stripe || !pronto || carregando || processando}

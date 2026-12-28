@@ -19,7 +19,7 @@ const testi: Record<string, string> = {
   "Help with {amount}": "Aiuta con {amount}",
   "Monthly donation": "Donazione mensile",
   "The same amount will be charged automatically every month.": "Lo stesso importo verrà addebitato automaticamente ogni mese.",
-  "Confirm monthly donation": "Conferma donazione mensile",
+  "Confirm donation": "Conferma donazione",
   "euros": "euro",
   "Brazilian reais": "real brasiliani",
   "US dollars": "dollari statunitensi",

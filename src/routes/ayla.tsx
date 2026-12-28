@@ -222,8 +222,8 @@ function Campanha() {
 
   const linkCompartilhar = "https://wa.me/?text=" + encodeURIComponent(a("support") + " · " + LINK_DOACAO);
   const [valor, setValor] = useState(25);
-  const [mensal, setMensal] = useState(false);
-  const [cobrirTaxas, setCobrirTaxas] = useState(false);
+  const [mensal, setMensal] = useState(true);
+  const [cobrirTaxas, setCobrirTaxas] = useState(true);
   const [chave, setChave] = useState<{dados:string; id:string} | null>(null);
 
   const [nome, setNome] = useState("");
@@ -419,13 +419,13 @@ function Campanha() {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span
                     className="inline-flex items-center gap-1 rounded px-3 py-2 text-sm font-bold bg-[var(--sh-plum)] text-[var(--sh-on)]"
-                    title={cartao.mensal ? t("O mesmo valor será cobrado automaticamente todos os meses.", "The same amount will be charged automatically every month.") : undefined}
                   >
                     {cartao.mensal && <span aria-hidden="true">↻</span>}
                     {cartao.mensal ? t("Mensal", "Monthly") : t("Uma vez", "One time")}
                   </span>
                   <strong>{formatarCentavosCampanha(cartao.totalCentavos, cartao.moeda)}</strong>
                 </div>
+                {cartao.mensal && <p className="mt-2 font-medium">{t("O mesmo valor será cobrado automaticamente todos os meses.", "The same amount will be charged automatically every month.")}</p>}
                 <p className="mt-1 text-right text-xs text-muted-foreground">{t("Pagamento processado em", "Payment processed in")} {cartao.moeda}.</p>
               </div>
               <h3 className="mb-4 text-lg font-extrabold">{t("Pagamento seguro", "Secure payment")}</h3>

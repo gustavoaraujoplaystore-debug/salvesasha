@@ -191,7 +191,7 @@ const textos = {
 } as const;
 
 const LINK_DOACAO = LINKS_CAMPANHAS.ayla;
-const video = "/media/ayla-fr.mp4";
+const video = "/media/ayla-en-v2.mp4";
 const titulo = "Ayla precisa de energia sem parar";
 export const Route = createFileRoute("/ayla")({
   head: () => ({
@@ -377,10 +377,10 @@ function Campanha() {
             controls
             playsInline
             preload="none"
-            poster="/media/ayla-fr.jpg"
+            poster="/media/ayla-en-v2.jpg"
             src={video}
-            lang="fr"
-            aria-label="Ayla — vidéo en français"
+            lang="en"
+            aria-label="Ayla — video in English"
           />
           <div className="mt-6 flex flex-wrap items-center justify-center gap-4">
             <a href="#doar" className="rounded-md bg-[var(--sh-plum)] px-6 py-3.5 font-bold text-[var(--sh-on)] shadow-md transition hover:opacity-90">

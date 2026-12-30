@@ -1,7 +1,7 @@
 import { SITE_PUBLICO } from "./site-publico";
 import { createServerFn } from "@tanstack/react-start";
 import { PRODUTO_GORJETA, ehEmailDeReserva, ehGorjeta, emailDeReserva, nomeProduto, utmDaCampanha } from "./produto-gorjeta";
-import { getRequestHeader } from "@tanstack/react-start/server";
+import { getRequestHeader, setResponseHeader } from "@tanstack/react-start/server";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
 import type Stripe from "stripe";
@@ -827,37 +827,64 @@ export const doarCartao = createServerFn({ method: "POST" })
       throw new Error("Atualize a página para consultar as condições do apoio mensal.");
     }
     const moeda = data.campanha === "ayla" ? "EUR" : resolverMoedaCampanha(data.moedaFallback);
-    const pedidoId = await criarPedidoDoacao(data, "stripe", moeda);
+    const etapas: string[] = [];
+    async function medir<T>(nome: string, tarefa: () => PromiseLike<T>): Promise<T> {
+      const inicio = Date.now();
+      try {
+        return await tarefa();
+      } finally {
+        etapas.push(nome + ";dur=" + (Date.now() - inicio));
+      }
+    }
+
+    const PRODUTO_MENSAL = "prod_21dias_mensal";
+    const produtoEmCache = produtoMensalVerificado?.conta === publishableKey && produtoMensalVerificado.ate > Date.now();
+    const consultarProduto = async () => {
+      if (produtoEmCache) return true;
+      try {
+        await medir("stripe_product", () => stripe.products.retrieve(PRODUTO_MENSAL));
+        return true;
+      } catch (error) {
+        if (error instanceof Stripe.errors.StripeInvalidRequestError && error.code === "resource_missing") return false;
+        throw error;
+      }
+    };
+
+    // Apenas a leitura do catálogo é independente da validação do pedido.
+    const consulta = data.mensal ? consultarProduto().then(
+      (existe) => ({ existe }),
+      (erro: unknown) => ({ erro }),
+    ) : null;
+    const pedidoId = await medir("db_order", () => criarPedidoDoacao(data, "stripe", moeda));
     const chaveOperacao = data.chaveIdempotencia ?? pedidoId;
 
-    if (data.mensal) {
-      const PRODUTO_MENSAL = "prod_21dias_mensal";
+    if (consulta) {
       const email = data.email?.toLowerCase().trim();
       const garantirProduto = async () => {
-        if (produtoMensalVerificado?.conta === publishableKey && produtoMensalVerificado.ate > Date.now()) return;
-        try {
-          await stripe.products.retrieve(PRODUTO_MENSAL);
-        } catch (error) {
-          if (!(error instanceof Stripe.errors.StripeInvalidRequestError) || error.code !== "resource_missing") throw error;
-          await stripe.products.create(
+        const resultado = await consulta;
+        if ("erro" in resultado) throw resultado.erro;
+        if (!resultado.existe) {
+          await medir("stripe_product_create", () => stripe.products.create(
             { id: PRODUTO_MENSAL, name: `${NOME_PRODUTO_STRIPE} (mensal)` },
             { idempotencyKey: "produto-mensal-21dias-v1" },
-          );
+          ));
         }
-        produtoMensalVerificado = { conta: publishableKey, ate: Date.now() + 300_000 };
+        if (!produtoEmCache) {
+          produtoMensalVerificado = { conta: publishableKey, ate: Date.now() + 300_000 };
+        }
       };
       const [customer] = await Promise.all([
-        stripe.customers.create(
+        medir("stripe_customer", () => stripe.customers.create(
           {
             ...(email ? { email } : {}),
             ...(data.nome ? { name: data.nome } : {}),
             metadata: { pedido_id: pedidoId },
           },
           { idempotencyKey: `gorjeta-cliente:${chaveOperacao}` },
-        ),
+        )),
         garantirProduto(),
       ]);
-      const assinatura = await stripe.subscriptions.create({
+      const assinatura = await medir("stripe_subscription", () => stripe.subscriptions.create({
         customer: customer.id,
         items: [
           {
@@ -874,19 +901,20 @@ export const doarCartao = createServerFn({ method: "POST" })
         payment_settings: { save_default_payment_method: "on_subscription", payment_method_types: ["card"] },
         metadata: { pedido_id: pedidoId, produto: NOME_PRODUTO_STRIPE, mensal: "1" },
         expand: ["latest_invoice.confirmation_secret"],
-      }, { idempotencyKey: `gorjeta-assinatura:${chaveOperacao}` });
+      }, { idempotencyKey: `gorjeta-assinatura:${chaveOperacao}` }));
       const fatura = assinatura.latest_invoice as Stripe.Invoice | null;
       const clientSecret = fatura?.confirmation_secret?.client_secret ?? null;
       if (!clientSecret) throw new Error("Não foi possível preparar o donativo mensal.");
       const supabaseAdmin = await carregarSupabaseAdmin();
-      await supabaseAdmin
+      await medir("db_link", () => supabaseAdmin
         .from("pedidos")
         .update({ gateway_session_id: assinatura.id, provider_payment_id: assinatura.id })
-        .eq("id", pedidoId);
+        .eq("id", pedidoId));
+      setResponseHeader("Server-Timing", etapas.join(", "));
       return { clientSecret, publishableKey, pedidoId, totalCentavos: data.valorCentavos, moeda };
     }
 
-    const intent = await stripe.paymentIntents.create({
+    const intent = await medir("stripe_intent", () => stripe.paymentIntents.create({
       // Portugal paga em EUR; no Brasil a página apresenta e cobra o equivalente em BRL.
       amount: data.valorCentavos,
       currency: moeda.toLowerCase(),
@@ -900,13 +928,14 @@ export const doarCartao = createServerFn({ method: "POST" })
         moeda_apresentada: moeda,
         valor_cobranca: String(data.valorCentavos),
       },
-    }, { idempotencyKey: `gorjeta-pagamento:${chaveOperacao}` });
+    }, { idempotencyKey: `gorjeta-pagamento:${chaveOperacao}` }));
 
     const supabaseAdmin = await carregarSupabaseAdmin();
-    await supabaseAdmin
+    await medir("db_link", () => supabaseAdmin
       .from("pedidos")
       .update({ gateway_session_id: intent.id, provider_payment_id: intent.id })
-      .eq("id", pedidoId);
+      .eq("id", pedidoId));
+    setResponseHeader("Server-Timing", etapas.join(", "));
 
     return {
       clientSecret: intent.client_secret,

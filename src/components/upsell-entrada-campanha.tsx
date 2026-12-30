@@ -1,6 +1,6 @@
 import { useTraducaoCampanha } from "@/hooks/use-idioma-checkout";
 import { useRef, useState } from "react";
-import { CartaoForm } from "@/components/cartao-form-lazy";
+import { CartaoForm, PreparandoPagamento, aquecerPagamento } from "@/components/cartao-form-lazy";
 import { UpsellOutraCrianca } from "@/components/upsell-outra-crianca";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -24,7 +24,8 @@ export function UpsellEntradaCampanha({ open, onOpenChange, campanhaAtual, moeda
   const [alvo, alternativa] = outrasCriancas(campanhaAtual);
   const [pagamento, setPagamento] = useState<PagamentoOferta | null>(null);
   const [pago, setPago] = useState(false);
-  const [ocupado, setOcupado] = useState(false);
+  const [preparando, setPreparando] = useState<number | null>(null);
+  const ocupado = preparando !== null;
   const ocupadoRef = useRef(false);
   const [erro, setErro] = useState(false);
   const { en, t, traduzir, lang, pais } = useTraducaoCampanha(moeda);
@@ -32,7 +33,8 @@ export function UpsellEntradaCampanha({ open, onOpenChange, campanhaAtual, moeda
   async function escolher(valor: number) {
     if (ocupadoRef.current) return;
     ocupadoRef.current = true;
-    setOcupado(true);
+    setPreparando(Math.round(valor * 100));
+    aquecerPagamento();
     setErro(false);
     try {
       setPagamento(await criarPagamento(Math.round(valor * 100), `${CRIANCAS[campanhaAtual].chavePedido}-oferta-upsell`, alvo.chavePedido));
@@ -40,7 +42,7 @@ export function UpsellEntradaCampanha({ open, onOpenChange, campanhaAtual, moeda
       setErro(true);
     } finally {
       ocupadoRef.current = false;
-      setOcupado(false);
+      setPreparando(null);
     }
   }
 
@@ -49,7 +51,9 @@ export function UpsellEntradaCampanha({ open, onOpenChange, campanhaAtual, moeda
       <DialogContent data-checkout closeLabel={t("Fechar", "Close")} className="max-h-[90dvh] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-lg bg-card p-4">
         <DialogTitle className="pr-8">{t("Ajudar outra criança", "Help another child")}</DialogTitle>
         <DialogDescription>{t("Se quiseres, podes apoiar esta história também.", "If you wish, you can support this story too.")}</DialogDescription>
-        {pagamento ? pago ? (
+        {preparando !== null ? (
+          <PreparandoPagamento titulo={t("Pagamento seguro", "Secure payment")} valor={formatarCentavosCampanha(preparando, moeda)} />
+        ) : pagamento ? pago ? (
           <DoacaoAgradecimento lang={lang} campanha={alvo.nome} valorFormatado={formatarCentavosCampanha(pagamento.totalCentavos, pagamento.moeda)} linkWhatsApp={`https://wa.me/?text=${encodeURIComponent(alvo.url)}`} onVoltar={() => onOpenChange(false)} />
         ) : (
           <div>

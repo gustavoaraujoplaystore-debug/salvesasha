@@ -1,7 +1,7 @@
 import type { IdiomaCampanha, PaisCampanha } from "@/lib/pais-campanha";
 import { useTraducaoCampanha } from "@/hooks/use-idioma-checkout";
 import { useRef, useState } from "react";
-import { CartaoForm } from "@/components/cartao-form-lazy";
+import { CartaoForm, PreparandoPagamento, aquecerPagamento } from "@/components/cartao-form-lazy";
 import { DoacaoAgradecimento } from "@/components/doacao-agradecimento";
 import { OfertaOutrasCriancas, type EscolhaOferta } from "@/components/oferta-outras-criancas";
 import { UpsellOutraCrianca } from "@/components/upsell-outra-crianca";
@@ -51,7 +51,8 @@ export function PosPagamentoCampanha({
   const [ajudadas, setAjudadas] = useState<CampanhaId[]>([]);
   const [oferta, setOferta] = useState<PagamentoOferta | null>(null);
   const iniciando = useRef(false);
-  const [ocupado, setOcupado] = useState(false);
+  const [preparando, setPreparando] = useState<number | null>(null);
+  const ocupado = preparando !== null;
   const [destino, setDestino] = useState<Etapa>("upsell");
   const [erro, setErro] = useState<string | null>(null);
 
@@ -68,7 +69,8 @@ export function PosPagamentoCampanha({
   async function iniciar(valorUnidades: number, campanha: string, paraOnde: Etapa, ofertaPara?: string) {
     if (iniciando.current) return;
     iniciando.current = true;
-    setOcupado(true);
+    setPreparando(Math.round(valorUnidades * 100));
+    aquecerPagamento();
     setErro(null);
     try {
       const pagamento = await criarPagamento(Math.round(valorUnidades * 100), campanha, ofertaPara);
@@ -78,7 +80,7 @@ export function PosPagamentoCampanha({
       setErro(t("Não foi possível iniciar o pagamento. Tenta novamente.", "We couldn't start the payment. Please try again."));
     } finally {
       iniciando.current = false;
-      setOcupado(false);
+      setPreparando(null);
     }
   }
 
@@ -109,6 +111,10 @@ export function PosPagamentoCampanha({
       onVoltar={onVoltar}
     />
   );
+
+  if (preparando !== null) {
+    return <PreparandoPagamento titulo={t("Pagamento seguro", "Secure payment")} valor={formatarCentavosCampanha(preparando, moeda)} />;
+  }
 
   if (oferta) {
     const mensal = destino === "fim";

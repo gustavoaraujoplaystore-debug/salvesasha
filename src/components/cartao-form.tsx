@@ -110,6 +110,7 @@ function FormularioInterno({
   const [carregando, setCarregando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [pronto, setPronto] = useState(false);
+  const [montagem] = useState(() => performance.now());
   const [temCarteira, setTemCarteira] = useState(false);
   const [temApplePay, setTemApplePay] = useState(false);
   const areaCarteiras = useRef<HTMLDivElement>(null);
@@ -444,7 +445,21 @@ function FormularioInterno({
               ),
           )
         }
-        onReady={() => setPronto(true)}
+        onReady={() => {
+          setPronto(true);
+          if (pronto) return;
+          try {
+            const inicio = performance.getEntriesByName("checkout:inicio", "mark").at(-1);
+            if (inicio && inicio.startTime <= montagem) {
+              performance.measure("checkout:preparacao", { start: inicio.startTime, end: montagem });
+              performance.measure("checkout:total", { start: inicio.startTime });
+              performance.clearMarks("checkout:inicio");
+            }
+            performance.measure("checkout:stripe-elements", { start: montagem });
+          } catch {
+            // A medição é opcional nos navegadores sem User Timing Level 3.
+          }
+        }}
         options={{
           layout: { type: "tabs", defaultCollapsed: false },
           fields: { billingDetails: { email: semEmail ? "auto" : "never" } },

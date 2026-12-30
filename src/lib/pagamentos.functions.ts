@@ -102,8 +102,7 @@ async function criarPedidoInicial(data: z.infer<typeof checkoutInput>, metodo: "
     return existente.id;
   }
 
-  const existente = await buscarExistente();
-  if (existente) return existente;
+  // O índice único pedidos_idempotency_key_unique arbitra tentativas simultâneas. Ler só em 23505.
 
   const navegador = await dadosDoNavegador();
   const { data: pedido, error } = await supabaseAdmin
@@ -491,12 +490,8 @@ async function iniciarComplemento(
     return existente;
   }
 
-  let pedido = await buscarExistente();
-  if (pedido?.status === "paid") {
-    return { status: "pago" as const, pedidoId: pedido.id, totalCentavos: pedido.total };
-  }
-
-  if (!pedido) {
+  let pedido: PedidoComplemento | null = null;
+  {
     const { data: criado, error: erroPedido } = await supabaseAdmin
       .from("pedidos")
       .insert({
@@ -525,10 +520,11 @@ async function iniciarComplemento(
     if (erroPedido?.code === "23505") pedido = await buscarExistente();
     else if (!erroPedido && criado) {
       pedido = criado;
-      const { rastrearPedidoCriado } = await import("./tracking.server");
-      await rastrearPedidoCriado(criado.id);
+      const { agendarPedidoCriado } = await import("./tracking.server");
+      await agendarPedidoCriado(criado.id);
     }
     if (!pedido) throw new Error("Não foi possível iniciar a compra do complemento.");
+    if (pedido.status === "paid") return { status: "pago" as const, pedidoId: pedido.id, totalCentavos: pedido.total };
   }
 
   const metadata = {
@@ -771,8 +767,7 @@ async function criarPedidoDoacao(
     return existente.id;
   }
 
-  const existente = await buscarExistente();
-  if (existente) return existente;
+  // O índice único pedidos_idempotency_key_unique arbitra tentativas simultâneas. Ler só em 23505.
 
   const navegador = await dadosDoNavegador();
   const { data: pedido, error } = await supabaseAdmin
@@ -814,6 +809,9 @@ async function criarPedidoDoacao(
 }
 
 /** Doação com autenticação Link dentro do site (PaymentIntent, sem redirecionar). */
+// Só memoriza verificações bem-sucedidas neste worker, sem partilhar tarefas entre requisições.
+let produtoMensalVerificado: { conta: string; ate: number } | undefined;
+
 export const doarCartao = createServerFn({ method: "POST" })
   .inputValidator((input) => doacaoInput.parse(input))
   .handler(async ({ data }) => {
@@ -836,6 +834,7 @@ export const doarCartao = createServerFn({ method: "POST" })
       const PRODUTO_MENSAL = "prod_21dias_mensal";
       const email = data.email?.toLowerCase().trim();
       const garantirProduto = async () => {
+        if (produtoMensalVerificado?.conta === publishableKey && produtoMensalVerificado.ate > Date.now()) return;
         try {
           await stripe.products.retrieve(PRODUTO_MENSAL);
         } catch (error) {
@@ -845,6 +844,7 @@ export const doarCartao = createServerFn({ method: "POST" })
             { idempotencyKey: "produto-mensal-21dias-v1" },
           );
         }
+        produtoMensalVerificado = { conta: publishableKey, ate: Date.now() + 300_000 };
       };
       const [customer] = await Promise.all([
         stripe.customers.create(

@@ -12,19 +12,29 @@ export function CartaoForm(props: ComponentProps<typeof Formulario>) {
   );
 }
 
-/** Starts fetching the payment form at the visitor's first touch, scroll or key press, so it is ready by the time they donate. */
+/** Preload on idle or first interaction, whichever comes first. */
 export function PrecarregarPagamento() {
   useEffect(() => {
     const eventos = ["pointerdown", "touchstart", "keydown", "scroll"] as const;
-    const iniciar = () => { remover(); aquecerPagamento(); };
+    let iniciou = false;
+    const iniciar = () => { if (!iniciou) { iniciou = true; remover(); void carregar().catch(() => {}); } };
     const remover = () => eventos.forEach((e) => window.removeEventListener(e, iniciar));
     eventos.forEach((e) => window.addEventListener(e, iniciar, { passive: true, once: true }));
-    return remover;
+    const conexao = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+    if (conexao?.saveData || conexao?.effectiveType?.includes("2g")) return remover;
+    const idle = typeof window.requestIdleCallback === "function";
+    const handle = idle ? window.requestIdleCallback(iniciar, { timeout: 1500 }) : window.setTimeout(iniciar, 600);
+    return () => {
+      remover();
+      if (idle) window.cancelIdleCallback(handle);
+      else window.clearTimeout(handle);
+    };
   }, []);
   return null;
 }
 
 export function aquecerPagamento() {
+  performance.mark?.("checkout:inicio");
   void carregar().catch(() => {
     // React.lazy retries the import when the form is mounted.
   });

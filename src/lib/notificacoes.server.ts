@@ -32,7 +32,7 @@ function escapar(texto: string) {
   return texto.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 }
 
-export async function notificarTransacao(pedidoId: string, tipo: Tipo, criado?: PedidoAviso) {
+export async function notificarTransacao(pedidoId: string, tipo: Tipo, criado?: PedidoAviso, aceito?: () => void) {
   try {
     const lovableKey = process.env["LOVABLE_API_KEY"];
     const telegramKey = process.env["TELEGRAM_API_KEY"];
@@ -90,6 +90,7 @@ export async function notificarTransacao(pedidoId: string, tipo: Tipo, criado?: 
       if (botToken && destino) {
         const aviso = { tipo, token: botToken, chat: destino, texto: linhas.join("\n"), html: true };
         const id = await enviarTelegram(aviso);
+        if (id) aceito?.();
         if (id && tipo !== "pendente" && assinatura && p?.metodo === "stripe") {
           await completarResumo(aviso, id, process.env["STRIPE_SECRET_KEY"] ?? "");
         }
@@ -106,6 +107,7 @@ export async function notificarTransacao(pedidoId: string, tipo: Tipo, criado?: 
         body: JSON.stringify({ chat_id: chatId, text: linhas.join("\n"), parse_mode: "HTML" }),
       });
       if (!res.ok) console.error(`Telegram [${res.status}]`);
+      else if (aceito && (await res.json() as { ok?: boolean }).ok) aceito();
     }
     if (!assinatura || tipo === "pendente") return await enviarAviso();
     const tarefa = enviarAviso().catch(() => console.error("Falha ao enviar aviso de assinatura"));

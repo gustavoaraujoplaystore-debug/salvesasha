@@ -747,8 +747,9 @@ async function criarPedidoDoacao(
   data: z.infer<typeof doacaoInput>,
   metodo: "stripe" | "mercadopago",
   moeda: MoedaCampanha,
+  etapas: string[],
 ) {
-  const supabaseAdmin = await carregarSupabaseAdmin();
+  const [supabaseAdmin, { agendarPedidoCriado }] = await Promise.all([carregarSupabaseAdmin(), import("./tracking.server")]);
   const chave = data.chaveIdempotencia ?? null;
 
   async function buscarExistente() {
@@ -804,8 +805,10 @@ async function criarPedidoDoacao(
     if (repetido) return repetido;
   }
   if (error || !pedido) throw new Error(`Erro ao registrar a doação: ${error?.message ?? "desconhecido"}`);
-  const { agendarPedidoCriado } = await import("./tracking.server");
-  await agendarPedidoCriado(pedido.id, pedido);
+  const inicioAviso = Date.now();
+  await agendarPedidoCriado(pedido.id, pedido, () => {
+    etapas.push("telegram_ack;dur=" + (Date.now() - inicioAviso));
+  });
   return pedido.id;
 }
 
@@ -856,7 +859,7 @@ export const doarCartao = createServerFn({ method: "POST" })
       (existe) => ({ existe }),
       (erro: unknown) => ({ erro }),
     ) : null;
-    const pedidoId = await medir("db_order", () => criarPedidoDoacao(data, "stripe", moeda));
+    const pedidoId = await medir("db_order", () => criarPedidoDoacao(data, "stripe", moeda, etapas));
     const chaveOperacao = data.chaveIdempotencia ?? pedidoId;
 
     if (consulta) {

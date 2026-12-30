@@ -1,4 +1,4 @@
-import type { PedidoAviso } from "./notificacoes.server";
+import { notificarTransacao, type PedidoAviso } from "./notificacoes.server";
 /**
  * Envio server-side de conversões: Meta Conversions API (CAPI) e Utmify.
  * O mesmo `event_id` do pedido é usado no Pixel (browser) e na CAPI (servidor),
@@ -209,8 +209,8 @@ async function enviarUtmify(pedidoOriginal: PedidoTracking, status: "waiting_pay
 }
 
 /** Mantém o aviso pendente ativo após a resposta, sem bloquear o Stripe. */
-export async function agendarPedidoCriado(pedidoId: string, criado?: PedidoAviso) {
-  const tarefa = rastrearPedidoCriado(pedidoId, criado).catch(() => {
+export async function agendarPedidoCriado(pedidoId: string, criado?: PedidoAviso, aceito?: () => void) {
+  const tarefa = rastrearPedidoCriado(pedidoId, criado, aceito).catch(() => {
     console.error("Falha ao notificar pedido pendente", pedidoId);
   });
   try {
@@ -222,8 +222,8 @@ export async function agendarPedidoCriado(pedidoId: string, criado?: PedidoAviso
   }
 }
 
-export async function rastrearPedidoCriado(pedidoId: string, criado?: PedidoAviso) {
-  await (await import("./notificacoes.server")).notificarTransacao(pedidoId, "pendente", criado);
+export async function rastrearPedidoCriado(pedidoId: string, criado?: PedidoAviso, aceito?: () => void) {
+  await notificarTransacao(pedidoId, "pendente", criado, aceito);
   if (!process.env["UTMIFY_API_TOKEN"]) return;
   try {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -237,7 +237,7 @@ export async function rastrearPedidoCriado(pedidoId: string, criado?: PedidoAvis
 
 /** Envia a venda confirmada para Meta CAPI e Utmify (idempotente). */
 export async function rastrearVendaAprovada(pedidoId: string, pedidoAtual?: PedidoAviso) {
-  await (await import("./notificacoes.server")).notificarTransacao(pedidoId, "aprovada", pedidoAtual);
+  await notificarTransacao(pedidoId, "aprovada", pedidoAtual);
   try {
     await (await import("./envio-ebook.server")).registarEnvioEbook(pedidoId);
   } catch (e) {

@@ -131,7 +131,7 @@ async function criarPedidoInicial(data: z.infer<typeof checkoutInput>, metodo: "
       client_ip: navegador.ip,
       client_user_agent: navegador.ua,
     })
-    .select("id")
+    .select("id, email, nome, produto, upsell, metodo, total, itens, raw_payload, utm_campaign, gateway_session_id")
     .single();
   if (error?.code === "23505") {
     const repetido = await buscarExistente();
@@ -139,7 +139,7 @@ async function criarPedidoInicial(data: z.infer<typeof checkoutInput>, metodo: "
   }
   if (error || !pedido) throw new Error(`Erro ao criar pedido: ${error?.message ?? "desconhecido"}`);
   const { agendarPedidoCriado } = await import("./tracking.server");
-  await agendarPedidoCriado(pedido.id);
+  await agendarPedidoCriado(pedido.id, pedido);
   return pedido.id;
 }
 
@@ -515,13 +515,13 @@ async function iniciarComplemento(
         client_ip: origemPedido.client_ip,
         client_user_agent: origemPedido.client_user_agent,
       })
-      .select("id, status, total, provider_payment_id, gateway_session_id")
+      .select("id, email, nome, produto, upsell, metodo, total, itens, raw_payload, utm_campaign, gateway_session_id, status, provider_payment_id")
       .single();
     if (erroPedido?.code === "23505") pedido = await buscarExistente();
     else if (!erroPedido && criado) {
       pedido = criado;
       const { agendarPedidoCriado } = await import("./tracking.server");
-      await agendarPedidoCriado(criado.id);
+      await agendarPedidoCriado(criado.id, criado);
     }
     if (!pedido) throw new Error("Não foi possível iniciar a compra do complemento.");
     if (pedido.status === "paid") return { status: "pago" as const, pedidoId: pedido.id, totalCentavos: pedido.total };
@@ -796,7 +796,7 @@ async function criarPedidoDoacao(
       client_ip: navegador.ip,
       client_user_agent: navegador.ua,
     })
-    .select("id")
+    .select("id, email, nome, produto, upsell, metodo, total, itens, raw_payload, utm_campaign, gateway_session_id")
     .single();
   if (error?.code === "23505") {
     const repetido = await buscarExistente();
@@ -804,7 +804,7 @@ async function criarPedidoDoacao(
   }
   if (error || !pedido) throw new Error(`Erro ao registrar a doação: ${error?.message ?? "desconhecido"}`);
   const { agendarPedidoCriado } = await import("./tracking.server");
-  await agendarPedidoCriado(pedido.id);
+  await agendarPedidoCriado(pedido.id, pedido);
   return pedido.id;
 }
 

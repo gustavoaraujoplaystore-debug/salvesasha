@@ -1,3 +1,4 @@
+import type { PedidoAviso } from "./notificacoes.server";
 /**
  * Envio server-side de conversões: Meta Conversions API (CAPI) e Utmify.
  * O mesmo `event_id` do pedido é usado no Pixel (browser) e na CAPI (servidor),
@@ -208,8 +209,8 @@ async function enviarUtmify(pedidoOriginal: PedidoTracking, status: "waiting_pay
 }
 
 /** Mantém o aviso pendente ativo após a resposta, sem bloquear o Stripe. */
-export async function agendarPedidoCriado(pedidoId: string) {
-  const tarefa = rastrearPedidoCriado(pedidoId).catch(() => {
+export async function agendarPedidoCriado(pedidoId: string, criado?: PedidoAviso) {
+  const tarefa = rastrearPedidoCriado(pedidoId, criado).catch(() => {
     console.error("Falha ao notificar pedido pendente", pedidoId);
   });
   try {
@@ -221,8 +222,8 @@ export async function agendarPedidoCriado(pedidoId: string) {
   }
 }
 
-export async function rastrearPedidoCriado(pedidoId: string) {
-  await (await import("./notificacoes.server")).notificarTransacao(pedidoId, "pendente");
+export async function rastrearPedidoCriado(pedidoId: string, criado?: PedidoAviso) {
+  await (await import("./notificacoes.server")).notificarTransacao(pedidoId, "pendente", criado);
   if (!process.env["UTMIFY_API_TOKEN"]) return;
   try {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");

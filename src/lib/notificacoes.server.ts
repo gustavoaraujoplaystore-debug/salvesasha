@@ -1,3 +1,5 @@
+import type { Tables } from "@/integrations/supabase/types";
+export type PedidoAviso = Pick<Tables<"pedidos">, "id" | "email" | "nome" | "produto" | "upsell" | "metodo" | "total" | "itens" | "raw_payload" | "utm_campaign" | "gateway_session_id">;
 // Avisos no Telegram do administrador para cada mudança de transação.
 import { dadosNotificacao, nomePaisNotificacao, ofertaNotificacao, recusaNotificacao, assinaturaNotificacao } from './dados-notificacao';
 import { ehEmailDeReserva, nomeProduto } from "./produto-gorjeta";
@@ -29,7 +31,7 @@ function escapar(texto: string) {
   return texto.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 }
 
-export async function notificarTransacao(pedidoId: string, tipo: Tipo) {
+export async function notificarTransacao(pedidoId: string, tipo: Tipo, criado?: PedidoAviso) {
   try {
     const lovableKey = process.env["LOVABLE_API_KEY"];
     const telegramKey = process.env["TELEGRAM_API_KEY"];
@@ -37,12 +39,16 @@ export async function notificarTransacao(pedidoId: string, tipo: Tipo) {
     const destino = process.env["TELEGRAM_CHAT_ID"]?.trim();
     if (botToken && (!/^\d+:[A-Za-z0-9_-]+$/.test(botToken) || !destino || !/^[1-9]\d*$/.test(destino))) return;
     if (!botToken && (!lovableKey || !telegramKey)) return;
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: p } = await supabaseAdmin
-      .from("pedidos")
-      .select("id, email, nome, produto, upsell, metodo, total, itens, raw_payload, utm_campaign, gateway_session_id")
-      .eq("id", pedidoId)
-      .maybeSingle();
+    let p = tipo === "pendente" && criado?.id === pedidoId ? criado : null;
+    if (!p) {
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      const { data: registro } = await supabaseAdmin
+        .from("pedidos")
+        .select("id, email, nome, produto, upsell, metodo, total, itens, raw_payload, utm_campaign, gateway_session_id")
+        .eq("id", pedidoId)
+        .maybeSingle();
+      p = registro;
+    }
     if (!p) return;
     const atribuicao = dadosNotificacao(p.raw_payload, p.utm_campaign);
     const oferta = ofertaNotificacao(p.raw_payload);
@@ -80,7 +86,7 @@ export async function notificarTransacao(pedidoId: string, tipo: Tipo) {
     const chatId = botToken ? destino : await descobrirChatId(headers);
     if (!chatId) return;
     async function enviarAviso() {
-      if (assinatura && p?.metodo === "stripe" && destino && chatId === destino) {
+      if (tipo !== "pendente" && assinatura && p?.metodo === "stripe" && destino && chatId === destino) {
         const { resumoAssinaturas } = await import("./resumo-assinaturas.server");
         const resumo = await resumoAssinaturas(process.env["STRIPE_SECRET_KEY"] ?? "");
         linhas.push("", ...resumo.map(escapar));
@@ -92,7 +98,7 @@ export async function notificarTransacao(pedidoId: string, tipo: Tipo) {
       });
       if (!res.ok) console.error(`Telegram [${res.status}]`);
     }
-    if (!assinatura) return await enviarAviso();
+    if (!assinatura || tipo === "pendente") return await enviarAviso();
     const tarefa = enviarAviso().catch(() => console.error("Falha ao enviar aviso de assinatura"));
     try {
       const { waitUntil } = await import("cloudflare:workers");

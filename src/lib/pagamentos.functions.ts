@@ -739,7 +739,7 @@ export const detectarLocalDoPedido = createServerFn({ method: "GET" }).handler(a
   const codigoPais = getRequestHeader("cf-ipcountry");
   const idiomaNavegador = getRequestHeader("accept-language");
   const pais = paisDoPedido(codigoPais, idiomaNavegador);
-  return { moeda: moedaDoPais(pais), pais, idioma: idiomaDoAcesso(codigoPais, idiomaNavegador) };
+  return { chavePublica: process.env["STRIPE_PUBLISHABLE_KEY"]?.match(/^pk_(?:live|test)_[a-zA-Z0-9]+$/)?.[0], moeda: moedaDoPais(pais), pais, idioma: idiomaDoAcesso(codigoPais, idiomaNavegador) };
 });
 
 async function criarPedidoDoacao(

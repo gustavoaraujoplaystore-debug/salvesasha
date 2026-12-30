@@ -5,7 +5,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { PRECO_UPSELL_1, PRECO_UPSELL_2, brl, SiteFooter, SiteHeader } from "@/components/site-chrome";
 import { criarPagamentoCartao } from "@/lib/pagamentos.functions";
-import { CartaoForm, PreparandoPagamento, aquecerPagamento } from "@/components/cartao-form-lazy";
+import { CartaoForm, usePreviaPagamento, PreparandoPagamento, aquecerPagamento } from "@/components/cartao-form-lazy";
 import { getFbCookies, trackPixelUnico } from "@/components/meta-pixel";
 import { lerUtms } from "@/lib/utm";
 import { interpretarValorMonetario } from "@/lib/moedas";
@@ -174,6 +174,9 @@ function Checkout() {
     ? t("Processando...")
     : `${t("Finalizar compra")} · ${brl(total)}`;
 
+  const previa = usePreviaPagamento(carregando ? Math.round(total * 100) : null, "BRL", false);
+  const exibido = cartao ?? previa;
+
   return (
     <div className="min-h-screen">
       <SiteHeader />
@@ -266,18 +269,18 @@ function Checkout() {
               <span className="block text-xs text-muted-foreground">{t("Pagamento rápido e seguro")}</span>
             </div>
 
-            {carregando ? (
+            {carregando && !exibido ? (
               <PreparandoPagamento titulo={t("Pagamento rápido e seguro")} valor={brl(total)} />
-            ) : cartao ? (
+            ) : exibido ? (
               <div data-etapa className="mt-6 border-t border-border pt-6">
                 <h3 className="mb-4 text-lg">{t("Cartão ou Stripe Link")}</h3>
-                <CartaoForm
+                <CartaoForm moedaAntecipada={"BRL"} mensalAntecipado={false}
             lang={lang}
             pais={pais}
-                  clientSecret={cartao.clientSecret}
-                  publishableKey={cartao.publishableKey}
-                  pedidoId={cartao.pedidoId}
-                  totalCentavos={cartao.totalCentavos}
+                  clientSecret={exibido.clientSecret}
+                  publishableKey={exibido.publishableKey}
+                  pedidoId={exibido.pedidoId}
+                  totalCentavos={exibido.totalCentavos}
                   email={email}
                   onPago={(pedidoId) => {
                     void navigate({ to: "/obrigado", search: { pedido: pedidoId } });

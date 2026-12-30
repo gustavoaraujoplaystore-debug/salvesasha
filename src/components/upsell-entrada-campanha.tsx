@@ -1,6 +1,6 @@
 import { useTraducaoCampanha } from "@/hooks/use-idioma-checkout";
 import { useRef, useState } from "react";
-import { CartaoForm, PreparandoPagamento, aquecerPagamento } from "@/components/cartao-form-lazy";
+import { CartaoForm, usePreviaPagamento, PreparandoPagamento, aquecerPagamento } from "@/components/cartao-form-lazy";
 import { UpsellOutraCrianca } from "@/components/upsell-outra-crianca";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -46,20 +46,23 @@ export function UpsellEntradaCampanha({ open, onOpenChange, campanhaAtual, moeda
     }
   }
 
+  const previa = usePreviaPagamento(preparando, moeda, true);
+  const exibido = pagamento ?? previa;
+
   return (
     <Dialog open={open} onOpenChange={(novo) => { if (!ocupadoRef.current) onOpenChange(novo); }}>
       <DialogContent data-checkout closeLabel={t("Fechar", "Close")} className="max-h-[90dvh] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-lg bg-card p-4">
         <DialogTitle className="pr-8">{t("Ajudar outra criança", "Help another child")}</DialogTitle>
         <DialogDescription>{t("Se quiseres, podes apoiar esta história também.", "If you wish, you can support this story too.")}</DialogDescription>
-        {preparando !== null ? (
+        {preparando !== null && !exibido ? (
           <PreparandoPagamento titulo={t("Pagamento seguro", "Secure payment")} valor={formatarCentavosCampanha(preparando, moeda)} />
-        ) : pagamento ? pago ? (
-          <DoacaoAgradecimento lang={lang} campanha={alvo.nome} valorFormatado={formatarCentavosCampanha(pagamento.totalCentavos, pagamento.moeda)} linkWhatsApp={`https://wa.me/?text=${encodeURIComponent(alvo.url)}`} onVoltar={() => onOpenChange(false)} />
+        ) : exibido ? pago ? (
+          <DoacaoAgradecimento lang={lang} campanha={alvo.nome} valorFormatado={formatarCentavosCampanha(exibido.totalCentavos, exibido.moeda)} linkWhatsApp={`https://wa.me/?text=${encodeURIComponent(alvo.url)}`} onVoltar={() => onOpenChange(false)} />
         ) : (
           <div>
-            <p className="font-semibold">{alvo.nome} · {t("Doação mensal", "Monthly donation")} · {formatarCentavosCampanha(pagamento.totalCentavos, pagamento.moeda)}</p>
+            <p className="font-semibold">{alvo.nome} · {t("Doação mensal", "Monthly donation")} · {formatarCentavosCampanha(exibido.totalCentavos, exibido.moeda)}</p>
             <p className="mb-4 mt-1 text-sm">{t("O mesmo valor será cobrado automaticamente todos os meses.", "The same amount will be charged automatically every month.")}</p>
-            <CartaoForm confirmarMensal clientSecret={pagamento.clientSecret} publishableKey={pagamento.publishableKey} pedidoId={pagamento.pedidoId} totalCentavos={pagamento.totalCentavos} valorFormatado={formatarCentavosCampanha(pagamento.totalCentavos, pagamento.moeda)} lang={lang} pais={pais} variant="cause" somenteLink mostrarCarteiras onPago={(pedidoId) => { void dispararPurchase(pedidoId); setPago(true); }} onVoltar={() => setPagamento(null)} />
+            <CartaoForm moedaAntecipada={exibido.moeda} mensalAntecipado={true} confirmarMensal clientSecret={exibido.clientSecret} publishableKey={exibido.publishableKey} pedidoId={exibido.pedidoId} totalCentavos={exibido.totalCentavos} valorFormatado={formatarCentavosCampanha(exibido.totalCentavos, exibido.moeda)} lang={lang} pais={pais} variant="cause" somenteLink mostrarCarteiras onPago={(pedidoId) => { void dispararPurchase(pedidoId); setPago(true); }} onVoltar={() => setPagamento(null)} />
           </div>
         ) : (
           <UpsellOutraCrianca crianca={alvo} alternativa={alternativa} moeda={moeda} onEscolher={(valor) => void escolher(valor)} onRecusar={() => onOpenChange(false)} ocupado={ocupado} jaAjudou={false} />

@@ -1,4 +1,12 @@
-import { lazy, Suspense, useEffect, useLayoutEffect, useRef, type ComponentProps } from "react";
+import { createContext, useContext, lazy, Suspense, useEffect, useLayoutEffect, useRef, type ComponentProps } from "react";
+
+export const ChaveStripe = createContext<string | undefined>(undefined);
+
+export function usePreviaPagamento(total: number | null, moeda: import("@/lib/moedas").MoedaCampanha, mensal: boolean) {
+  const publishableKey = useContext(ChaveStripe);
+  if (!publishableKey || !total || !Number.isSafeInteger(total) || total < 100) return null;
+  return { publishableKey, totalCentavos: total, moeda, mensal, clientSecret: "", pedidoId: "" };
+}
 
 const carregar = () => import("./cartao-form");
 const Formulario = lazy(() => carregar().then((m) => ({ default: m.CartaoForm })));

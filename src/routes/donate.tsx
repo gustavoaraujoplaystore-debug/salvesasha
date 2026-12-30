@@ -23,7 +23,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { detectarMoedaCampanha, doarCartao } from "@/lib/pagamentos.functions";
-import { CartaoForm, PreparandoPagamento, aquecerPagamento } from "@/components/cartao-form-lazy";
+import { CartaoForm, usePreviaPagamento, PreparandoPagamento, aquecerPagamento } from "@/components/cartao-form-lazy";
 import { DoacaoAgradecimento } from "@/components/doacao-agradecimento";
 import { PosPagamentoCampanha } from "@/components/pos-pagamento-campanha";
 import { idiomaDaMoeda, eurosNaMoedaCampanha, formatarCentavosCampanha, formatarMoedaCampanha, interpretarValorMonetario, valorSugeridoNaMoedaCampanha, type MoedaCampanha } from "@/lib/moedas";
@@ -410,6 +410,9 @@ function Doacao() {
     }
   }
 
+  const previa = usePreviaPagamento(preparando, moeda, mensal);
+  const exibido = cartao ?? previa;
+
   return (
     <div hidden={!moedaPronta} onClickCapture={(evento) => {
       const alvo = evento.target;
@@ -586,7 +589,7 @@ function Doacao() {
               </p>
             </div>
 
-            {preparando !== null ? (
+            {preparando !== null && !exibido ? (
               <PreparandoPagamento titulo={t("Pagamento seguro", "Secure payment")} valor={formatarCentavosCampanha(preparando, moeda)} />
             ) : doacaoConcluida && cartao ? (
               <PosPagamentoCampanha
@@ -604,36 +607,36 @@ function Doacao() {
                 }}
                 criarPagamento={pagarOferta}
               />
-            ) : cartao ? (
+            ) : exibido ? (
               <div data-etapa className="mt-6 border-t border-border pt-5">
                 <div className="mb-5 rounded-xl bg-cause-soft px-4 py-3 text-sm">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span
                       className="inline-flex items-center gap-1 rounded px-3 py-2 text-sm font-bold bg-cause text-cause-foreground"
-                      title={cartao.mensal ? t("O mesmo valor será cobrado automaticamente todos os meses.", "The same amount will be charged automatically every month.") : undefined}
+                      title={exibido.mensal ? t("O mesmo valor será cobrado automaticamente todos os meses.", "The same amount will be charged automatically every month.") : undefined}
                     >
-                      {cartao.mensal && <span aria-hidden="true">↻</span>}
-                      {cartao.mensal ? t("Mensal", "Monthly") : t("Uma vez", "One time")}
+                      {exibido.mensal && <span aria-hidden="true">↻</span>}
+                      {exibido.mensal ? t("Mensal", "Monthly") : t("Uma vez", "One time")}
                     </span>
-                    <strong>{formatarCentavosCampanha(cartao.totalCentavos, cartao.moeda)}</strong>
+                    <strong>{formatarCentavosCampanha(exibido.totalCentavos, exibido.moeda)}</strong>
                   </div>
                   <p className="mt-1 text-right text-xs text-muted-foreground">
-                    {t("Pagamento processado em", "Payment processed in")} {nomeMoeda[cartao.moeda]}.
+                    {t("Pagamento processado em", "Payment processed in")} {nomeMoeda[exibido.moeda]}.
                   </p>
                 </div>
                 <h3 className="mb-4 text-lg font-extrabold">{t("Pagamento seguro", "Secure payment")}</h3>
-                <CartaoForm
-                  clientSecret={cartao.clientSecret}
-                  publishableKey={cartao.publishableKey}
-                  pedidoId={cartao.pedidoId}
-                  totalCentavos={cartao.totalCentavos}
+                <CartaoForm moedaAntecipada={exibido.moeda} mensalAntecipado={exibido.mensal}
+                  clientSecret={exibido.clientSecret}
+                  publishableKey={exibido.publishableKey}
+                  pedidoId={exibido.pedidoId}
+                  totalCentavos={exibido.totalCentavos}
                   lang={lang}
                   pais={pais}
                   variant="cause"
                   somenteLink
                   mostrarCarteiras
-                  permitirPix={cartao.moeda === "BRL" && !cartao.mensal}
-                  valorFormatado={formatarCentavosCampanha(cartao.totalCentavos, cartao.moeda)}
+                  permitirPix={exibido.moeda === "BRL" && !exibido.mensal}
+                  valorFormatado={formatarCentavosCampanha(exibido.totalCentavos, exibido.moeda)}
                   onPago={(pedidoId) => {
                     pagamentoConcluidoRef.current = true;
                     void dispararPurchase(pedidoId);

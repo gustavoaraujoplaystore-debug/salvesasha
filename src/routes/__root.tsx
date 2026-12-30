@@ -1,4 +1,4 @@
-import { PrecarregarPagamento } from "@/components/cartao-form-lazy";
+import { PrecarregarPagamento, ChaveStripe } from "@/components/cartao-form-lazy";
 import { EntradaDiscreta } from "@/components/entrada-discreta";
 import { IdiomaCheckoutProvider } from "@/hooks/use-idioma-checkout";
 import { usaEntradaDiscreta } from "@/lib/idioma-checkout";
@@ -143,7 +143,7 @@ function RootComponent() {
   const pagina = <Outlet />;
   const { pixelId, local } = Route.useLoaderData() ?? { pixelId: null, local: null };
   const experiencia = ["/checkout", "/upsell-1", "/upsell-2", "/donate", "/donate2", "/betty", "/ayla", "/donate3", "/retentar", "/obrigado"].includes(pathname)
-    ? <IdiomaCheckoutProvider inicial={local}><PrecarregarPagamento />{pagina}</IdiomaCheckoutProvider> : pagina;
+    ? <IdiomaCheckoutProvider inicial={local}><ChaveStripe.Provider value={local?.chavePublica}><PrecarregarPagamento />{pagina}</ChaveStripe.Provider></IdiomaCheckoutProvider> : pagina;
   const { queryClient, supabase } = Route.useRouteContext();
   const garantir = useServerFn(garantirAcessosAposCadastro);
 

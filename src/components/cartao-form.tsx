@@ -19,6 +19,8 @@ import { emailParaRecibo, estadoEmailPagamento } from "@/lib/email-pagamento";
 
 type Props = {
   clientSecret: string;
+  moedaAntecipada?: string;
+  mensalAntecipado?: boolean;
   publishableKey: string;
   pedidoId: string;
   totalCentavos: number;
@@ -37,6 +39,24 @@ type Props = {
 };
 
 export function CartaoForm(props: Props) {
+  // Mudanças de moeda, valor, conta ou modalidade invalidam os campos provisórios.
+  const [fallback, setFallback] = useState(false);
+  const key = [props.publishableKey, props.moedaAntecipada, props.totalCentavos, props.mensalAntecipado, fallback].join(":");
+  if (fallback && !props.clientSecret) return <div role="status" aria-busy="true" className="h-64 animate-pulse rounded-xl bg-muted" />;
+  return <SessaoStripe key={key} {...props} aoFalhar={() => setFallback(true)} />;
+}
+
+function SessaoStripe(props: Props & { aoFalhar: () => void }) {
+  const [antecipado] = useState(() => !props.clientSecret && !!props.moedaAntecipada);
+  const parametros = antecipado
+    ? {
+        mode: props.mensalAntecipado ? ("subscription" as const) : ("payment" as const),
+        currency: props.moedaAntecipada!.toLowerCase(),
+        amount: props.totalCentavos,
+        paymentMethodTypes: props.permitirPix ? ["card", "pix"] : ["card"],
+        ...(!props.variant && !props.mensalAntecipado ? { setupFutureUsage: "off_session" as const } : {}),
+      }
+    : { clientSecret: props.clientSecret };
   const stripePromise = useMemo(
     () =>
       loadStripe(props.publishableKey, {
@@ -56,7 +76,7 @@ export function CartaoForm(props: Props) {
     <Elements
       stripe={stripePromise}
       options={{
-        clientSecret: props.clientSecret,
+        ...parametros,
         appearance: {
           theme: "flat",
           variables: {
@@ -80,12 +100,13 @@ export function CartaoForm(props: Props) {
         },
       }}
     >
-      <FormularioInterno {...props} />
+      <FormularioInterno {...props} antecipado={antecipado} />
     </Elements>
   );
 }
 
 function FormularioInterno({
+  clientSecret, antecipado, aoFalhar,
   totalCentavos,
   email,
   pedidoId,
@@ -100,7 +121,8 @@ function FormularioInterno({
   somenteLink = false,
   mostrarCarteiras = false,
   permitirPix = false,
-}: Props) {
+}: Props & { antecipado: boolean; aoFalhar: () => void }) {
+  const pendente = !clientSecret || !pedidoId;
   const en = usaTextoIngles(lang);
   const traduzir = (texto: string) => traduzirCampanha(lang, texto);
   const ptPT = lang === "pt-PT";
@@ -111,6 +133,20 @@ function FormularioInterno({
   const [erro, setErro] = useState<string | null>(null);
   const [pronto, setPronto] = useState(false);
   const [montagem] = useState(() => performance.now());
+  useEffect(() => {
+    if (pendente) return;
+    try {
+      const inicio = performance.getEntriesByName("checkout:inicio", "mark").at(-1);
+      if (!inicio || inicio.startTime > montagem) return;
+      if (!performance.getEntriesByName("checkout:preparacao").some(m => m.startTime === inicio.startTime)) {
+        performance.measure("checkout:preparacao", { start: inicio.startTime });
+      }
+      if (pronto) {
+        performance.measure("checkout:total", { start: inicio.startTime });
+        performance.clearMarks("checkout:inicio");
+      }
+    } catch { /* Medição opcional. */ }
+  }, [pendente, pronto, montagem]);
   const [temCarteira, setTemCarteira] = useState(false);
   const [temApplePay, setTemApplePay] = useState(false);
   const areaCarteiras = useRef<HTMLDivElement>(null);
@@ -147,7 +183,7 @@ function FormularioInterno({
   }, [processando, pedidoId, onPago]);
 
   useEffect(() => {
-    if (!confirmarMensal || !pronto || !temApplePay || pedidoRolado.current === pedidoId) return;
+    if (!pedidoId || !confirmarMensal || !pronto || !temApplePay || pedidoRolado.current === pedidoId) return;
     const quadro = requestAnimationFrame(() => {
       const area = areaCarteiras.current;
       if (!area || !area.offsetHeight) return;
@@ -164,7 +200,7 @@ function FormularioInterno({
   }
 
   async function finalizar() {
-    if (!stripe || !elements) return;
+    if (!stripe || !elements || pendente || carregando || processando) return;
     setErro(null);
     setCarregando(true);
     const pagina = window.location.pathname.replace(/^\//, "") || "home";
@@ -190,7 +226,17 @@ function FormularioInterno({
     }
     let resultado: PaymentIntentResult;
     try {
+      if (antecipado) {
+        const validacao = await elements.submit();
+        if (validacao.error) {
+          setErro(validacao.error.message || traduzir(en ? "Check your details." : "Verifique os dados."));
+          setSemEmail(false);
+          setCarregando(false);
+          return;
+        }
+      }
       resultado = await stripe.confirmPayment({
+        clientSecret,
         elements,
         redirect: "if_required",
         confirmParams: {
@@ -269,7 +315,7 @@ function FormularioInterno({
 
   const carteiras =
     !somenteLink || mostrarCarteiras ? (
-      <div ref={areaCarteiras} className={temCarteira ? "space-y-3" : "hidden"}>
+      <div ref={areaCarteiras} inert={pendente} className={temCarteira ? "space-y-3" : "hidden"}>
         <ExpressCheckoutElement
           options={{
             buttonTheme: { applePay: "black", googlePay: "black" },
@@ -427,7 +473,7 @@ function FormularioInterno({
         </div>
       ) : null}
 
-      {!pronto && !erro && (
+      {(!pronto || pendente) && !erro && (
         <div role="status" className="flex items-center gap-2 py-3 text-sm text-muted-foreground">
           <span
             aria-hidden="true"
@@ -438,7 +484,7 @@ function FormularioInterno({
       )}
       <PaymentElement
         onLoadError={({ error }) =>
-          setErro(
+          antecipado ? aoFalhar() : setErro(
             error.message ||
               traduzir(
                 en ? "We couldn't complete the payment." : "Não foi possível concluir o pagamento.",
@@ -449,12 +495,6 @@ function FormularioInterno({
           setPronto(true);
           if (pronto) return;
           try {
-            const inicio = performance.getEntriesByName("checkout:inicio", "mark").at(-1);
-            if (inicio && inicio.startTime <= montagem) {
-              performance.measure("checkout:preparacao", { start: inicio.startTime, end: montagem });
-              performance.measure("checkout:total", { start: inicio.startTime });
-              performance.clearMarks("checkout:inicio");
-            }
             performance.measure("checkout:stripe-elements", { start: montagem });
           } catch {
             // A medição é opcional nos navegadores sem User Timing Level 3.
@@ -510,7 +550,7 @@ function FormularioInterno({
       ) : null}
       <button
         type="submit"
-        disabled={!stripe || !pronto || carregando || processando}
+        disabled={pendente || !stripe || !pronto || carregando || processando}
         className={`w-full rounded-full py-3.5 font-semibold transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60 ${
           somenteLink
             ? "bg-link-payment text-link-payment-foreground"
@@ -539,7 +579,7 @@ function FormularioInterno({
         type="button"
         variant="outline"
         onClick={onVoltar}
-        disabled={processando || carregando}
+        disabled={pendente || processando || carregando}
         className="h-auto min-h-12 w-full whitespace-normal rounded-md px-4 py-3 text-center text-sm"
       >
         <ArrowLeft aria-hidden="true" />

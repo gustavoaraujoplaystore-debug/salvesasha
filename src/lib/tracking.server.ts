@@ -236,8 +236,8 @@ export async function rastrearPedidoCriado(pedidoId: string, criado?: PedidoAvis
 }
 
 /** Envia a venda confirmada para Meta CAPI e Utmify (idempotente). */
-export async function rastrearVendaAprovada(pedidoId: string) {
-  await (await import("./notificacoes.server")).notificarTransacao(pedidoId, "aprovada");
+export async function rastrearVendaAprovada(pedidoId: string, pedidoAtual?: PedidoAviso) {
+  await (await import("./notificacoes.server")).notificarTransacao(pedidoId, "aprovada", pedidoAtual);
   try {
     await (await import("./envio-ebook.server")).registarEnvioEbook(pedidoId);
   } catch (e) {

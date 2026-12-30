@@ -1,3 +1,4 @@
+import { enviarTelegram, completarResumo } from "./telegram-aviso.server";
 import type { Tables } from "@/integrations/supabase/types";
 export type PedidoAviso = Pick<Tables<"pedidos">, "id" | "email" | "nome" | "produto" | "upsell" | "metodo" | "total" | "itens" | "raw_payload" | "utm_campaign" | "gateway_session_id">;
 // Avisos no Telegram do administrador para cada mudança de transação.
@@ -39,7 +40,7 @@ export async function notificarTransacao(pedidoId: string, tipo: Tipo, criado?: 
     const destino = process.env["TELEGRAM_CHAT_ID"]?.trim();
     if (botToken && (!/^\d+:[A-Za-z0-9_-]+$/.test(botToken) || !destino || !/^[1-9]\d*$/.test(destino))) return;
     if (!botToken && (!lovableKey || !telegramKey)) return;
-    let p = tipo === "pendente" && criado?.id === pedidoId ? criado : null;
+    let p = criado?.id === pedidoId ? criado : null;
     if (!p) {
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
       const { data: registro } = await supabaseAdmin
@@ -86,12 +87,20 @@ export async function notificarTransacao(pedidoId: string, tipo: Tipo, criado?: 
     const chatId = botToken ? destino : await descobrirChatId(headers);
     if (!chatId) return;
     async function enviarAviso() {
+      if (botToken && destino) {
+        const aviso = { tipo, token: botToken, chat: destino, texto: linhas.join("\n"), html: true };
+        const id = await enviarTelegram(aviso);
+        if (id && tipo !== "pendente" && assinatura && p?.metodo === "stripe") {
+          await completarResumo(aviso, id, process.env["STRIPE_SECRET_KEY"] ?? "");
+        }
+        return;
+      }
       if (tipo !== "pendente" && assinatura && p?.metodo === "stripe" && destino && chatId === destino) {
         const { resumoAssinaturas } = await import("./resumo-assinaturas.server");
         const resumo = await resumoAssinaturas(process.env["STRIPE_SECRET_KEY"] ?? "");
         linhas.push("", ...resumo.map(escapar));
       }
-      const res = await fetch(botToken ? `https://api.telegram.org/bot${botToken}/sendMessage` : `${GATEWAY_URL}/sendMessage`, {
+      const res = await fetch(`${GATEWAY_URL}/sendMessage`, {
         method: "POST",
         headers,
         body: JSON.stringify({ chat_id: chatId, text: linhas.join("\n"), parse_mode: "HTML" }),

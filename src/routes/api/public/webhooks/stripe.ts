@@ -47,7 +47,7 @@ export const Route = createFileRoute("/api/public/webhooks/stripe")({
             })
             .eq("id", pedidoId)
             .eq("status", "pending")
-            .select("id, email, produto, upsell")
+            .select("id, email, nome, produto, upsell, metodo, total, itens, raw_payload, utm_campaign, gateway_session_id")
             .single();
 
           if (error) {
@@ -57,7 +57,7 @@ export const Route = createFileRoute("/api/public/webhooks/stripe")({
           if (pedido) {
             await criarAcessos(supabaseAdmin, pedido);
             const { rastrearVendaAprovada } = await import("@/lib/tracking.server");
-            await rastrearVendaAprovada(pedido.id);
+            await rastrearVendaAprovada(pedido.id, pedido);
           }
         }
 
@@ -214,12 +214,12 @@ async function registarRenovacao(fatura: Stripe.Invoice, subId: string) {
       client_ip: original.client_ip,
       client_user_agent: original.client_user_agent,
     })
-    .select("id")
+    .select("id, email, nome, produto, upsell, metodo, total, itens, raw_payload, utm_campaign, gateway_session_id")
     .single();
   if (error?.code === "23505") return;
   if (error || !renovacao) throw new Error(`Não foi possível registar a renovação: ${error?.message ?? "desconhecido"}`);
   const { rastrearVendaAprovada } = await import("@/lib/tracking.server");
-  await rastrearVendaAprovada(renovacao.id);
+  await rastrearVendaAprovada(renovacao.id, renovacao);
 }
 
 async function criarAcessos(

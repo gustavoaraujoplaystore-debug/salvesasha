@@ -1,5 +1,5 @@
 import type Stripe from "stripe";
-import { resumoAssinaturas } from "./resumo-assinaturas.server";
+import { enviarTelegram, completarResumo } from "./telegram-aviso.server";
 
 export function tituloCancelamento(event: Stripe.Event) {
   if (event.type === "customer.subscription.deleted") return "🔴 Assinatura encerrada";
@@ -39,15 +39,10 @@ export async function avisarCancelamento(event: Stripe.Event, stripeKey: string)
     }
   }
   const registro = () => tabela().delete().eq("evento", evento).eq("reservado_em", reservado_em).is("enviado_em", null);
+  const aviso = { token, chat, texto: titulo, tipo: "cancelamento" };
+  let mensagem: number | undefined;
   try {
-    const resumo = await resumoAssinaturas(stripeKey);
-    if (!resumo[1]?.includes("R$")) throw new Error("Resumo incompleto");
-    const resposta = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
-      method: "POST", redirect: "error", signal: AbortSignal.timeout(6000),
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ chat_id: chat, text: [titulo, "", ...resumo].join("\n") }),
-    });
-    if (!resposta.ok || !(await resposta.json() as {ok:boolean}).ok) throw new Error("Telegram");
+    mensagem = await enviarTelegram(aviso);
   } catch {
     await registro();
     return false;
@@ -55,5 +50,12 @@ export async function avisarCancelamento(event: Stripe.Event, stripeKey: string)
   const salvo = await tabela().update({ enviado_em: new Date().toISOString() })
     .eq("evento", evento).eq("reservado_em", reservado_em);
   if (salvo.error) console.error("Aviso enviado, falha ao registrar confirmação");
+  if (mensagem) {
+    const tarefa = completarResumo(aviso, mensagem, stripeKey);
+    try {
+      const { waitUntil } = await import("cloudflare:workers");
+      waitUntil(tarefa);
+    } catch { await tarefa; }
+  }
   return true;
 }

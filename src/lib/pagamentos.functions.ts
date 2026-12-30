@@ -200,14 +200,15 @@ export async function marcarPedidoPago(
     })
     .eq("id", pedidoId)
     .eq("status", "pending")
-    .select("id, email, produto, upsell, itens")
+    .select("id, email, nome, produto, upsell, metodo, total, itens, raw_payload, utm_campaign, gateway_session_id")
     .single();
   if (error || !pedido) return null;
   await criarAcessosAposPagamento(pedido.email, pedido.produto, pedido.upsell, pedido.id, pedido.itens);
 
   const { rastrearVendaAprovada } = await import("./tracking.server");
-  await rastrearVendaAprovada(pedido.id);
-  return pedido;
+  await rastrearVendaAprovada(pedido.id, pedido);
+  const { id, email, produto, upsell, itens } = pedido;
+  return { id, email, produto, upsell, itens };
 }
 
 /** Cartão dentro do site: cria um PaymentIntent e devolve o client_secret + chave publicável. */

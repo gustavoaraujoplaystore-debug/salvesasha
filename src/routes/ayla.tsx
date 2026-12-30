@@ -283,6 +283,17 @@ function Campanha() {
     setChave({ dados: assinatura, id });
     const totalSolicitado = centavos;
     setPreparando(totalSolicitado);
+    try {
+      trackPixelUnico("InitiateCheckout", `ayla:${id}`, {
+        currency: moeda,
+        value: totalSolicitado / 100,
+        content_type: "product",
+        content_ids: ["ayla"],
+        content_name: "Ayla",
+      });
+    } catch {
+      // Uma falha no Pixel não deve interromper o pagamento.
+    }
     aquecerPagamento();
     try {
       window.__lovableEvents?.track?.("project.checkout_started", { page: "ayla", items: 1 });
@@ -301,13 +312,6 @@ function Campanha() {
         },
       });
       if (intent.clientSecret && intent.moeda === moeda && intent.totalCentavos === centavos) {
-        trackPixelUnico("InitiateCheckout", `21-dias-com-deus:ayla:${intent.pedidoId}`, {
-          currency: intent.moeda,
-          value: Number((intent.totalCentavos / 100).toFixed(2)),
-          content_type: "product",
-          content_ids: ["ayla"],
-          content_name: "Ayla",
-        });
         setCartao({
           clientSecret: intent.clientSecret,
           publishableKey: intent.publishableKey,

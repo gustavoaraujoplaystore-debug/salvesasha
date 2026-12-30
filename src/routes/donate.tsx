@@ -28,7 +28,7 @@ import { DoacaoAgradecimento } from "@/components/doacao-agradecimento";
 import { PosPagamentoCampanha } from "@/components/pos-pagamento-campanha";
 import { idiomaDaMoeda, eurosNaMoedaCampanha, formatarCentavosCampanha, formatarMoedaCampanha, interpretarValorMonetario, valorSugeridoNaMoedaCampanha, type MoedaCampanha } from "@/lib/moedas";
 import { dispararPurchase } from "@/lib/purchase-track";
-import { getFbCookies, trackPixelUnico } from "@/components/meta-pixel";
+import { getFbCookies, iniciarCheckoutCampanha } from "@/components/meta-pixel";
 import { lerUtms } from "@/lib/utm";
 import {
   Accordion,
@@ -136,6 +136,7 @@ function Doacao() {
     mensal: boolean;
   } | null>(null);
 
+  const selecaoRastreada = useRef(false);
   const chaveDoacaoRef = useRef<string | null>(null);
   const chaveExtraRef = useRef<string | null>(null);
   const chaveOfertaRef = useRef<{ dados: string; id: string } | null>(null);
@@ -309,6 +310,7 @@ function Doacao() {
   async function pagarOferta(valorCentavos: number, campanha: string, ofertaPara?: string) {
     const dados = JSON.stringify([campanha, ofertaPara, valorCentavos, moeda]);
     if (chaveOfertaRef.current?.dados !== dados) chaveOfertaRef.current = { dados, id: crypto.randomUUID() };
+    iniciarCheckoutCampanha(chaveOfertaRef.current.id, moeda, valorCentavos);
     const fb = getFbCookies();
     const utms = lerUtms();
     const intent = await fnCartao({
@@ -357,6 +359,7 @@ function Doacao() {
     setLembreteAberto(false);
     const totalSolicitado = extra ? Math.round(valorSugeridoNaMoedaCampanha(VALOR_EXTRA, moeda) * 100) : valorCentavos;
     setPreparando(totalSolicitado);
+    if (extra || !selecaoRastreada.current) iniciarCheckoutCampanha(chaveRef.current, moeda, totalSolicitado);
     aquecerPagamento();
     try {
       window.__lovableEvents?.track?.("project.checkout_started", { page: "donate", items: 1 });
@@ -375,13 +378,6 @@ function Doacao() {
       const intent = await fnCartao({ data: dados });
       if (intent.clientSecret) {
         setMoeda(intent.moeda);
-        trackPixelUnico("InitiateCheckout", `21-dias-com-deus:${intent.pedidoId}`, {
-          currency: intent.moeda,
-          value: Number((intent.totalCentavos / 100).toFixed(2)),
-          content_type: "product",
-          content_ids: ["21-dias-com-deus"],
-          content_name: "21 Dias com Deus",
-        });
         setCartao({
           clientSecret: intent.clientSecret,
           publishableKey: intent.publishableKey,
@@ -391,6 +387,7 @@ function Doacao() {
           mensal: !extra && mensal,
         });
         chaveRef.current = null;
+        if (!extra) selecaoRastreada.current = false;
       } else {
         setErro(t("Não foi possível iniciar o pagamento. Tenta novamente.", "We couldn't start the payment. Please try again."));
       }
@@ -673,6 +670,11 @@ function Doacao() {
                       onClick={() => {
                         setUsarOutro(false);
                         setValor(v);
+                        if (!selecaoRastreada.current) {
+                          const total = valorSugeridoNaMoedaCampanha(v, moeda) + (cobrirTaxas ? eurosNaMoedaCampanha(TAXA_CARTAO, moeda) : 0);
+                          iniciarCheckoutCampanha(crypto.randomUUID(), moeda, Math.round(total * 100));
+                          selecaoRastreada.current = true;
+                        }
                         setErro(null);
                       }}
                       className={`rounded-xl border px-3 py-3.5 text-base font-extrabold transition ${

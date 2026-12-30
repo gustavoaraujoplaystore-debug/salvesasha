@@ -130,6 +130,20 @@ export function trackPixelUnico(
   trackPixel(evento, params);
 }
 
+export function iniciarCheckoutCampanha(id: string, currency: string, centavos: number) {
+  try {
+    trackPixelUnico("InitiateCheckout", "21-dias-com-deus:" + id, {
+      currency,
+      value: centavos / 100,
+      content_type: "product",
+      content_ids: ["21-dias-com-deus"],
+      content_name: "21 Dias com Deus",
+    });
+  } catch {
+    // Uma falha no Pixel não deve interromper o pagamento.
+  }
+}
+
 export function MetaPixel({ pixelId }: { pixelId?: string | null }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   // Nas páginas de donativo, somente o pixel exclusivo dessa campanha dispara.

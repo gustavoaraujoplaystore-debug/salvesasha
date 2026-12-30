@@ -18,7 +18,7 @@ import { DoacaoAgradecimento } from "@/components/doacao-agradecimento";
 import { PosPagamentoCampanha } from "@/components/pos-pagamento-campanha";
 import { VALORES_SUGERIDOS_BETTY, calcularDonativoCampanha, idiomaDaMoeda, formatarCentavosCampanha, formatarMoedaCampanha, interpretarValorMonetario, valorSugeridoNaMoedaCampanha, type MoedaCampanha } from "@/lib/moedas";
 import { dispararPurchase } from "@/lib/purchase-track";
-import { getFbCookies, trackPixelUnico } from "@/components/meta-pixel";
+import { getFbCookies, iniciarCheckoutCampanha } from "@/components/meta-pixel";
 import { lerUtms } from "@/lib/utm";
 import {
   Accordion,
@@ -297,6 +297,7 @@ function Campanha() {
   async function pagarOferta(valorCentavos: number, campanha: string, ofertaPara?: string) {
     const dados = JSON.stringify([campanha, ofertaPara, valorCentavos, moeda]);
     if (chaveOfertaRef.current?.dados !== dados) chaveOfertaRef.current = { dados, id: crypto.randomUUID() };
+    iniciarCheckoutCampanha(chaveOfertaRef.current.id, moeda, valorCentavos);
     const fb = getFbCookies();
     const utms = lerUtms();
     const intent = await fnCartao({
@@ -348,6 +349,7 @@ function Campanha() {
     setLembreteAberto(false);
     const totalSolicitado = extra ? Math.round(valorSugeridoNaMoedaCampanha(VALOR_EXTRA, moeda) * 100) : centavos;
     setPreparando(totalSolicitado);
+    iniciarCheckoutCampanha(chaveRef.current, moeda, totalSolicitado);
     aquecerPagamento();
     try {
       window.__lovableEvents?.track?.("project.checkout_started", { page: "betty", items: 1 });
@@ -367,13 +369,6 @@ function Campanha() {
       });
       if (intent.clientSecret) {
         setMoeda(intent.moeda);
-        trackPixelUnico("InitiateCheckout", `21-dias-com-deus:betty:${intent.pedidoId}`, {
-          currency: intent.moeda,
-          value: Number((intent.totalCentavos / 100).toFixed(2)),
-          content_type: "product",
-          content_ids: ["21-dias-com-deus"],
-          content_name: "21 Dias com Deus",
-        });
         setCartao({
           clientSecret: intent.clientSecret,
           publishableKey: intent.publishableKey,

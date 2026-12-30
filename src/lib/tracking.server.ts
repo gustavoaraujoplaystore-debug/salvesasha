@@ -209,8 +209,8 @@ async function enviarUtmify(pedidoOriginal: PedidoTracking, status: "waiting_pay
 }
 
 /** Mantém o aviso pendente ativo após a resposta, sem bloquear o Stripe. */
-export async function agendarPedidoCriado(pedidoId: string, criado?: PedidoAviso, aviso?: Promise<boolean>) {
-  const tarefa = rastrearPedidoCriado(pedidoId, criado, aviso).catch(() => {
+export async function agendarPedidoCriado(pedidoId: string, criado?: PedidoAviso) {
+  const tarefa = rastrearPedidoCriado(pedidoId, criado).catch(() => {
     console.error("Falha ao notificar pedido pendente", pedidoId);
   });
   try {
@@ -222,14 +222,8 @@ export async function agendarPedidoCriado(pedidoId: string, criado?: PedidoAviso
   }
 }
 
-export async function rastrearPedidoCriado(pedidoId: string, criado?: PedidoAviso, aviso?: Promise<boolean>) {
-  const telegram = async () => {
-    if (!aviso || !(await aviso)) await (await import("./notificacoes.server")).notificarTransacao(pedidoId, "pendente", criado);
-  };
-  await Promise.all([telegram(), rastrearUtmPendente(pedidoId)]);
-}
-
-async function rastrearUtmPendente(pedidoId: string) {
+export async function rastrearPedidoCriado(pedidoId: string, criado?: PedidoAviso) {
+  await (await import("./notificacoes.server")).notificarTransacao(pedidoId, "pendente", criado);
   if (!process.env["UTMIFY_API_TOKEN"]) return;
   try {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");

@@ -692,7 +692,6 @@ export const contextoUpsell = createServerFn({ method: "POST" })
 // ==================== Pagamentos das campanhas ====================
 
 const doacaoInput = z.object({
-  selecaoAvisada: z.boolean().optional(),
   email: z
     .string()
     .transform((v) => v.trim().toLowerCase())
@@ -744,29 +743,10 @@ export const detectarLocalDoPedido = createServerFn({ method: "GET" }).handler(a
   return { chavePublica: process.env["STRIPE_PUBLISHABLE_KEY"]?.match(/^pk_(?:live|test)_[a-zA-Z0-9]+$/)?.[0], moeda: moedaDoPais(pais), pais, idioma: idiomaDoAcesso(codigoPais, idiomaNavegador) };
 });
 
-function iniciarAviso(dados: z.infer<typeof doacaoInput>, moeda: MoedaCampanha) {
-  const pais = codigoPaisNotificacao(getRequestHeader("cf-ipcountry"));
-  const origem = getRequestHeader("cf-connecting-ip");
-  const aviso = import("./clique-telegram.server").then(({ avisarClique }) =>
-    avisarClique({ ...dados, moeda, pais }, origem)
-  ).catch(() => false);
-  void import("cloudflare:workers").then(({ waitUntil }) => waitUntil(aviso)).catch(() => {});
-  return aviso;
-}
-
-// Em Scarlett a seleção acontece antes da requisição de pagamento.
-export const avisarSelecao = createServerFn({ method: "POST" })
-  .inputValidator((input) => doacaoInput.pick({ campanha: true, valorCentavos: true, moedaFallback: true, mensal: true, chaveIdempotencia: true }).parse(input))
-  .handler(async ({ data }) => {
-    if (data.campanha !== "nepal" || !data.chaveIdempotencia) return false;
-    return iniciarAviso(data, resolverMoedaCampanha(data.moedaFallback));
-  });
-
 async function criarPedidoDoacao(
   data: z.infer<typeof doacaoInput>,
   metodo: "stripe" | "mercadopago",
   moeda: MoedaCampanha,
-  aviso: Promise<boolean>,
 ) {
   const supabaseAdmin = await carregarSupabaseAdmin();
   const chave = data.chaveIdempotencia ?? null;
@@ -825,7 +805,7 @@ async function criarPedidoDoacao(
   }
   if (error || !pedido) throw new Error(`Erro ao registrar a doação: ${error?.message ?? "desconhecido"}`);
   const { agendarPedidoCriado } = await import("./tracking.server");
-  await agendarPedidoCriado(pedido.id, pedido, aviso);
+  await agendarPedidoCriado(pedido.id, pedido);
   return pedido.id;
 }
 
@@ -848,7 +828,6 @@ export const doarCartao = createServerFn({ method: "POST" })
       throw new Error("Atualize a página para consultar as condições do apoio mensal.");
     }
     const moeda = data.campanha === "ayla" ? "EUR" : resolverMoedaCampanha(data.moedaFallback);
-    const aviso = data.campanha === "nepal" && data.selecaoAvisada ? Promise.resolve(true) : iniciarAviso(data, moeda);
     const etapas: string[] = [];
     async function medir<T>(nome: string, tarefa: () => PromiseLike<T>): Promise<T> {
       const inicio = Date.now();
@@ -877,7 +856,7 @@ export const doarCartao = createServerFn({ method: "POST" })
       (existe) => ({ existe }),
       (erro: unknown) => ({ erro }),
     ) : null;
-    const pedidoId = await medir("db_order", () => criarPedidoDoacao(data, "stripe", moeda, aviso));
+    const pedidoId = await medir("db_order", () => criarPedidoDoacao(data, "stripe", moeda));
     const chaveOperacao = data.chaveIdempotencia ?? pedidoId;
 
     if (consulta) {

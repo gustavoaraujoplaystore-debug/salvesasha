@@ -22,7 +22,7 @@ import {
   MoveHorizontal,
   ShieldCheck,
 } from "lucide-react";
-import { avisarSelecao, detectarMoedaCampanha, doarCartao } from "@/lib/pagamentos.functions";
+import { detectarMoedaCampanha, doarCartao } from "@/lib/pagamentos.functions";
 import { CartaoForm, usePreviaPagamento, PreparandoPagamento, aquecerPagamento } from "@/components/cartao-form-lazy";
 import { DoacaoAgradecimento } from "@/components/doacao-agradecimento";
 import { PosPagamentoCampanha } from "@/components/pos-pagamento-campanha";
@@ -136,8 +136,6 @@ function Doacao() {
     mensal: boolean;
   } | null>(null);
 
-  const avisarCard = useServerFn(avisarSelecao);
-  const avisoCard = useRef<string | null>(null);
   const selecaoRastreada = useRef(false);
   const chaveDoacaoRef = useRef<string | null>(null);
   const chaveExtraRef = useRef<string | null>(null);
@@ -371,7 +369,6 @@ function Doacao() {
         nome: nome.trim().length >= 2 ? nome.trim() : undefined,
         valorCentavos: totalSolicitado,
         campanha: "nepal",
-        selecaoAvisada: !extra && avisoCard.current !== null,
         mensal: extra ? false : mensal,
         ...(chaveRef.current ? { chaveIdempotencia: chaveRef.current } : {}),
         moedaFallback: moeda,
@@ -390,7 +387,7 @@ function Doacao() {
           mensal: !extra && mensal,
         });
         chaveRef.current = null;
-        if (!extra) { selecaoRastreada.current = false; avisoCard.current = null; }
+        if (!extra) selecaoRastreada.current = false;
       } else {
         setErro(t("Não foi possível iniciar o pagamento. Tenta novamente.", "We couldn't start the payment. Please try again."));
       }
@@ -678,11 +675,7 @@ function Doacao() {
                         setValor(v);
                         if (!selecaoRastreada.current) {
                           const total = valorSugeridoNaMoedaCampanha(v, moeda) + (cobrirTaxas ? eurosNaMoedaCampanha(TAXA_CARTAO, moeda) : 0);
-                          const id = crypto.randomUUID();
-                          avisoCard.current = id;
-                          void avisarCard({ data: { campanha: "nepal", moedaFallback: moeda, mensal, valorCentavos: Math.round(total * 100), chaveIdempotencia: id } })
-                            .catch(() => false).then(ok => { if (!ok && avisoCard.current === id) avisoCard.current = null; });
-                          iniciarCheckoutCampanha(id, moeda, Math.round(total * 100));
+                          iniciarCheckoutCampanha(crypto.randomUUID(), moeda, Math.round(total * 100));
                           selecaoRastreada.current = true;
                         }
                         setErro(null);

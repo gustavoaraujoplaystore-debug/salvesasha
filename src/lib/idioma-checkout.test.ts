@@ -23,12 +23,12 @@ test('inglês automático não muda o país nem a moeda apresentados no checkout
   assert.deepEqual(localizacaoCheckout('EUR', 'PT', 'en'), { pais: 'PT', idioma: 'en' });
 });
 
-test('a prévia aparece apenas nas três campanhas e no checkout', () => {
-  for (const path of ['/donate', '/donate2', '/donate3', '/checkout']) {
+test('a prévia aparece apenas nas campanhas e no fluxo de pagamento', () => {
+  for (const path of ['/donate', '/donate2', '/donate3', '/betty', '/ayla', '/checkout', '/retentar', '/obrigado', '/upsell-1', '/upsell-2']) {
     assert.equal(usaEntradaDiscreta(path), true);
     assert.equal(usaEntradaDiscreta(path + '/'), true);
   }
-  for (const path of ['/', '/retentar', '/obrigado', '/upsell-1', '/upsell-2']) {
+  for (const path of ['/', '/entrar', '/privacidade', '/ayla/outra']) {
     assert.equal(usaEntradaDiscreta(path), false);
   }
 });

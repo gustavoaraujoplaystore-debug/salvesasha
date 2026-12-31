@@ -51,7 +51,7 @@ export function UpsellOutraCrianca({ crianca: inicial, alternativas, moeda, onEs
           </button>
         ))}
       </div>
-      <div className={retratoCompleto ? "bg-slate-900" : "relative h-64"}>
+      <div key={crianca.id} data-etapa className={retratoCompleto ? "bg-slate-900" : "relative h-64"}>
         {retratoCompleto ? (
           <div className="relative isolate h-[clamp(13rem,34dvh,18rem)] overflow-hidden">
             <img src={crianca.hero.url} alt="" aria-hidden="true"

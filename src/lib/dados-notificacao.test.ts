@@ -98,3 +98,18 @@ test("upsell mensal e adicional avulso ficam separados em todas as campanhas com
     assert.equal(tipoOfertaDaCampanha(origem), null);
   }
 });
+
+test('mantém origem e os três destinatários em cada oferta, inclusive Ayla', () => {
+  const nomes = { nepal: "Scarlett", betty: "Betty", shamila: "Shamila", ayla: "Ayla" };
+  for (const [id, nome] of Object.entries(nomes)) {
+    const outras = Object.entries(nomes).filter(([chave]) => chave !== id);
+    const raw = { campanha: id + "-oferta-order-bump", oferta_para: outras.map(([chave]) => chave).join("+") };
+    assert.deepEqual(ofertaNotificacao(raw).destinatarios, outras.map(([, n]) => n));
+    assert.equal(dadosNotificacao(raw, null).campanha, nome);
+    for (const [destino, beneficiaria] of outras) {
+      const mensal = { campanha: id + "-oferta-upsell", oferta_para: destino };
+      assert.equal(dadosNotificacao(mensal, null).campanha, nome);
+      assert.deepEqual(ofertaNotificacao(mensal).destinatarios, [beneficiaria]);
+    }
+  }
+});

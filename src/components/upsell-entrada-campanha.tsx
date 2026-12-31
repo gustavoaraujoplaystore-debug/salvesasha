@@ -5,7 +5,7 @@ import { UpsellOutraCrianca } from "@/components/upsell-outra-crianca";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { DoacaoAgradecimento } from "@/components/doacao-agradecimento";
-import { CRIANCAS, outrasCriancas, type CampanhaId } from "@/lib/ofertas-campanhas";
+import { CRIANCAS, outrasCriancas, type Crianca, type CampanhaId } from "@/lib/ofertas-campanhas";
 import { formatarCentavosCampanha, type MoedaCampanha } from "@/lib/moedas";
 import { localizacaoCheckout } from "@/lib/idioma-checkout";
 import { dispararPurchase } from "@/lib/purchase-track";
@@ -21,7 +21,8 @@ type Props = {
 
 /** An optional invitation, not an acknowledgement of an unpaid original donation. */
 export function UpsellEntradaCampanha({ open, onOpenChange, campanhaAtual, moeda, criarPagamento }: Props) {
-  const [alvo, alternativa] = outrasCriancas(campanhaAtual);
+  const [inicial, ...alternativas] = outrasCriancas(campanhaAtual);
+  const [alvo, setAlvo] = useState(inicial);
   const [pagamento, setPagamento] = useState<PagamentoOferta | null>(null);
   const [pago, setPago] = useState(false);
   const [preparando, setPreparando] = useState<number | null>(null);
@@ -30,14 +31,15 @@ export function UpsellEntradaCampanha({ open, onOpenChange, campanhaAtual, moeda
   const [erro, setErro] = useState(false);
   const { en, t, traduzir, lang, pais } = useTraducaoCampanha(moeda);
 
-  async function escolher(valor: number) {
+  async function escolher(valor: number, escolhida: Crianca) {
     if (ocupadoRef.current) return;
     ocupadoRef.current = true;
+    setAlvo(escolhida);
     setPreparando(Math.round(valor * 100));
     aquecerPagamento();
     setErro(false);
     try {
-      setPagamento(await criarPagamento(Math.round(valor * 100), `${CRIANCAS[campanhaAtual].chavePedido}-oferta-upsell`, alvo.chavePedido));
+      setPagamento(await criarPagamento(Math.round(valor * 100), `${CRIANCAS[campanhaAtual].chavePedido}-oferta-upsell`, escolhida.chavePedido));
     } catch {
       setErro(true);
     } finally {
@@ -65,7 +67,7 @@ export function UpsellEntradaCampanha({ open, onOpenChange, campanhaAtual, moeda
             <CartaoForm moedaAntecipada={exibido.moeda} mensalAntecipado={true} confirmarMensal clientSecret={exibido.clientSecret} publishableKey={exibido.publishableKey} pedidoId={exibido.pedidoId} totalCentavos={exibido.totalCentavos} valorFormatado={formatarCentavosCampanha(exibido.totalCentavos, exibido.moeda)} lang={lang} pais={pais} variant="cause" somenteLink mostrarCarteiras onPago={(pedidoId) => { void dispararPurchase(pedidoId); setPago(true); }} onVoltar={() => setPagamento(null)} />
           </div>
         ) : (
-          <UpsellOutraCrianca crianca={alvo} alternativa={alternativa} moeda={moeda} onEscolher={(valor) => void escolher(valor)} onRecusar={() => onOpenChange(false)} ocupado={ocupado} jaAjudou={false} />
+          <UpsellOutraCrianca crianca={alvo} alternativas={[inicial, ...alternativas].filter(c => c.id !== alvo.id)} moeda={moeda} onEscolher={escolher} onRecusar={() => onOpenChange(false)} ocupado={ocupado} jaAjudou={false} />
         )}
         {erro && <div role="alert" className="text-sm text-destructive">{t("Não foi possível iniciar o pagamento. Tenta novamente.", "We couldn't start the payment. Please try again.")}<Button variant="ghost" onClick={() => setErro(false)}>{t("Fechar", "Dismiss")}</Button></div>}
       </DialogContent>

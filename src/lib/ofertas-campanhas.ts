@@ -1,8 +1,8 @@
 import { LINKS_CAMPANHAS } from "./site-publico";
 import { valorSugeridoNaMoedaCampanha, type MoedaCampanha } from "./moedas";
 
-/** As três crianças apoiadas pelo site. */
-export type CampanhaId = "scarlett" | "betty" | "shamila";
+/** As crianças apoiadas pelo site. */
+export type CampanhaId = "scarlett" | "betty" | "shamila" | "ayla";
 
 export type Crianca = {
   id: CampanhaId;
@@ -20,12 +20,33 @@ export type Crianca = {
   resumo: { pt: string; en: string };
   citacao: { pt: string; en: string };
   citacaoFonte: { pt: string; en: string };
-  angariado: number;
+  angariado: number | null;
   meta: number;
-  doadores: number;
+  doadores: number | null;
 };
 
 export const CRIANCAS: Record<CampanhaId, Crianca> = {
+  ayla: {
+    id: "ayla",
+    nome: "Ayla",
+    chavePedido: "ayla",
+    url: LINKS_CAMPANHAS.ayla,
+    foto: { url: "/media/ayla-en-v2.jpg" },
+    fotoAlt: { pt: "Ayla", en: "Ayla" },
+    hero: { url: "/media/ayla-en-v2.jpg" },
+    heroAlt: { pt: "Ayla e sua mãe", en: "Ayla and her mother" },
+    necessidade: { pt: "Gerador de energia e oxigênio de reserva", en: "Generator and backup oxygen" },
+    titulo: { pt: "Ayla precisa de energia sem parar", en: "Ayla needs uninterrupted power" },
+    resumo: {
+      pt: "Ayla depende de aparelhos médicos em casa. Sua ajuda contribui para um gerador e cilindros de oxigênio de reserva.",
+      en: "Ayla relies on medical equipment at home. Your donation helps fund a generator and backup oxygen cylinders.",
+    },
+    citacao: { pt: "“Por favor, se você puder doar qualquer valor, ajude a minha Ayla.”", en: "“Please, if you can donate any amount, help my Ayla.”" },
+    citacaoFonte: { pt: "Mãe da Ayla", en: "Ayla’s mother" },
+    angariado: null,
+    meta: 23500,
+    doadores: null,
+  },
   scarlett: {
     id: "scarlett",
     nome: "Scarlett",
@@ -125,17 +146,17 @@ export function valorOferta(valor: number, moeda: MoedaCampanha) {
 }
 
 /** As outras crianças: nunca a da página em que a pessoa está. */
-export function outrasCriancas(atual: CampanhaId): [Crianca, Crianca] {
-  const lista = (Object.keys(CRIANCAS) as CampanhaId[])
+export function outrasCriancas(atual: CampanhaId): [Crianca, Crianca, Crianca] {
+  const lista = (["scarlett", "betty", "shamila", "ayla"] as const)
     .filter((id) => id !== atual)
     .map((id) => CRIANCAS[id]);
-  const [primeira, segunda] = lista;
-  if (!primeira || !segunda) throw new Error("Faltam crianças na lista de ofertas.");
-  return [primeira, segunda];
+  const [primeira, segunda, terceira] = lista;
+  if (!primeira || !segunda || !terceira) throw new Error("Faltam crianças na lista de ofertas.");
+  return [primeira, segunda, terceira];
 }
 
 /** Percentagem da meta já atingida, entre 0 e 100. */
 export function percentagemMeta(crianca: Crianca) {
-  if (crianca.meta <= 0) return 0;
+  if (crianca.angariado === null || crianca.meta <= 0) return 0;
   return Math.min(100, Math.round((crianca.angariado / crianca.meta) * 100));
 }

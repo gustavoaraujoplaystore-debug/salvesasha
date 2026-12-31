@@ -1,12 +1,15 @@
 import { LINKS_CAMPANHAS } from "@/lib/site-publico";
 import { useTraducaoCampanha, useLocalInicial } from "@/hooks/use-idioma-checkout";
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { ArrowRight, ArrowUpRight, Check, Link2, LockKeyhole, MessageCircle } from "lucide-react";
 import { doarCartao } from "@/lib/pagamentos.functions";
 import { CartaoForm, usePreviaPagamento, PreparandoPagamento, aquecerPagamento } from "@/components/cartao-form-lazy";
-import { DoacaoAgradecimento } from "@/components/doacao-agradecimento";
+import { PosPagamentoCampanha } from "@/components/pos-pagamento-campanha";
+import { UpsellEntradaCampanha } from "@/components/upsell-entrada-campanha";
+import { tipoOfertaDaCampanha } from "@/lib/dados-notificacao";
+import { podeMostrarUpsell, TEMPO_UPSELL_INATIVIDADE_MS } from "@/lib/gatilhos-upsell";
 import { calcularDonativoCampanha, formatarCentavosCampanha, formatarMoedaCampanha, interpretarValorMonetario, valorSugeridoNaMoedaCampanha, type MoedaCampanha } from "@/lib/moedas";
 import { dispararPurchase } from "@/lib/purchase-track";
 import { getFbCookies, trackPixelUnico } from "@/components/meta-pixel";
@@ -191,6 +194,10 @@ const textos = {
 } as const;
 
 const LINK_DOACAO = LINKS_CAMPANHAS.ayla;
+const CHAVES_LEMBRETE = {
+  inatividade: "ayla:lembrete-inatividade-visto",
+  abandono: "ayla:lembrete-abandono-visto",
+} as const;
 const video = "/media/ayla-en-v2.mp4";
 const titulo = "Ayla precisa de energia sem parar";
 export const Route = createFileRoute("/ayla")({
@@ -263,6 +270,82 @@ function Campanha() {
     return () => { document.documentElement.lang = anterior; };
   }, [lang]);
 
+  const [lembreteAberto, setLembreteAberto] = useState(false);
+  const chaveOfertaRef = useRef<{ dados: string; id: string } | null>(null);
+  const lembretesMostradosRef = useRef({ inatividade: false, abandono: false });
+  const pagamentoConcluidoRef = useRef(false);
+  const checkoutIniciadoRef = useRef(false);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const mostrarLembrete = useCallback((tipo: keyof typeof CHAVES_LEMBRETE) => {
+    if (!podeMostrarUpsell(tipo, {
+      pago: pagamentoConcluidoRef.current,
+      mostrado: lembretesMostradosRef.current[tipo],
+      checkoutIniciado: checkoutIniciadoRef.current,
+      decorridoMs: TEMPO_UPSELL_INATIVIDADE_MS,
+    })) return;
+    try {
+      if (window.sessionStorage.getItem(CHAVES_LEMBRETE[tipo])) {
+        lembretesMostradosRef.current[tipo] = true;
+        return;
+      }
+      window.sessionStorage.setItem(CHAVES_LEMBRETE[tipo], "1");
+    } catch {
+      // Os lembretes também funcionam quando o armazenamento está bloqueado.
+    }
+    lembretesMostradosRef.current[tipo] = true;
+    setLembreteAberto(true);
+  }, []);
+
+  useEffect(() => {
+    if (cartao || carregando || doacaoConcluida || lembreteAberto) return;
+    const player = videoRef.current;
+    const mostrar = () => {
+      if (document.visibilityState === "visible") mostrarLembrete("inatividade");
+    };
+    const timer = window.setTimeout(() => {
+      if (player && !player.paused && !player.ended) player.addEventListener("ended", mostrar, { once: true });
+      else mostrar();
+    }, TEMPO_UPSELL_INATIVIDADE_MS);
+    return () => {
+      window.clearTimeout(timer);
+      player?.removeEventListener("ended", mostrar);
+    };
+  }, [cartao, carregando, doacaoConcluida, lembreteAberto, mostrarLembrete]);
+
+  async function pagarOferta(valorCentavos: number, campanha: string, ofertaPara?: string) {
+    const dados = JSON.stringify([campanha, ofertaPara, valorCentavos, moeda]);
+    if (chaveOfertaRef.current?.dados !== dados) chaveOfertaRef.current = { dados, id: crypto.randomUUID() };
+    try {
+      trackPixelUnico("InitiateCheckout", "ayla:" + chaveOfertaRef.current.id, {
+        currency: moeda, value: valorCentavos / 100, content_type: "product", content_ids: ["ayla"], content_name: "Ayla",
+      });
+    } catch { /* O rastreamento não deve bloquear o checkout. */ }
+    const fb = getFbCookies();
+    const utms = lerUtms();
+    const intent = await fnCartao({
+      data: {
+        nome: nome.trim().length >= 2 ? nome.trim() : undefined,
+        valorCentavos,
+        campanha,
+        mensal: tipoOfertaDaCampanha(campanha) === "upsell",
+        ...(ofertaPara ? { ofertaPara } : {}),
+        chaveIdempotencia: chaveOfertaRef.current.id,
+        moedaFallback: moeda,
+        ...utms,
+        ...fb,
+      },
+    });
+    if (!intent.clientSecret || intent.moeda !== moeda || intent.totalCentavos !== valorCentavos) throw new Error("Não foi possível iniciar o pagamento.");
+    chaveOfertaRef.current = null;
+    return {
+      clientSecret: intent.clientSecret,
+      publishableKey: intent.publishableKey,
+      pedidoId: intent.pedidoId,
+      totalCentavos: intent.totalCentavos,
+      moeda: intent.moeda,
+    };
+  }
+
   async function doar(valorDireto?: number) {
     const centavos = valorDireto !== undefined
       ? calcularDonativoCampanha(valorSugeridoNaMoedaCampanha(valorDireto, moeda), cobrirTaxas).totalCentavos
@@ -282,6 +365,8 @@ function Campanha() {
     const id = chave?.dados === assinatura ? chave.id : crypto.randomUUID();
     setChave({ dados: assinatura, id });
     const totalSolicitado = centavos;
+    checkoutIniciadoRef.current = true;
+    setLembreteAberto(false);
     setPreparando(totalSolicitado);
     try {
       trackPixelUnico("InitiateCheckout", `ayla:${id}`, {
@@ -377,7 +462,7 @@ function Campanha() {
           </h1>
           <p className="mx-auto mt-6 max-w-xl text-lg leading-8 text-foreground/80">“{a("lead")}”</p>
           <p className="mt-2 text-sm font-bold text-[var(--sh-plum)]">— {a("mother")}</p>
-          <video
+          <video ref={videoRef}
             className="mx-auto mt-6 aspect-[9/16] h-auto w-full max-w-[min(394px,39.375dvh)] rounded-2xl"
             width={720}
             height={1280}
@@ -418,7 +503,7 @@ function Campanha() {
             <PreparandoPagamento titulo={t("Pagamento seguro", "Secure payment")} valor={formatarCentavosCampanha(preparando, moeda)} />
           ) : doacaoConcluida && cartao ? (
 
-            <DoacaoAgradecimento lang={lang} campanha={a("family")} valorFormatado={formatarCentavosCampanha(cartao.totalCentavos, moeda)}
+            <PosPagamentoCampanha campanhaAtual="ayla" moeda={moeda} lang={lang} pais={pais} campanhaLabel={a("family")} criarPagamento={pagarOferta} valorPagoCentavos={cartao.totalCentavos}
               linkWhatsApp={linkCompartilhar} onVoltar={() => { setDoacaoConcluida(false); setCartao(null); }} />
           ) : exibido ? (
             <div data-etapa className="mt-6 rounded-md border border-border bg-card p-5">
@@ -448,8 +533,8 @@ function Campanha() {
                 mostrarCarteiras
                   permitirPix={false}
                 valorFormatado={formatarCentavosCampanha(exibido.totalCentavos, exibido.moeda)}
-                onPago={(pedidoId) => { void dispararPurchase(pedidoId); setDoacaoConcluida(true); }}
-                onVoltar={() => { setCartao(null); }}
+                onPago={(pedidoId) => { pagamentoConcluidoRef.current = true; void dispararPurchase(pedidoId); setDoacaoConcluida(true); }}
+                onVoltar={() => { setCartao(null); mostrarLembrete("abandono"); }}
               />
             </div>
           ) : (
@@ -529,6 +614,8 @@ function Campanha() {
 
         </section>
       </main>
+      <UpsellEntradaCampanha open={lembreteAberto} onOpenChange={setLembreteAberto}
+        campanhaAtual="ayla" moeda={moeda} criarPagamento={pagarOferta} />
     </div>
   );
 }

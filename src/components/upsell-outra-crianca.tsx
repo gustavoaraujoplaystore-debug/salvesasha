@@ -14,9 +14,9 @@ type Props = {
   /** A criança destacada neste ecrã. */
   crianca: Crianca;
   /** A outra criança, como alternativa. */
-  alternativa: Crianca;
+  alternativas: Crianca[];
   moeda: MoedaCampanha;
-  onEscolher: (valor: number) => void;
+  onEscolher: (valor: number, alvo: Crianca) => void;
   onRecusar: () => void;
   ocupado?: boolean;
   jaAjudou?: boolean;
@@ -29,15 +29,28 @@ function eurMeta(v: number, en: boolean) {
 }
 
 /** Upsell: a história da criança que a pessoa ainda não ajudou. */
-export function UpsellOutraCrianca({ crianca, alternativa, moeda, onEscolher, onRecusar, ocupado = false, jaAjudou = true }: Props) {
+export function UpsellOutraCrianca({ crianca: inicial, alternativas, moeda, onEscolher, onRecusar, ocupado = false, jaAjudou = true }: Props) {
   const { en, t, traduzir } = useTraducaoCampanha(moeda);
+  const opcoes = [inicial, ...alternativas];
+  const [selecionada, selecionar] = useState(inicial.id);
+  const crianca = opcoes.find(c => c.id === selecionada) ?? inicial;
   const [escolhido, setEscolhido] = useState<number>(valorOferta(VALORES_UPSELL[1]?.valor ?? 25, moeda));
   const percentagem = percentagemMeta(crianca);
-  const falta = Math.max(0, crianca.meta - crianca.angariado);
+  const falta = Math.max(0, crianca.meta - (crianca.angariado ?? 0));
 
-  const retratoCompleto = crianca.id === "scarlett";
+  const retratoCompleto = crianca.id === "scarlett" || crianca.id === "ayla";
   return (
     <div data-etapa className="mt-6 overflow-hidden rounded-2xl border border-cause/25 bg-card shadow-[var(--shadow-cause)]">
+      <div role="group" aria-label={t("Ajudar outra criança", "Help another child")} className="grid grid-cols-3 gap-1 p-2">
+        {opcoes.map(c => (
+          <button key={c.id} type="button" disabled={ocupado} aria-pressed={c.id === crianca.id}
+            className="flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl border py-2 text-sm font-bold aria-pressed:border-cause aria-pressed:bg-cause-soft aria-pressed:text-cause"
+            onClick={() => selecionar(c.id)}>
+            <img src={c.foto.url} alt="" className="size-10 rounded-full object-cover object-top" />
+            {c.nome}
+          </button>
+        ))}
+      </div>
       <div className={retratoCompleto ? "bg-slate-900" : "relative h-64"}>
         {retratoCompleto ? (
           <div className="relative isolate h-[clamp(13rem,34dvh,18rem)] overflow-hidden">
@@ -75,7 +88,9 @@ export function UpsellOutraCrianca({ crianca, alternativa, moeda, onEscolher, on
           </footer>
         </blockquote>
 
-        <div className="mt-4">
+        {crianca.angariado === null ? (
+          <p className="mt-4 text-sm font-bold">{t(`Meta de ${eurMeta(crianca.meta, en)}`, `Goal of ${eurMeta(crianca.meta, en)}`)}</p>
+        ) : <div className="mt-4">
           <div className="flex items-baseline justify-between text-[11.5px]">
             <strong className="font-extrabold">{eurMeta(crianca.angariado, en)}</strong>
             <span className="text-muted-foreground">
@@ -92,7 +107,7 @@ export function UpsellOutraCrianca({ crianca, alternativa, moeda, onEscolher, on
           >
             <div className="h-full rounded-full bg-cause transition-all duration-700" style={{ width: `${percentagem}%` }} />
           </div>
-        </div>
+        </div>}
 
         <div className="mt-4 grid grid-cols-3 gap-2">
           {VALORES_UPSELL.map((opcao) => {
@@ -122,7 +137,7 @@ export function UpsellOutraCrianca({ crianca, alternativa, moeda, onEscolher, on
         <Button
           variant="ghost"
           type="button"
-          onClick={() => onEscolher(escolhido)}
+          onClick={() => onEscolher(escolhido, crianca)}
           disabled={ocupado}
           className="animate-chamada-doacao mt-3.5 inline-flex h-auto min-h-12 w-full items-center justify-center gap-2 whitespace-normal rounded-full bg-cause px-3 text-sm font-extrabold text-cause-foreground transition hover:bg-cause hover:text-cause-foreground hover:opacity-95 disabled:opacity-60"
         >
@@ -130,7 +145,8 @@ export function UpsellOutraCrianca({ crianca, alternativa, moeda, onEscolher, on
           {t("Ajude com {amount}", "Help with {amount}").replace("{amount}", formatarMoedaCampanha(escolhido, moeda))}
         </Button>
 
-        <a
+        {opcoes.filter(c => c.id !== crianca.id).map(alternativa => (
+        <a key={alternativa.id}
           href={alternativa.url}
           target="_blank"
           rel="noopener noreferrer"
@@ -140,7 +156,7 @@ export function UpsellOutraCrianca({ crianca, alternativa, moeda, onEscolher, on
             src={alternativa.foto.url}
             alt={t(alternativa.fotoAlt.pt, alternativa.fotoAlt.en)}
             loading="lazy"
-            className={alternativa.id === "scarlett" ? "h-12 w-11 shrink-0 rounded-lg object-contain" : "size-11 shrink-0 rounded-lg object-cover"}
+            className={alternativa.id === "scarlett" ? "h-12 w-11 shrink-0 rounded-lg object-contain" : "size-11 shrink-0 rounded-lg object-cover object-top"}
           />
           <span className="min-w-0 flex-1 text-[11.5px] leading-4 text-muted-foreground">
             <strong className="block text-[12.5px] font-extrabold text-foreground">
@@ -149,7 +165,7 @@ export function UpsellOutraCrianca({ crianca, alternativa, moeda, onEscolher, on
             {t(alternativa.necessidade.pt, alternativa.necessidade.en)}
           </span>
           <ArrowUpRight className="size-4 shrink-0 text-cause" aria-hidden="true" />
-        </a>
+        </a>))}
 
         <Button
           variant="ghost"

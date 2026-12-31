@@ -25,7 +25,7 @@ type Props = {
 export function OfertaOutrasCriancas({ criancas, moeda, onAvancar, onRecusar, ocupado = false }: Props) {
   const { en, t, traduzir } = useTraducaoCampanha(moeda);
   const [ligadas, setLigadas] = useState<Record<string, boolean>>(() =>
-    Object.fromEntries(criancas.map((c) => [c.id, true])),
+    Object.fromEntries(criancas.map((c, i) => [c.id, i < 2])),
   );
   const [valores, setValores] = useState<Record<string, number>>(() =>
     Object.fromEntries(criancas.map((c) => [c.id, VALORES_OFERTA[VALORES_OFERTA.length - 1] ?? 20])),
@@ -48,7 +48,8 @@ export function OfertaOutrasCriancas({ criancas, moeda, onAvancar, onRecusar, oc
       ? t("Escolhe uma criança para ajudar", "Choose a child to help")
       : escolhidas.length === 1
         ? t(`Ajudar a ${escolhidas[0]?.nome}`, `Help ${escolhidas[0]?.nome}`)
-        : t("Sim, quero ajudar as duas", "Yes, I want to help both");
+        : escolhidas.length === 2 ? t("Sim, quero ajudar as duas", "Yes, I want to help both")
+        : t("Ajudar as três crianças", "Help all three children");
 
   function avancar() {
     if (escolhidas.length === 0) return;
@@ -63,7 +64,7 @@ export function OfertaOutrasCriancas({ criancas, moeda, onAvancar, onRecusar, oc
         {t("Ajudar outra criança", "Help another child")}
       </span>
 
-      <p className="mt-1 text-base font-extrabold leading-snug">{t("Há mais duas crianças à espera de ti", "There are two more children waiting for you")}</p>
+      <p className="mt-1 text-base font-extrabold leading-snug">{t("Escolha entre três crianças", "Choose from three children")}</p>
       <p className="mt-1.5 text-xs leading-5 text-muted-foreground">
         {t("Escolhe quem queres ajudar e o valor do teu donativo. Um pequeno gesto também faz a diferença.", "Choose who you want to help and the amount of your gift. A small gesture makes a difference too.")}
       </p>
@@ -82,7 +83,7 @@ export function OfertaOutrasCriancas({ criancas, moeda, onAvancar, onRecusar, oc
                 src={crianca.foto.url}
                 alt={t(crianca.fotoAlt.pt, crianca.fotoAlt.en)}
                 loading="lazy"
-                className="size-14 rounded-lg object-cover"
+                className="size-14 rounded-lg object-cover object-top"
               />
               <div className="min-w-0 pr-5">
                 <p className="text-sm font-extrabold">{t(`Ajudar a ${crianca.nome}`, `Help ${crianca.nome}`)}</p>

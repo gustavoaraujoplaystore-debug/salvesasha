@@ -830,7 +830,7 @@ export const doarCartao = createServerFn({ method: "POST" })
     if (tipoOfertaDaCampanha(data.campanha) === "upsell" && !data.mensal) {
       throw new Error("Atualize a página para consultar as condições do apoio mensal.");
     }
-    const moeda = data.campanha === "ayla" ? "EUR" : resolverMoedaCampanha(data.moedaFallback);
+    const moeda = (data.campanha === "ayla" || data.campanha.startsWith("ayla-oferta-")) ? "EUR" : resolverMoedaCampanha(data.moedaFallback);
     const etapas: string[] = [];
     async function medir<T>(nome: string, tarefa: () => PromiseLike<T>): Promise<T> {
       const inicio = Date.now();

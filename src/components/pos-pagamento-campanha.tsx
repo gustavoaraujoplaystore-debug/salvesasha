@@ -48,6 +48,7 @@ export function PosPagamentoCampanha({
   const { en, t, traduzir } = useTraducaoCampanha(moeda, lang);
   const outras = outrasCriancas(campanhaAtual);
   const [etapa, setEtapa] = useState<Etapa>("bump");
+  const [beneficiarios, setBeneficiarios] = useState<CampanhaId[]>([]);
   const [ajudadas, setAjudadas] = useState<CampanhaId[]>([]);
   const [oferta, setOferta] = useState<PagamentoOferta | null>(null);
   const iniciando = useRef(false);
@@ -57,13 +58,10 @@ export function PosPagamentoCampanha({
   const [erro, setErro] = useState<string | null>(null);
 
   /** A criança do upsell: a que a pessoa não ajudou; se ajudou as duas, a mais longe da meta. */
-  function criancaUpsell(): { alvo: Crianca; alternativa: Crianca } {
-    const porAjudar = outras.filter((c) => !ajudadas.includes(c.id));
-    const lista = porAjudar.length > 0 ? porAjudar : outras;
-    const ordenadas = lista.slice().sort((a, b) => percentagemMeta(a) - percentagemMeta(b));
-    const alvo = ordenadas[0] ?? outras[0];
-    const alternativa = outras.find((c) => c.id !== alvo.id) ?? outras[1];
-    return { alvo, alternativa };
+  function criancaUpsell() {
+    const lista = outras.filter(c => !ajudadas.includes(c.id));
+    const alvo = lista.sort((a,b) => (a.angariado === null ? 101 : percentagemMeta(a)) - (b.angariado === null ? 101 : percentagemMeta(b)))[0] ?? outras[0];
+    return { alvo, alternativas: outras.filter(c => c.id !== alvo.id) };
   }
 
   async function iniciar(valorUnidades: number, campanha: string, paraOnde: Etapa, ofertaPara?: string) {
@@ -86,19 +84,20 @@ export function PosPagamentoCampanha({
 
   async function aceitarBump(escolhas: EscolhaOferta[]) {
     const totalUnidades = escolhas.reduce((s, e) => s + e.valor, 0);
-    setAjudadas(escolhas.map((e) => e.id));
+    setBeneficiarios(escolhas.map(e => e.id));
     const para = escolhas.map((e) => CRIANCAS[e.id]?.chavePedido ?? e.id).join("+");
     await iniciar(totalUnidades, `${CRIANCAS[campanhaAtual].chavePedido}-oferta-order-bump`, "upsell", para);
   }
 
-  async function aceitarUpsell(valorUnidades: number) {
-    const { alvo } = criancaUpsell();
+  async function aceitarUpsell(valorUnidades: number, alvo: Crianca) {
+    setBeneficiarios([alvo.id]);
     await iniciar(valorUnidades, `${CRIANCAS[campanhaAtual].chavePedido}-oferta-upsell`, "fim", alvo.chavePedido);
   }
 
   function pagamentoConcluido(pedidoId: string) {
     void dispararPurchase(pedidoId);
     setOferta(null);
+    if (destino === "upsell") setAjudadas(beneficiarios);
     setEtapa(destino);
   }
 
@@ -124,6 +123,7 @@ export function PosPagamentoCampanha({
     return (
       <div data-etapa className="mt-6 rounded-2xl border border-cause/25 bg-card p-5 shadow-[var(--shadow-cause)]">
         <h3 className="text-lg font-extrabold">{mensal ? t("Doação mensal", "Monthly donation") : t("Confirma o teu apoio extra", "Confirm your extra support")}</h3>
+        <p className="mt-1 font-semibold">{beneficiarios.map(id => CRIANCAS[id].nome).join(", ")}</p>
         <p className="mt-1 text-sm text-muted-foreground">
           {t("Valor", "Amount")}: {formatarCentavosCampanha(exibido.totalCentavos, exibido.moeda)}
         </p>
@@ -164,15 +164,15 @@ export function PosPagamentoCampanha({
   }
 
   if (etapa === "upsell") {
-    const { alvo, alternativa } = criancaUpsell();
+    const { alvo, alternativas } = criancaUpsell();
     return (
       <>
         <UpsellOutraCrianca
           crianca={alvo}
-          alternativa={alternativa}
+          alternativas={alternativas}
           moeda={moeda}
           ocupado={ocupado}
-          onEscolher={(v) => void aceitarUpsell(v)}
+          onEscolher={aceitarUpsell}
           onRecusar={() => setEtapa("fim")}
         />
         {erro ? <p className="mt-3 text-sm text-red-600">{erro}</p> : null}

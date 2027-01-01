@@ -458,6 +458,7 @@ function Campanha() {
           <h2 className="text-4xl font-extrabold tracking-[-0.04em] text-[var(--sh-plum-dark)]">{t("O cartaz ao lado da Shamila", "The sign beside Shamila")}</h2>
           <p className="mt-4 text-lg leading-8">{t("Na primeira fotografia, a Shamila está sentada ao lado de um cartaz escrito à mão a pedir medicação para a dor.", "In the first photo, Shamila is sitting beside a handwritten sign asking for pain medication.")}</p>
           <p className="mt-4 text-lg leading-8">{t("Nasceu com epidermólise bolhosa. As bolhas também podem aparecer dentro da boca. Nesses dias, até sentar-se para comer pode doer.", "She was born with epidermolysis bullosa. Blisters can also appear inside her mouth. On those days, even sitting down to eat can hurt.")}</p>
+          <img src="/media/shamila-hospital.webp" width={650} height={659} alt={t("A Shamila na cama do hospital com os seus peluches.", "Shamila in a hospital bed with her soft toys.")} loading="lazy" decoding="async" className="mx-auto mt-6 w-full max-w-sm rounded-2xl" />
         </section>
 
         <section style={{ contentVisibility: "auto", containIntrinsicSize: "auto 900px" }} className="bg-[var(--sh-lilac)] px-5 py-14">
@@ -495,10 +496,16 @@ function Campanha() {
           <p className="mt-4 leading-7">{t("A Shamila nasceu com epidermólise bolhosa (EB). Até a manga de uma camisola a roçar na pele pode deixar uma bolha dolorosa. As bolhas já chegaram a cobrir até 80% do corpo dela.", "Shamila was born with epidermolysis bullosa (EB). Even a sleeve rubbing against her skin can leave a painful blister. Blisters have covered up to 80% of her body.")}</p>
           <p className="mt-4 leading-7">{t("Quando a mãe troca um penso, ele pode ficar colado à ferida. Ao tirá-lo, a pele pode voltar a rasgar. O teu donativo pode ajudar a mãe a ter pensos limpos à mão para a próxima troca.", "When her mother changes a dressing, it can stick to the wound. Removing it can tear the skin again. Your donation can help her mother have clean dressings ready for the next change.")}</p>
 
-          <figure className="mx-auto mt-6 max-w-sm">
-            <img src="/media/shamila-mae.webp" alt={t("A Shamila com a mãe.", "Shamila with her mother.")} loading="lazy" className="w-full rounded-2xl" />
-            <figcaption className="mt-2 text-sm text-foreground/70">{t("A Shamila com a mãe.", "Shamila with her mother.")}</figcaption>
-          </figure>
+          <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-5">
+            <figure>
+              <img src="/media/shamila-mae.webp" alt={t("A Shamila com a mãe.", "Shamila with her mother.")} width={960} height={960} loading="lazy" decoding="async" className="w-full rounded-2xl" />
+              <figcaption className="mt-2 text-sm text-foreground/70">{t("A Shamila com a mãe.", "Shamila with her mother.")}</figcaption>
+            </figure>
+            <figure>
+              <img src="/media/shamila-sono.webp" width={650} height={651} alt={t("A Shamila a dormir com o seu coelhinho.", "Shamila asleep with her toy bunny.")} loading="lazy" decoding="async" className="w-full rounded-2xl" />
+              <figcaption className="mt-2 text-sm text-foreground/70">{t("A Shamila a descansar.", "Shamila resting.")}</figcaption>
+            </figure>
+          </div>
           <blockquote className="mt-8 border-l-4 border-[var(--sh-plum)] pl-4">
             <p className="text-2xl font-semibold leading-snug text-[var(--sh-plum-dark)]">{t("“Dá-lhe conforto nos momentos difíceis, força para enfrentar cada novo dia e os cuidados de que precisa.”", "“Give her comfort in the hard moments, strength to face each new day and the care she needs.”")}</p>
             <footer className="mt-2 text-sm text-foreground/70">{t("A nossa oração pela Shamila", "Our prayer for Shamila")}</footer>
@@ -636,6 +643,7 @@ function Campanha() {
         <section style={{ contentVisibility: "auto", containIntrinsicSize: "auto 900px" }} className="mx-auto mt-14 max-w-3xl px-0 sm:px-5">
           <div className="relative overflow-hidden bg-gradient-to-br from-[var(--sh-plum-dark)] to-[var(--sh-plum)] px-8 pb-8 pt-10 text-[var(--sh-on)]">
             <span aria-hidden="true" className="absolute -right-24 -top-10 size-80 rounded-full border-[40px] border-[var(--sh-on)]/10" />
+            <img src="/media/shamila-sorriso.webp" width={650} height={688} alt={t("A Shamila a sorrir.", "Shamila smiling.")} loading="lazy" decoding="async" className="relative mb-4 w-24 rounded-2xl border-2 border-white/60 sm:float-right sm:mb-0 sm:ml-5 sm:w-28" />
             <h2 className="relative text-4xl font-extrabold tracking-[-0.045em] sm:text-5xl">{t("Mensagens para a Shamila", "Messages for Shamila")}</h2>
             <p className="relative mt-2 text-sm">{t("Mensagens de apoio à família da Shamila.", "Messages of support for Shamila's family.")}</p>
             <div className="relative mt-6 flex gap-12">

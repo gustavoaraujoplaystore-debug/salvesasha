@@ -86,7 +86,12 @@ const LINK_WHATSAPP_EN = `https://wa.me/?text=${encodeURIComponent(
 const fotos = [
   { imagem: { url: "/media/shamila.webp" }, alt: "A Shamila com um cartaz escrito à mão a pedir ajuda para comprar medicação para a dor.", altEn: "Shamila holding a handwritten sign asking for help to buy pain medication." },
   { imagem: { url: "/media/shamila-mae.webp" }, alt: "A Shamila com a mãe.", altEn: "Shamila with her mother." },
-  { imagem: { url: "/media/shamila-rest.webp" }, alt: "Shamila com o seu peluche.", altEn: "Shamila with her soft toy." },
+  { imagem: { url: "/media/shamila-sorriso.webp" }, alt: "A Shamila a sorrir, com as mãos juntas.", altEn: "Shamila smiling with her hands together." },
+  { imagem: { url: "/media/shamila-hospital.webp" }, alt: "A Shamila na cama do hospital com os seus peluches.", altEn: "Shamila in a hospital bed with her soft toys." },
+  { imagem: { url: "/media/shamila-sono.webp" }, alt: "A Shamila a dormir abraçada ao seu coelhinho.", altEn: "Shamila asleep with her toy bunny." },
+  { imagem: { url: "/media/shamila-retrato.webp" }, alt: "Retrato da Shamila.", altEn: "A portrait of Shamila." },
+  { imagem: { url: "/media/shamila-pernas.webp" }, alt: "Marcas e feridas nas pernas da Shamila.", altEn: "Marks and wounds on Shamila’s legs." },
+  { imagem: { url: "/media/shamila-pele.webp" }, alt: "Uma vista de perto das feridas na pele da Shamila.", altEn: "A close-up of the wounds on Shamila’s skin." },
 ];
 
 function eurMeta(v: number) {
@@ -468,7 +473,7 @@ function Campanha() {
                 <div className="flex touch-pan-y select-none">
                   {fotos.map((foto, indice) => (
                     <div key={foto.imagem.url} aria-hidden={fotoAtual !== indice} className="min-w-0 flex-[0_0_100%]">
-                      <img src={foto.imagem.url} alt={traduzir(en ? foto.altEn : foto.alt)} draggable={false} loading="lazy" decoding="async" className="aspect-[0.9] w-full bg-card object-cover" />
+                      <img src={foto.imagem.url} alt={traduzir(en ? foto.altEn : foto.alt)} draggable={false} loading="lazy" decoding="async" className="aspect-[0.9] w-full bg-card object-contain" />
                     </div>
                   ))}
                 </div>
